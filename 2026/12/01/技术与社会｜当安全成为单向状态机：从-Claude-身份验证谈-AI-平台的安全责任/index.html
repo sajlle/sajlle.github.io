@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#1c1924" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1924" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#1c1924">
+
+<link rel="stylesheet" href="/css/main.css?v=a306eef8c937">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="技术与社会｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任前情上月14日，A\ Portal了我的Claude账户，我申请退款，然后找身份验证表单发了申诉。 账户可以登录，历史记录仍在，但 Claude 无法回复消息，页面顶部只留下一条提示：“在您完成账户验证之前，部分功能不可用。”联系 Anthropic Safeguards 团队后，我被引导至官方申诉页面。页面要求登">
+<meta property="og:type" content="article">
+<meta property="og:title" content="社会观察｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任">
+<meta property="og:url" content="https://sajlle.github.io/2026/12/01/%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A%EF%BD%9C%E5%BD%93%E5%AE%89%E5%85%A8%E6%88%90%E4%B8%BA%E5%8D%95%E5%90%91%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E4%BB%8E-Claude-%E8%BA%AB%E4%BB%BD%E9%AA%8C%E8%AF%81%E8%B0%88-AI-%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AE%89%E5%85%A8%E8%B4%A3%E4%BB%BB/">
+<meta property="og:site_name" content="节点人生">
+<meta property="og:description" content="技术与社会｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任前情上月14日，A\ Portal了我的Claude账户，我申请退款，然后找身份验证表单发了申诉。 账户可以登录，历史记录仍在，但 Claude 无法回复消息，页面顶部只留下一条提示：“在您完成账户验证之前，部分功能不可用。”联系 Anthropic Safeguards 团队后，我被引导至官方申诉页面。页面要求登">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-01T02:00:25.000Z">
+<meta property="article:author" content="之瑞">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Java">
+<meta property="article:tag" content="RabbitMQ">
+<meta property="article:tag" content="Redis">
+<meta property="article:tag" content="Spring Boot">
+<meta property="article:tag" content="个人成长">
+<meta property="article:tag" content="技术复盘">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://sajlle.github.io/2026/12/01/%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A%EF%BD%9C%E5%BD%93%E5%AE%89%E5%85%A8%E6%88%90%E4%B8%BA%E5%8D%95%E5%90%91%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E4%BB%8E-Claude-%E8%BA%AB%E4%BB%BD%E9%AA%8C%E8%AF%81%E8%B0%88-AI-%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AE%89%E5%85%A8%E8%B4%A3%E4%BB%BB/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/01/%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A%EF%BD%9C%E5%BD%93%E5%AE%89%E5%85%A8%E6%88%90%E4%B8%BA%E5%8D%95%E5%90%91%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E4%BB%8E-Claude-%E8%BA%AB%E4%BB%BD%E9%AA%8C%E8%AF%81%E8%B0%88-AI-%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AE%89%E5%85%A8%E8%B4%A3%E4%BB%BB/","path":"2026/12/01/技术与社会｜当安全成为单向状态机：从-Claude-身份验证谈-AI-平台的安全责任/","title":"社会观察｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>社会观察｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任 | 节点人生</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lozad.js/1.16.0/lozad.min.js" integrity="sha256-mOFREFhqmHeQbXpK2lp4nA3qooVgACfh88fpJftLBbc=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/01/%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A%EF%BD%9C%E5%BD%93%E5%AE%89%E5%85%A8%E6%88%90%E4%B8%BA%E5%8D%95%E5%90%91%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E4%BB%8E-Claude-%E8%BA%AB%E4%BB%BD%E9%AA%8C%E8%AF%81%E8%B0%88-AI-%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AE%89%E5%85%A8%E8%B4%A3%E4%BB%BB/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/01/%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A%EF%BD%9C%E5%BD%93%E5%AE%89%E5%85%A8%E6%88%90%E4%B8%BA%E5%8D%95%E5%90%91%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E4%BB%8E-Claude-%E8%BA%AB%E4%BB%BD%E9%AA%8C%E8%AF%81%E8%B0%88-AI-%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AE%89%E5%85%A8%E8%B4%A3%E4%BB%BB/"},"headline":"社会观察｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任","description":"技术与社会｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任前情上月14日，A\\ Portal了我的Claude账户，我申请退款，然后找身份验证表单发了申诉。 账户可以登录，历史记录仍在，但 Claude 无法回复消息，页面顶部只留下一条提示：“在您完成账户验证之前，部分功能不可用。”联系 Anthropic Safeguards 团队后，我被引导至官方申诉页面。页面要求…","datePublished":"2026-12-01T02:00:25.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="节点人生" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+<div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">节点人生<span class="seasonal-brand-icon" aria-hidden="true">🎃</span></p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">之瑞的技术复盘、AI Agent 实践与生活观察</p>
+    <p class="seasonal-tagline">南瓜夜读 · 今晚，留一盏灯</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-精选"><a href="/featured/" rel="section"><i class="fa fa-star fa-fw"></i>精选</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-系列"><a href="/series/" rel="section"><i class="fa fa-book-open fa-fw"></i>系列</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-github"><a href="https://github.com/sajlle" rel="section" target="_blank"><i class="fa fa-github fa-fw"></i>github</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="halloween-visuals" aria-hidden="true">
+  <span class="halloween-stars"></span>
+  <span class="halloween-moon"></span>
+  <span class="halloween-bat halloween-bat--near">🦇</span>
+  <span class="halloween-bat halloween-bat--far">🦇</span>
+</div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A%EF%BD%9C%E5%BD%93%E5%AE%89%E5%85%A8%E6%88%90%E4%B8%BA%E5%8D%95%E5%90%91%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E4%BB%8E-Claude-%E8%BA%AB%E4%BB%BD%E9%AA%8C%E8%AF%81%E8%B0%88-AI-%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AE%89%E5%85%A8%E8%B4%A3%E4%BB%BB"><span class="nav-number">1.</span> <span class="nav-text">技术与社会｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%89%8D%E6%83%85"><span class="nav-number">1.1.</span> <span class="nav-text">前情</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%80%E3%80%81A-%E7%9A%84%E5%AE%89%E5%85%A8%EF%BC%8C%E6%98%AF%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AE%89%E5%85%A8%EF%BC%8C%E8%BF%98%E6%98%AF%E5%AE%A2%E6%88%B7%E7%9A%84%E5%AE%89%E5%85%A8%EF%BC%9F"><span class="nav-number">1.2.</span> <span class="nav-text">一、A\的安全，是平台的安全，还是客户的安全？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BA%8C%E3%80%81%E9%BB%91%E7%AE%B1%E9%87%8C%E7%9A%84%E2%80%9C%E9%AC%BC%E6%89%93%E5%A2%99%E2%80%9D%EF%BC%9A%E5%8F%AA%E8%BF%9B%E4%B8%8D%E5%87%BA%E7%9A%84%E5%8D%95%E5%90%91%E7%8A%B6%E6%80%81%E6%9C%BA"><span class="nav-number">1.3.</span> <span class="nav-text">二、黑箱里的“鬼打墙”：只进不出的单向状态机</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%89%E3%80%8120-%E5%88%80%E4%B9%B0%E7%9A%84%E6%9C%8D%E5%8A%A1%EF%BC%8C%E5%87%AD%E4%BB%80%E4%B9%88%E6%8A%BC%E4%B8%8A%E6%8D%A2%E4%B8%8D%E6%8E%89%E7%9A%84%E7%94%9F%E7%89%A9%E7%89%B9%E5%BE%81%EF%BC%9F"><span class="nav-number">1.4.</span> <span class="nav-text">三、20 刀买的服务，凭什么押上换不掉的生物特征？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%9B%9B%E3%80%81%E6%88%90%E7%86%9F%E7%9A%84%E9%A3%8E%E6%8E%A7%EF%BC%8C%E4%B8%8D%E8%AF%A5%E5%8F%AA%E7%9B%AF%E7%9D%80%E2%80%9C%E6%8B%A6%E4%BA%86%E5%A4%9A%E5%B0%91%E4%BA%BA%E2%80%9D"><span class="nav-number">1.5.</span> <span class="nav-text">四、成熟的风控，不该只盯着“拦了多少人”</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BA%94%E3%80%81%E6%97%A2%E7%84%B6%E5%B9%B3%E5%8F%B0%E9%9D%A0%E4%B8%8D%E4%BD%8F%EF%BC%8C%E7%94%A8%E6%88%B7%E5%B0%B1%E5%BE%97%E5%BB%BA%E8%87%AA%E5%B7%B1%E7%9A%84%E5%A8%81%E8%83%81%E6%A8%A1%E5%9E%8B"><span class="nav-number">1.6.</span> <span class="nav-text">五、既然平台靠不住，用户就得建自己的威胁模型</span></a></li></ol></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="之瑞"
+      src="/images/avatar-code-illustration-2026.webp">
+  <p class="site-author-name" itemprop="name">之瑞</p>
+  <div class="site-description" itemprop="description">之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">253</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">49</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">308</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/01/%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A%EF%BD%9C%E5%BD%93%E5%AE%89%E5%85%A8%E6%88%90%E4%B8%BA%E5%8D%95%E5%90%91%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E4%BB%8E-Claude-%E8%BA%AB%E4%BB%BD%E9%AA%8C%E8%AF%81%E8%B0%88-AI-%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AE%89%E5%85%A8%E8%B4%A3%E4%BB%BB/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="社会观察｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任 | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          社会观察｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-01 10:00:25" itemprop="dateCreated datePublished" datetime="2026-12-01T10:00:25+08:00">2026-12-01 10:00:25</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A/" itemprop="url" rel="index"><span itemprop="name">技术与社会</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h1 id="技术与社会｜当安全成为单向状态机：从-Claude-身份验证谈-AI-平台的安全责任"><a href="#技术与社会｜当安全成为单向状态机：从-Claude-身份验证谈-AI-平台的安全责任" class="headerlink" title="技术与社会｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任"></a>技术与社会｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任</h1><h3 id="前情"><a href="#前情" class="headerlink" title="前情"></a>前情</h3><p>上月14日，A\ Portal了我的Claude账户，我申请退款，然后找身份验证表单发了申诉。</p>
+<p>账户可以登录，历史记录仍在，但 Claude 无法回复消息，页面顶部只留下一条提示：“在您完成账户验证之前，部分功能不可用。”<br>联系 Anthropic Safeguards 团队后，我被引导至官方申诉页面。页面要求登录受限账户填写表单，但点击入口后，系统直接把我送回了聊天首页——没有申诉表单，只有身份验证入口。<br>从系统视角看，这构成了一个典型的<strong>单向状态机</strong>：账户可以瞬间从“正常”跃迁至“受限”，却没有一条清晰、可验证的异常退出路径。</p>
+<p>这不是最烂的体验，最烂的是什么呢？是风控是黑箱的。流程是不透明的。申诉是无回音的。退款是要靠Apple或者找银行出面替客户协商才能退到手的。<br>当然，以上种种，理由都是「为了安全」。</p>
+<p>那么我十分好奇，这家公司究竟怎么理解「安全」的？以及它主张的「安全」，背后的潜台词是什么？</p>
+<hr>
+<h3 id="一、A-的安全，是平台的安全，还是客户的安全？"><a href="#一、A-的安全，是平台的安全，还是客户的安全？" class="headerlink" title="一、A\的安全，是平台的安全，还是客户的安全？"></a>一、A\的安全，是平台的安全，还是客户的安全？</h3><p>谈论 AI 安全时，行业习惯聚焦于平台侧目标：防止模型滥用、防止能力被非法获取、防止恶意自动化，以及满足监管合规。这些诉求听起来都很合理，对吧？</p>
+<p>但是实现这些的手段是什么？<br>随意暂停对话。我跟Claude聊，感冒了用扑热息痛还是泰诺林，它暂停了我的对话，理由是涉及生物医疗。<br>20刀的服务，要你上交护照&#x2F;政府签发的身份证明&#x2F;活体人脸视频。（高风险高敏感的数字身份信息）。<br>搜集用户信息，甚至用了在社区引发争议的隐写术来追踪客户。</p>
+<p>A\声称，这些措施是必要的，为了安全。<br>那么我要问一句，原来它所谓的安全，是要靠着随意打断用户工作&#x2F;聊天&#x2F;使用来获得，是要靠着用户交出高敏感数字身份同时对数据是否被滥用不明不白来获得，是要靠着偷偷在cli或者desktop隐写术来搜集客户信息实现。</p>
+<p>嗯，「安全」是必要的，所以「A\采取的安全措施」是必要的。A\采取的安全措施是必要的，所以「用户有义务承担这些安全措施的成本」。</p>
+<p>安全似乎成了一张为癫狂又离谱的事情颁发的通行证。今天可以以「安全」为由，让客户上交护照和活体人脸视频，明天呢？护照和活体人脸视频也不安全了，A\打算怎么办呢？线下专人查岗，验明正身之后才能用？大后天，验明正身也不行了，不如直接上交染色体+基因组特征？</p>
+<p>听起来是不是很离谱？对吧？为了平台的安全，客户的隐私&#x2F;权益就就可无限让步。<br>平台提出「安全」，于是「安全」的成本被转移给了客户。</p>
+<p>那么成本被转移给客户的时候，客户侧面对的则是一个黑箱系统。</p>
+<hr>
+<h3 id="二、黑箱里的“鬼打墙”：只进不出的单向状态机"><a href="#二、黑箱里的“鬼打墙”：只进不出的单向状态机" class="headerlink" title="二、黑箱里的“鬼打墙”：只进不出的单向状态机"></a>二、黑箱里的“鬼打墙”：只进不出的单向状态机</h3><p>从工程视角看，我这次踩的业务链路其实非常简单粗暴：</p>
+<blockquote>
+<p>正常使用 → 触发风控 → 功能受限 → 联系客服 → 被引导申诉 → 跳回受限首页 → 再次要求身份验证</p>
+</blockquote>
+<p>在这条链路里，按下封禁键是毫秒级的，验证入口是明晃晃的；但只要你不想交出高敏感信息、对风控有异议，或者怀疑自己被误伤，系统就会立刻装死。</p>
+<p>你甚至无从确认最基本的几件事：申诉到底提交成功没有？工单号是多少？排到哪一步了？有没有活人看过？如果确属误判，什么时候能解封？</p>
+<p>A\ 的官方文档轻描淡写地说，近期邮件量激增，响应变慢。处理慢可以理解，但<strong>处理慢</strong>和<strong>过程彻底黑箱</strong>是两码事。在软件工程里，风控规则可以保密，防止羊毛党和恶意用户绕过检测；但把纠错流程也做成黑箱，那不叫安全，叫省事。</p>
+<p>任何风控系统都有误报和漏报。平台拼命压低漏报，因为漏报会带来监管罚款和声誉损失；但误报的成本呢？几乎全由用户兜底。工作流突然中断、上下文全锁在里面、花时间找客服找入口、还要在“交出隐私”和“放弃账号”之间做选择。</p>
+<p>平台执行一次限制的边际成本接近于零，用户为此付出的恢复成本却高得离谱。当 AI 已经成了日常生产工具，一个账号不再是随手可弃的临时马甲，它装着你的项目上下文和工作流。只管拦截、不管误伤恢复的风控，不是系统严谨，是傲慢。</p>
+<h3 id="三、20-刀买的服务，凭什么押上换不掉的生物特征？"><a href="#三、20-刀买的服务，凭什么押上换不掉的生物特征？" class="headerlink" title="三、20 刀买的服务，凭什么押上换不掉的生物特征？"></a>三、20 刀买的服务，凭什么押上换不掉的生物特征？</h3><p>退一步说，平台要做安全校验，我并不反对。但校验也得讲基本法——<strong>必要性与比例性</strong>。</p>
+<p>确认邮箱归属，发个验证码就行；确认是不是本人订阅，核对支付凭证就行；怀疑账号被盗，查登录设备和异常行为就行。什么时候轮到一家卖 20 刀月卡的商业公司，动不动就要求用户上交政府证件和活体人脸视频了？</p>
+<p>有意思的是，A\ 自己的年龄验证（Age Assurance）机制里，明明设计了面部年龄估计、证件验证、Yoti Digital ID 等多种路径。这说明它不是做不到分级验证，只是在风控这件事上，懒得给你留低侵入的选项——一刀切最省成本。</p>
+<p>更让人膈应的是外包链条。A\ 把验证外包给了第三方 Persona，声明数据不用于模型训练。听起来很体面，但具体到要按下“提交”键的用户，几个核心问题依然语焉不详：会生成生物识别模板吗？下游还有哪些处理方？数据跨境吗？留存多久？真泄露了或者关联错了，谁来兜底？</p>
+<p><strong>密码漏了能改，API Key 漏了能撤，但人脸不是可以定期轮换的密钥。</strong></p>
+<p>甚至连“申请人工复核”这件事，都透着一股荒诞：为了证明自己是被误伤的，我是不是还得允许审核员翻看我的私人对话？如今大家用 AI 聊代码、聊未公开的创意、聊健康和私事，AI 早就成了高度私密的数字空间。用户为了纠正平台的误判，反而要交出更多隐私当“投名状”——这逻辑本身就够离谱的。</p>
+<h3 id="四、成熟的风控，不该只盯着“拦了多少人”"><a href="#四、成熟的风控，不该只盯着“拦了多少人”" class="headerlink" title="四、成熟的风控，不该只盯着“拦了多少人”"></a>四、成熟的风控，不该只盯着“拦了多少人”</h3><p>如果一套风控系统只考核拦截率，那它一定会滑向“宁可错杀一千，不可放过一个”。真想把安全做扎实，除了常规的风险识别指标，还得把下面这组反向指标摆上台面：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>衡量目标</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><strong>False Positive Rate</strong></td>
+<td>正常账户被误伤的比例</td>
+</tr>
+<tr>
+<td><strong>Appeal Accessibility</strong></td>
+<td>受限用户能不能真正进到申诉流程，而不是鬼打墙</td>
+</tr>
+<tr>
+<td><strong>Appeal Acknowledgment Rate</strong></td>
+<td>申诉有没有明确的受理回执和工单号</td>
+</tr>
+<tr>
+<td><strong>Time to Human Review</strong></td>
+<td>等一个活人介入审核要多久</td>
+</tr>
+<tr>
+<td><strong>Time to Recovery</strong></td>
+<td>确认误判后，恢复服务要多久</td>
+</tr>
+<tr>
+<td><strong>Alternative Verification Availability</strong></td>
+<td>有没有低侵入的替代验证方式</td>
+</tr>
+<tr>
+<td><strong>Privacy Exposure</strong></td>
+<td>为了自证清白，用户被迫交出了多少敏感信息</td>
+</tr>
+<tr>
+<td><strong>Unresolved Case Aging</strong></td>
+<td>长期石沉大海的申诉积压了多少</td>
+</tr>
+</tbody></table>
+<p>这组指标指向的其实是一个很朴素的工程常识：<strong>一个安全系统，不仅要证明自己有能力阻止危险，更要证明自己有能力纠正错误。</strong> 如果异常处理的终点只剩一条路——要么按系统要求交出隐私，要么永久锁死——那它就不是安全机制，而是霸王条款。</p>
+<h3 id="五、既然平台靠不住，用户就得建自己的威胁模型"><a href="#五、既然平台靠不住，用户就得建自己的威胁模型" class="headerlink" title="五、既然平台靠不住，用户就得建自己的威胁模型"></a>五、既然平台靠不住，用户就得建自己的威胁模型</h3><p>折腾完这一圈，我彻底放弃了把任何一家 AI 平台当成“个人数字老家”的幻想。它就是个外部依赖，随时可能抽风、随时可能断供。</p>
+<p>应对方式其实也很简单：</p>
+<ul>
+<li>核心项目资料和代码，永远留在本地和自己可控的环境里；</li>
+<li>重要的知识沉淀和工作记录，保持随时可导出；</li>
+<li>工作流绝不和单一模型供应商深度绑定，随时保留切换能力；</li>
+<li>面对任何要求交出敏感身份信息的弹窗，默认遵循最小必要原则。</li>
+</ul>
+<p>平台有权管理自己的风险，用户同样有权管理平台带来的风险。</p>
+<p>我不反对 A\ 重视安全，我反感的是把“安全”当成免死金牌，把治理成本全甩给用户，把纠错流程做成黑箱。有能力执行封禁，不等于有能力治理决策；挂个申诉链接，也不等于有可用的申诉机制。</p>
+<p>当一个供应商开始用越来越离谱的隐私成本来换取它自己的安心，用户能做的最清醒的回应其实很简单：</p>
+<p><strong>停止使用某个产品，本身就是一种安全决策。</strong></p>
+<hr>
+
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="followme">
+  <span>欢迎关注我的其它发布渠道</span>
+
+  <div class="social-list">
+
+      <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+      </div>
+  </div>
+</div>
+
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/11/28/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C9B%E5%B0%8F%E6%A8%A1%E5%9E%8B%E7%9A%84%E6%9C%AC%E6%9C%BA%E7%94%A8%E6%B3%95/" rel="prev" title="日常记录｜9B小模型的本机用法">
+                  <i class="fa fa-angle-left"></i> 日常记录｜9B小模型的本机用法
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/2026/12/01/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A4%9C%E9%97%B4%E7%9A%84%E9%9A%8F%E6%83%B3/" rel="next" title="日常记录｜夜间的随想">
+                  日常记录｜夜间的随想 <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">之瑞</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="halloween-pumpkin-tools">
+  <button class="back-to-top halloween-back-to-top" type="button" aria-label="提灯回到顶部" title="提灯回到顶部">
+    
+    <span class="pumpkin-scroll-percent" aria-hidden="true">0%</span>
+    <i class="pumpkin-handle" aria-hidden="true"></i>
+    <i class="pumpkin-face" aria-hidden="true">🎃</i>
+  </button>
+  <button class="pumpkin-candy-toggle" type="button" aria-label="打开万圣节讨糖彩蛋" aria-expanded="false" aria-controls="pumpkin-treat-panel">
+    <span aria-hidden="true">🍬</span>
+  </button>
+  <div class="pumpkin-treat-panel" id="pumpkin-treat-panel" hidden>
+    <p class="pumpkin-top-tip">提灯回到顶部 ↑</p>
+    <p class="pumpkin-greeting">不给糖，就捣蛋～</p>
+    <div class="pumpkin-treat-actions">
+      <button type="button" data-pumpkin-action="treat">🍬 给你糖</button>
+      <button type="button" data-pumpkin-action="trick">🦇 就不给</button>
+    </div>
+    <p class="pumpkin-reply" role="status" aria-live="polite" aria-atomic="true">今晚，留一盏灯。</p>
+  </div>
+  <div class="pumpkin-candies" aria-hidden="true"></div>
+</div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script src="/js/click-bats-v6.js?v=08b28053bd5e" data-mouse-effect="bats" defer></script><div class="seasonal-edge-scene" aria-hidden="true">
+  <span class="halloween-edge-bat">🦇</span>
+</div>
+<script src="/js/halloween-pumpkin.js?v=f615534eab4f" defer></script>
+</body>
+</html>
