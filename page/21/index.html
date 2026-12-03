@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#1c1924">
 
-<link rel="stylesheet" href="/css/main.css?v=5a0c45b0cacc">
+<link rel="stylesheet" href="/css/main.css?v=0115d7686dbe">
 
 
 
@@ -190,7 +190,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">253</span>
+          <span class="site-state-item-count">255</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -201,7 +201,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">308</span>
+        <span class="site-state-item-count">309</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -221,6 +221,254 @@
     </div>
 
     <div class="main-inner index posts-expand">
+
+    
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/02/08/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0%EF%BD%9C%E5%BD%93redis%E5%8F%AF%E4%BB%A5%E6%98%BE%E5%BC%8F%E8%A1%A5%E5%81%BF%E7%9A%84%E6%97%B6%E5%80%99%EF%BC%8C%E9%9C%80%E8%A6%81%E4%B8%8ACanal%E5%90%97%EF%BC%9F/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content=" | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          <a href="/2026/02/08/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0%EF%BD%9C%E5%BD%93redis%E5%8F%AF%E4%BB%A5%E6%98%BE%E5%BC%8F%E8%A1%A5%E5%81%BF%E7%9A%84%E6%97%B6%E5%80%99%EF%BC%8C%E9%9C%80%E8%A6%81%E4%B8%8ACanal%E5%90%97%EF%BC%9F/" class="post-title-link" itemprop="url">技术手记｜当redis可以显式补偿的时候，需要上Canal吗？</a>
+        </h2>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-02-08 21:24:50" itemprop="dateCreated datePublished" datetime="2026-02-08T21:24:50+08:00">2026-02-08 21:24:50</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+          <p>前情回顾：<br>我的一个方法流程是：</p>
+<ol>
+<li>redis读写（业务状态）</li>
+<li>DB读写</li>
+<li>redis读写（缓存态）</li>
+</ol>
+<p>我纠结的问题点：</p>
+<ol>
+<li>目前情况会导致事务回滚DB数据，而redis数据没有同步回滚</li>
+<li>考虑afterCommit，提交事务之后再读写redis，但因为流程不可拆，所以该方案不行。</li>
+</ol>
+<p>我考虑的解决方案：</p>
+<ol>
+<li>显示补偿，不是强一致。</li>
+<li>Canal</li>
+</ol>
+<p>方案1如何操作：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">boolean</span> <span class="variable">redisOk</span> <span class="operator">=</span> <span class="literal">false</span>;</span><br><span class="line"></span><br><span class="line"><span class="keyword">try</span>&#123;</span><br><span class="line">    redisWrite1();</span><br><span class="line">    redisOk = <span class="literal">true</span>;</span><br><span class="line">    </span><br><span class="line">    dbWrite(); <span class="comment">// 这一步 @Transactional</span></span><br><span class="line"></span><br><span class="line">    redisWrite2();</span><br><span class="line">&#125;<span class="keyword">catch</span>(Exception e)&#123;</span><br><span class="line">    <span class="keyword">if</span>(redisOk)&#123;</span><br><span class="line">        redisRollback1(); <span class="comment">// 补偿</span></span><br><span class="line">    &#125;</span><br><span class="line">    <span class="keyword">throw</span> e;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>该方案适合：</p>
+<ol>
+<li>状态机</li>
+<li>次数扣减</li>
+<li>workflow</li>
+</ol>
+<p>方案2Canal</p>
+<ol>
+<li>第一步redis，自己写</li>
+<li>第三步redis，交给Canal</li>
+</ol>
+<p>Canal能做的：</p>
+<ol>
+<li>监听DB binlog</li>
+<li>DB commit之后，异步更新redis&#x2F;es&#x2F;mq</li>
+</ol>
+<p>Canal解决的问题是：「DB -&gt; Redis的单向同步」</p>
+<p>Canal使用场景：</p>
+<ol>
+<li>多表多服务共享redis </li>
+<li>读多写少</li>
+<li>强烈不想在业务代码里碰缓存</li>
+<li>接受秒级延迟</li>
+<li>有运维精力</li>
+</ol>
+<p>另，redis的状态如何区分？</p>
+<ul>
+<li>业务态Redis（不需要强一致，出问题靠TTL&#x2F;补偿，不需要进事务）<ul>
+<li>限流</li>
+<li>去重</li>
+<li>幂等</li>
+<li>状态机 step</li>
+<li>分布式锁</li>
+</ul>
+</li>
+<li>缓存态Redis（DB派生）（严格afterCommit，删除缓存&#x2F;重建）<ul>
+<li>详情缓存</li>
+<li>聚合结果</li>
+</ul>
+</li>
+</ul>
+
+      
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+        <div class="post-eof"></div>
+      
+    </footer>
+  </article>
+</div>
+
+
+
+
+    
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/02/08/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0%EF%BD%9C%E5%AE%9E%E4%BD%93%E7%B1%BB%E8%AE%BE%E7%BD%AE%E9%BB%98%E8%AE%A4%E5%8F%82%E6%95%B0%E5%80%BC%E7%9A%84%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content=" | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          <a href="/2026/02/08/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0%EF%BD%9C%E5%AE%9E%E4%BD%93%E7%B1%BB%E8%AE%BE%E7%BD%AE%E9%BB%98%E8%AE%A4%E5%8F%82%E6%95%B0%E5%80%BC%E7%9A%84%E6%B3%A8%E6%84%8F%E4%BA%8B%E9%A1%B9/" class="post-title-link" itemprop="url">技术手记｜实体类设置默认参数值的注意事项</a>
+        </h2>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-02-08 21:12:21" itemprop="dateCreated datePublished" datetime="2026-02-08T21:12:21+08:00">2026-02-08 21:12:21</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+          <p>实体类加注解注意事项</p>
+<ol>
+<li>数据库是最终兜底，实体类是前置判断</li>
+<li>最简单直观的方式是：直接给默认值，类似：<code>private Integer status = 1</code></li>
+<li>构造方法里默认赋值：风险：如果全参构造&#x2F;Builder，容易被覆盖，不如直接初始化字段稳定</li>
+</ol>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">User</span>&#123;</span><br><span class="line">    <span class="keyword">private</span> Integer status;</span><br><span class="line">    </span><br><span class="line">    <span class="keyword">public</span> <span class="title function_">User</span><span class="params">()</span>&#123;</span><br><span class="line">        <span class="built_in">this</span>.status = <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<ol start="4">
+<li>JPA&#x2F; Hibernate注解（只对JPA有效，对MyBatis没用）</li>
+</ol>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@Column(nullable = false, columnDefinition = &quot;tinyint default 1&quot;)</span></span><br><span class="line"><span class="keyword">private</span> Integer status;</span><br></pre></td></tr></table></figure>
+<p>这个只在</p>
+<ul>
+<li>Hibernate自动建表或者生成DDL才有用，new User()的时候，status还是null</li>
+</ul>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@PrePersist</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">void</span> <span class="title function_">prePersist</span><span class="params">()</span>&#123;</span><br><span class="line">    <span class="keyword">if</span>(status == <span class="literal">null</span>)&#123;</span><br><span class="line">        status = <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>这个只在save()前兜底一次，MyBatis用不了</p>
+<ol start="5">
+<li>Mybatis需要特别注意的坑点：</li>
+</ol>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">INSERT INTO</span> <span class="keyword">user</span> (status) <span class="keyword">VALUES</span> (#&#123;status&#125;)</span><br></pre></td></tr></table></figure>
+<p>如果<code>status = null</code>，实际执行的是：<code>status = null</code>，DB默认不会生效，直接报错。<br>解决办法，用动态SQL</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="operator">&lt;</span>if test<span class="operator">=</span>&quot;status != null&quot;<span class="operator">&gt;</span></span><br><span class="line">    status,</span><br><span class="line"><span class="operator">&lt;</span><span class="operator">/</span>if<span class="operator">&gt;</span></span><br><span class="line"></span><br><span class="line"><span class="operator">&lt;</span>if test<span class="operator">=</span>&quot;status != null&quot;<span class="operator">&gt;</span></span><br><span class="line">    #&#123;status&#125;,</span><br><span class="line"><span class="operator">&lt;</span><span class="operator">/</span>if<span class="operator">&gt;</span></span><br></pre></td></tr></table></figure>
+
+      
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+        <div class="post-eof"></div>
+      
+    </footer>
+  </article>
+</div>
+
+
+
 
     
 
@@ -1061,259 +1309,6 @@
 <li>容错点05：type 可能脏数据要判空</li>
 <li>容错点06：status 校验必须在缓存层&#x2F;业务层明确</li>
 </ul>
-
-      
-
-
-      
-
-    </div>
-
-
-    
-    
-    
-
-    <footer class="post-footer">
-        <div class="post-eof"></div>
-      
-    </footer>
-  </article>
-</div>
-
-
-
-
-    
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
-    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/01/05/%E5%A6%82%E4%BD%95%E5%86%99%E4%B8%80%E4%B8%AA%E7%BA%B8%E7%B3%8A%E7%9A%84%E9%94%81%EF%BC%9F/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
-      <meta itemprop="name" content="之瑞">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="节点人生">
-      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content=" | 节点人生">
-      <meta itemprop="description" content="">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          <a href="/2026/01/05/%E5%A6%82%E4%BD%95%E5%86%99%E4%B8%80%E4%B8%AA%E7%BA%B8%E7%B3%8A%E7%9A%84%E9%94%81%EF%BC%9F/" class="post-title-link" itemprop="url">如何写一个纸糊的锁？</a>
-        </h2>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">发表于</span>
-
-      <time title="创建时间：2026-01-05 16:22:02" itemprop="dateCreated datePublished" datetime="2026-01-05T16:22:02+08:00">2026-01-05 16:22:02</time>
-    </span>
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-folder"></i>
-      </span>
-      <span class="post-meta-item-text">分类于</span>
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
-        </span>
-    </span>
-
-  
-  
-</div>
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-          <h1 id="unlock-无条件delete——会误删别人的锁"><a href="#unlock-无条件delete——会误删别人的锁" class="headerlink" title="unlock()无条件delete——会误删别人的锁"></a><code>unlock()</code>无条件delete——会误删别人的锁</h1><p>比如：</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> <span class="keyword">void</span> <span class="title function_">unlock</span><span class="params">(String lockKey)</span> &#123;</span><br><span class="line">    stringRedisTemplate.delete(lockKey);</span><br><span class="line">&#125;</span><br><span class="line"></span><br></pre></td></tr></table></figure>
-
-<p>在分布式里会出现经典事故：</p>
-<ol>
-<li>线程A抢到锁（10秒过期）</li>
-<li>A业务执行慢（比如查库慢，GC，断点调试），超过10秒</li>
-<li>锁过期</li>
-<li>线程B抢到同一个锁key</li>
-<li>A执行完，finally里delete(lockKey)，把B的锁删了。</li>
-<li>线程C又抢到锁，于是B和C同时重建缓存&#x2F;同时写数据库</li>
-</ol>
-<blockquote>
-<p>这就是为啥分布式锁一定要有「锁拥有者标志（token）」，解锁必须校验。</p>
-</blockquote>
-<h1 id="tryLock缺乏token（唯一标志）"><a href="#tryLock缺乏token（唯一标志）" class="headerlink" title="tryLock缺乏token（唯一标志）"></a>tryLock缺乏token（唯一标志）</h1><p>比如：</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">setIfAbsent(lockKey, <span class="string">&quot;1&quot;</span>, expire, SECONDS);</span><br></pre></td></tr></table></figure>
-
-<p>这样不知道锁是不是自己加的，所以解锁时没法校验，只能盲删——于是必然有误删除的风险。</p>
-<h1 id="锁过期不续期——别人抢锁，误删别人的锁"><a href="#锁过期不续期——别人抢锁，误删别人的锁" class="headerlink" title="锁过期不续期——别人抢锁，误删别人的锁"></a>锁过期不续期——别人抢锁，误删别人的锁</h1><p>如果不做watch dog，而&#96;LOCK_EXPIRE &lt; 最坏情况下的缓存重建时间（查库 + 序列化 + 写Redis + 抖动）</p>
-<p>那么会出现：</p>
-<blockquote>
-<p>锁过期 –&gt; 别人抢到 –&gt; 误删别人锁</p>
-</blockquote>
-<h1 id="如何改？"><a href="#如何改？" class="headerlink" title="如何改？"></a>如何改？</h1><p>思路很简单：加token + Lua脚本原子校验删除</p>
-<ul>
-<li>tryLock：value存一个随机token（比如UUID）</li>
-<li>unlock：只有当Redis里value &#x3D;&#x3D; 我当初的token才delete<ul>
-<li>这一步必须原子（Lua），否则也会有竞态</li>
-</ul>
-</li>
-</ul>
-<p>要不要加watch dog？</p>
-<ul>
-<li>一般不要，因为缓存重建通常很快（几十毫秒～几百毫秒），但如果有<ul>
-<li>慢SQL（秒级）</li>
-<li>网络抖动</li>
-<li>调试时打断点<br>那锁过期就会频繁发生，工程上：要么把锁TTL拉长，要么做watch dog</li>
-</ul>
-</li>
-</ul>
-
-      
-
-
-      
-
-    </div>
-
-
-    
-    
-    
-
-    <footer class="post-footer">
-        <div class="post-eof"></div>
-      
-    </footer>
-  </article>
-</div>
-
-
-
-
-    
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
-    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/01/05/try-catch%E4%B8%BA%E5%95%A5%E8%A6%81%E5%86%99%E5%88%B0%E9%94%81%E5%A4%96%E9%9D%A2%EF%BC%9F/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
-      <meta itemprop="name" content="之瑞">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="节点人生">
-      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content=" | 节点人生">
-      <meta itemprop="description" content="">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          <a href="/2026/01/05/try-catch%E4%B8%BA%E5%95%A5%E8%A6%81%E5%86%99%E5%88%B0%E9%94%81%E5%A4%96%E9%9D%A2%EF%BC%9F/" class="post-title-link" itemprop="url">try catch为啥要写到锁外面？</a>
-        </h2>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">发表于</span>
-
-      <time title="创建时间：2026-01-05 15:58:45" itemprop="dateCreated datePublished" datetime="2026-01-05T15:58:45+08:00">2026-01-05 15:58:45</time>
-    </span>
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-folder"></i>
-      </span>
-      <span class="post-meta-item-text">分类于</span>
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
-        </span>
-    </span>
-
-  
-  
-</div>
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-          <p>简略答案：</p>
-<blockquote>
-<p>try&#x2F;catch准确来说是try&#x2F;finally要把可能提前return&#x2F;抛异常的整段流程罩住，才能保证只要拿到锁，就一定会释放锁。</p>
-</blockquote>
-<h1 id="锁的场景里，真正需要的是try-finally"><a href="#锁的场景里，真正需要的是try-finally" class="headerlink" title="锁的场景里，真正需要的是try&#x2F;finally"></a>锁的场景里，真正需要的是try&#x2F;finally</h1><p>锁的场景里，最关键的是：</p>
-<ul>
-<li>代码途中return </li>
-<li>JSON解析&#x2F;查库&#x2F;Redis任何一步抛异常</li>
-<li>甚至自己写错导致NPE</li>
-</ul>
-<p>都不能让人把锁带走，否则就死锁（分布式锁就是锁key一直挂着直到过期）</p>
-<p>所以标准结构是：</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">boolean</span> <span class="variable">locked</span> <span class="operator">=</span> tryLock();</span><br><span class="line"></span><br><span class="line"><span class="keyword">try</span>&#123;</span><br><span class="line">    <span class="comment">// 不管里面怎么 return / throw</span></span><br><span class="line">    &#125; <span class="keyword">finally</span> &#123;</span><br><span class="line">    <span class="keyword">if</span>(locked) unlock();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>finally是兜底：return 也会执行finally</p>
-<h1 id="为什么try要写在锁外面那层，而不是塞进locked分支？"><a href="#为什么try要写在锁外面那层，而不是塞进locked分支？" class="headerlink" title="为什么try要写在锁外面那层，而不是塞进locked分支？"></a>为什么try要写在锁外面那层，而不是塞进locked分支？</h1><p>如果把try写进<code>if(locked){...}</code>里，会发生什么？</p>
-<h2 id="问题A：你会很难保证所有路径都释放锁"><a href="#问题A：你会很难保证所有路径都释放锁" class="headerlink" title="问题A：你会很难保证所有路径都释放锁"></a>问题A：你会很难保证所有路径都释放锁</h2><p>代码很多return</p>
-<ul>
-<li>命中缓存return</li>
-<li>double-check 命中 return</li>
-<li>查库后 return</li>
-</ul>
-<p>如果try&#x2F;finally只包住locked分支内部，一旦在外面某条路径return，就得自己记得释放锁。但人很容易忘记。</p>
-<p>把try&#x2F;finally放到外层：怎么return都跑不掉finally</p>
-<h2 id="问题B：你会被迫写多份儿try结构（长-乱-易错）"><a href="#问题B：你会被迫写多份儿try结构（长-乱-易错）" class="headerlink" title="问题B：你会被迫写多份儿try结构（长&#x2F;乱&#x2F;易错）"></a>问题B：你会被迫写多份儿try结构（长&#x2F;乱&#x2F;易错）</h2><p>锁逻辑一般是：</p>
-<ul>
-<li>没拿到锁：sleep + retry</li>
-<li>拿到锁：double-check + rebuild<br>这两段都可能抛异常，都可能return</li>
-</ul>
-<p>如果try只写在locked分支里，那没拿到锁的分支要不要try？也要。</p>
-<p>结果：要复制一堆try&#x2F;catch&#x2F;finally，代码更长，bug概率更高。</p>
-<p>外层一个try&#x2F;finally，把所有分支统一罩住最省心。</p>
-<h2 id="问题C：异常不只会发生在锁内部"><a href="#问题C：异常不只会发生在锁内部" class="headerlink" title="问题C：异常不只会发生在锁内部"></a>问题C：异常不只会发生在锁内部</h2><p>很多异常点其实发生在locked之外，比如：</p>
-<ul>
-<li><code>Thread.sleep(...)</code>抛<code>InterruptedException</code>（通常在没有拿到锁那条分支）</li>
-<li>在else分支里重试读缓存，解析JSON</li>
-<li>甚至unlock本身，也可能出问题（例如 Redis 短暂不可用）</li>
-</ul>
-<p>所以try放外面是为了：所有路径异常都能被统一处理</p>
-<h1 id="锁代码骨架模板"><a href="#锁代码骨架模板" class="headerlink" title="锁代码骨架模板"></a>锁代码骨架模板</h1><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">boolean</span> <span class="variable">locked</span> <span class="operator">=</span> tryLock(lockKey);</span><br><span class="line"></span><br><span class="line"><span class="keyword">try</span>&#123;</span><br><span class="line">    <span class="keyword">if</span>(!locked)&#123;</span><br><span class="line">        <span class="comment">// 退避重试读缓存（可能sleep，可能解析）</span></span><br><span class="line">        <span class="comment">// 这里也可能return</span></span><br><span class="line">        <span class="keyword">return</span> ...</span><br><span class="line">    &#125;</span><br><span class="line">    <span class="comment">// locked == true : double check + rebuild（可能查库/写缓存）</span></span><br><span class="line">        <span class="keyword">return</span> ...</span><br><span class="line">    &#125;<span class="keyword">catch</span>(InterrruptedException e)&#123;</span><br><span class="line">    Thread.currentThread().interrupt();</span><br><span class="line">    <span class="comment">// 降级策略</span></span><br><span class="line">    <span class="keyword">return</span> ...</span><br><span class="line">    &#125;<span class="keyword">finally</span>&#123;</span><br><span class="line">    <span class="keyword">if</span>(locked) &#123;</span><br><span class="line">        unlock(lockKey);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<h1 id="总结"><a href="#总结" class="headerlink" title="总结"></a>总结</h1><ol>
-<li>try&#x2F;finally一定包住所有return的地方</li>
-<li>unlock只放finally</li>
-<li>只有locked &#x3D;&#x3D; true才unlock</li>
-</ol>
 
       
 
