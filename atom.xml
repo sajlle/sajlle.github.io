@@ -11,7 +11,23 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-03T14:24:53.000Z</updated>
+  <updated>2026-12-04T18:49:30.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
+    <category term="日常" scheme="https://sajlle.github.io/tags/%E6%97%A5%E5%B8%B8/"/>
+    <id>https://sajlle.github.io/2026/12/04/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%BB%8A%E5%A4%A9%E8%BA%BA%E5%AE%B6%E9%87%8C%E7%9C%8B%E4%BA%86%E4%B8%80%E5%A4%A9%E7%9A%84%E3%80%8A%E4%B8%AD%E5%9B%BD%E7%94%B5%E8%A7%86%E5%8F%B2%E3%80%8B%EF%BC%8C%E5%BE%88%E7%B2%BE%E5%BD%A9%E7%9A%84%E8%8A%82%E7%9B%AE%EF%BD%9E/</id>
+    <link href="https://sajlle.github.io/2026/12/04/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%BB%8A%E5%A4%A9%E8%BA%BA%E5%AE%B6%E9%87%8C%E7%9C%8B%E4%BA%86%E4%B8%80%E5%A4%A9%E7%9A%84%E3%80%8A%E4%B8%AD%E5%9B%BD%E7%94%B5%E8%A7%86%E5%8F%B2%E3%80%8B%EF%BC%8C%E5%BE%88%E7%B2%BE%E5%BD%A9%E7%9A%84%E8%8A%82%E7%9B%AE%EF%BD%9E/"/>
+    <published>2026-12-04T18:49:30.000Z</published>
+    <summary>
+      <![CDATA[<p>如题。今天起来除了窜稀之外，感冒倒是好点了。<br>晚上咳嗽是好点了，刀片嗓子也只是轻微了。忽然觉得，身体好就是最好的事情了。</p>
+<p>由于昨儿和前天的事情，今天老实了，彻底躺平，博客不写，小项目也不做了。<br>于是拿卧室投影仪放《中国电视史》。哎，质量挺高的，蛮惊讶的～ 好奇作者是谁，一查，是王伟忠～电视教父的作品？<br>大概是1986年开始制作的作品，作品本身比我还大13岁呢～]]>
+    </summary>
+    <title>日常记录｜今天躺家里看了一天的《中国电视史》，很精彩的节目～</title>
+    <updated>2026-12-04T18:49:30.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -534,27 +550,5 @@
     </summary>
     <title>脑洞｜Claude恐慌指数：当华尔街开始交易尚未发生的封号</title>
     <updated>2026-11-15T22:31:00.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="脑洞" scheme="https://sajlle.github.io/categories/%E8%84%91%E6%B4%9E/"/>
-    <category term="AI" scheme="https://sajlle.github.io/tags/AI/"/>
-    <category term="Anthropic" scheme="https://sajlle.github.io/tags/Anthropic/"/>
-    <category term="金融衍生品" scheme="https://sajlle.github.io/tags/%E9%87%91%E8%9E%8D%E8%A1%8D%E7%94%9F%E5%93%81/"/>
-    <category term="BDS" scheme="https://sajlle.github.io/tags/BDS/"/>
-    <category term="V-Claude" scheme="https://sajlle.github.io/tags/V-Claude/"/>
-    <id>https://sajlle.github.io/2026/11/15/%E8%84%91%E6%B4%9E%EF%BD%9CClaude%E5%B0%81%E5%8F%B7%E9%99%A9%EF%BC%9A%E4%B8%80%E5%AE%B6AI%E5%85%AC%E5%8F%B8%E5%A6%82%E4%BD%95%E5%B8%A6%E5%8A%A8%E4%B8%8B%E6%B8%B8%E9%87%91%E8%9E%8D%E4%BA%A7%E4%B8%9A%E5%8F%91%E5%B1%95/</id>
-    <link href="https://sajlle.github.io/2026/11/15/%E8%84%91%E6%B4%9E%EF%BD%9CClaude%E5%B0%81%E5%8F%B7%E9%99%A9%EF%BC%9A%E4%B8%80%E5%AE%B6AI%E5%85%AC%E5%8F%B8%E5%A6%82%E4%BD%95%E5%B8%A6%E5%8A%A8%E4%B8%8B%E6%B8%B8%E9%87%91%E8%9E%8D%E4%BA%A7%E4%B8%9A%E5%8F%91%E5%B1%95/"/>
-    <published>2026-11-15T22:30:00.000Z</published>
-    <summary>
-      <![CDATA[<p>脑洞｜Claude封号险：一家AI公司如何带动下游金融产业发展<br>一、发现商机</p>
-<p>昨天我还在批评 Anthropic 的商业模式：用户预付订阅费，平台掌握账号控制权，封禁后申诉、退款、沟通成本全由用户承担。我称之为风险向下游转移。</p>
-<p>今天刷 Linux Do 时我忽然想到：既然风险已经转嫁给消费者，为什么不成立一家保险公司，专门收购这部分风险？</p>
-<p>二、]]>
-    </summary>
-    <title>脑洞｜Claude恐慌指数：当华尔街开始交易尚未发生的封号</title>
-    <updated>2026-11-15T22:30:00.000Z</updated>
   </entry>
 </feed>
