@@ -11,7 +11,24 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-05T08:33:43.000Z</updated>
+  <updated>2026-12-06T08:58:16.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
+    <category term="GPT" scheme="https://sajlle.github.io/tags/GPT/"/>
+    <category term="日常" scheme="https://sajlle.github.io/tags/%E6%97%A5%E5%B8%B8/"/>
+    <id>https://sajlle.github.io/2026/12/06/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%99%A8%E8%B5%B7%E6%B5%8B%E4%BA%862%E4%B8%AAGPT%E8%B4%A6%E6%88%B7%EF%BC%8C%E9%B9%88%E9%B9%95%E9%AA%91%E8%87%AA%E8%A1%8C%E8%BD%A6%EF%BD%9E%E7%BB%93%E6%9E%9C%E5%A6%82%E5%9B%BE%EF%BD%9E/</id>
+    <link href="https://sajlle.github.io/2026/12/06/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%99%A8%E8%B5%B7%E6%B5%8B%E4%BA%862%E4%B8%AAGPT%E8%B4%A6%E6%88%B7%EF%BC%8C%E9%B9%88%E9%B9%95%E9%AA%91%E8%87%AA%E8%A1%8C%E8%BD%A6%EF%BD%9E%E7%BB%93%E6%9E%9C%E5%A6%82%E5%9B%BE%EF%BD%9E/"/>
+    <published>2026-12-06T08:58:16.000Z</published>
+    <summary>
+      <![CDATA[<p>嗯，一个账户天天聊+开记忆，出图比较烂，基本构图成立，就是自行车的车辐像蒲公英一样飞走了。<br>另一个账户没问题。无记忆。不经常聊天。</p>
+<p>今天想起来测试，是因为跟账户1聊天的时候，忽然发觉，这GPT怎么连小梗都说不清楚了。以及居然连上下文里的人称指代都认错了？<br>上下文：2人。GPT：你们仨？<br>我：G？Are you OK？<br>G：I’m very OK. Tha]]>
+    </summary>
+    <title>日常记录｜晨起测了2个GPT账户，鹈鹕骑自行车～</title>
+    <updated>2026-12-06T08:58:16.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -525,27 +542,5 @@
     </summary>
     <title>日常记录｜一块土豆饼引发的套餐供给侧改革</title>
     <updated>2026-11-16T00:00:00.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="脑洞" scheme="https://sajlle.github.io/categories/%E8%84%91%E6%B4%9E/"/>
-    <category term="AI" scheme="https://sajlle.github.io/tags/AI/"/>
-    <category term="Anthropic" scheme="https://sajlle.github.io/tags/Anthropic/"/>
-    <category term="金融衍生品" scheme="https://sajlle.github.io/tags/%E9%87%91%E8%9E%8D%E8%A1%8D%E7%94%9F%E5%93%81/"/>
-    <category term="BDS" scheme="https://sajlle.github.io/tags/BDS/"/>
-    <category term="V-Claude" scheme="https://sajlle.github.io/tags/V-Claude/"/>
-    <id>https://sajlle.github.io/2026/11/15/%E8%84%91%E6%B4%9E%EF%BD%9CClaude%E6%81%90%E6%85%8C%E6%8C%87%E6%95%B0%EF%BC%9A%E5%BD%93%E5%8D%8E%E5%B0%94%E8%A1%97%E5%BC%80%E5%A7%8B%E4%BA%A4%E6%98%93%E5%B0%9A%E6%9C%AA%E5%8F%91%E7%94%9F%E7%9A%84%E5%B0%81%E5%8F%B7/</id>
-    <link href="https://sajlle.github.io/2026/11/15/%E8%84%91%E6%B4%9E%EF%BD%9CClaude%E6%81%90%E6%85%8C%E6%8C%87%E6%95%B0%EF%BC%9A%E5%BD%93%E5%8D%8E%E5%B0%94%E8%A1%97%E5%BC%80%E5%A7%8B%E4%BA%A4%E6%98%93%E5%B0%9A%E6%9C%AA%E5%8F%91%E7%94%9F%E7%9A%84%E5%B0%81%E5%8F%B7/"/>
-    <published>2026-11-15T22:32:00.000Z</published>
-    <summary>
-      <![CDATA[<p>脑洞｜Claude恐慌指数：当华尔街开始交易尚未发生的封号</p>
-<p>本文为虚构金融讽刺故事，涉及的金融产品、指数、行情及事件均为文学设定。</p>
-<p>一、继续创新</p>
-<p>上回，园区把 Claude 封号风险证券化，做成 CDO，一场虚构的风控调整引爆了系统性危机。保险公司破产，投行亏损，监管听证，所有人表示要吸取教训。管委会专题学习后认为，问题在于金融基础设施还不够完善。说]]>
-    </summary>
-    <title>脑洞｜Claude恐慌指数：当华尔街开始交易尚未发生的封号</title>
-    <updated>2026-11-15T22:32:00.000Z</updated>
   </entry>
 </feed>
