@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#1c1924">
 
-<link rel="stylesheet" href="/css/main.css?v=096851ec9ecc">
+<link rel="stylesheet" href="/css/main.css?v=e81b27cb59c2">
 
 
 
@@ -21,7 +21,7 @@
 
     <meta name="description" content="这次用的YAMNet做汽车喇叭识别。（笑）。4小时25分钟的录音，40条喇叭样本。 平均6分钟一次喇叭。 于是我带着分析到12345投诉。结果所有渠道都无法连通。  短信无法发送。 微信投诉无法提交。 电话打不通。 官方网页打不开。  对，我挺好奇，济源市的12345呢？是要不要开给群众呀？不要开的话，关了得了吧？（笑）。于是没办法，我跑路到「国家政务服务投诉与建议」这边，提交了一条建议。希望济源">
 <meta property="og:type" content="article">
-<meta property="og:title" content="日常记录｜用tenserflow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂">
+<meta property="og:title" content="日常记录｜用TensorFlow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂">
 <meta property="og:url" content="https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/">
 <meta property="og:site_name" content="节点人生">
 <meta property="og:description" content="这次用的YAMNet做汽车喇叭识别。（笑）。4小时25分钟的录音，40条喇叭样本。 平均6分钟一次喇叭。 于是我带着分析到12345投诉。结果所有渠道都无法连通。  短信无法发送。 微信投诉无法提交。 电话打不通。 官方网页打不开。  对，我挺好奇，济源市的12345呢？是要不要开给群众呀？不要开的话，关了得了吧？（笑）。于是没办法，我跑路到「国家政务服务投诉与建议」这边，提交了一条建议。希望济源">
@@ -36,10 +36,10 @@
 <link rel="canonical" href="https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/">
 
 
-<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/","path":"2026/12/07/日常记录｜用tenserflow-跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂/","title":"日常记录｜用tenserflow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂"}</script>
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/","path":"2026/12/07/日常记录｜用tenserflow-跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂/","title":"日常记录｜用TensorFlow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂"}</script>
 
 <script class="next-config" data-name="calendar" type="application/json">""</script>
-<title>日常记录｜用tenserflow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂 | 节点人生</title>
+<title>日常记录｜用TensorFlow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂 | 节点人生</title>
   
 
 
@@ -72,7 +72,7 @@
 
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/"},"headline":"日常记录｜用tenserflow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂","description":"这次用的YAMNet做汽车喇叭识别。（笑）。4小时25分钟的录音，40条喇叭样本。 平均6分钟一次喇叭。 于是我带着分析到12345投诉。结果所有渠道都无法连通。 短信无法发送。 微信投诉无法提交。 电话打不通。 官方网页打不开。 对，我挺好奇，济源市的12345呢？是要不要开给群众呀？不要开的话，关了得了吧？（笑）。于是没办法，我跑路到「国家政务服务投诉与建议」这边，提交了一条建议。希望济源这…","datePublished":"2026-12-07T10:07:55.000Z","dateModified":"2026-12-07T10:07:55.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["如题"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/"},"headline":"日常记录｜用TensorFlow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂","description":"这次用的YAMNet做汽车喇叭识别。（笑）。4小时25分钟的录音，40条喇叭样本。 平均6分钟一次喇叭。 于是我带着分析到12345投诉。结果所有渠道都无法连通。 短信无法发送。 微信投诉无法提交。 电话打不通。 官方网页打不开。 对，我挺好奇，济源市的12345呢？是要不要开给群众呀？不要开的话，关了得了吧？（笑）。于是没办法，我跑路到「国家政务服务投诉与建议」这边，提交了一条建议。希望济源这…","datePublished":"2026-12-07T10:07:55.000Z","dateModified":"2026-12-07T10:07:55.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["如题"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
@@ -239,12 +239,12 @@
     </span>
 
     <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content="日常记录｜用tenserflow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂 | 节点人生">
+      <meta itemprop="name" content="日常记录｜用TensorFlow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂 | 节点人生">
       <meta itemprop="description" content="">
     </span>
       <header class="post-header">
         <h1 class="post-title" itemprop="name headline">
-          日常记录｜用tenserflow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂
+          日常记录｜用TensorFlow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂
         </h1>
 
         <div class="post-meta-container">
