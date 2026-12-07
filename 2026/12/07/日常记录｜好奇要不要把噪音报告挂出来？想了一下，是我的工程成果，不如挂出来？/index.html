@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#1c1924" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1c1924" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#1c1924">
+
+<link rel="stylesheet" href="/css/main.css?v=9c9813c25ac1">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="鸣笛检测报告 录音文件为 sample.aac，本次实际分析 04:25:35.808。 手动样本 00:03:33.180–00:03:34.760。 YAMNet 类别为 Vehicle horn, car horn, honking。类别门槛 0.130，样本余弦相似度门槛 0.730。 检测输入增益 +15 dB，限幅样点约占 0.025%。电平统计使用原录音。 时间是从录音开始计的偏移，">
+<meta property="og:type" content="article">
+<meta property="og:title" content="日常记录｜好奇要不要把噪音报告挂出来？想了一下，是我的工程成果，不如挂出来？">
+<meta property="og:url" content="https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E5%A5%87%E8%A6%81%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%99%AA%E9%9F%B3%E6%8A%A5%E5%91%8A%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F%E6%83%B3%E4%BA%86%E4%B8%80%E4%B8%8B%EF%BC%8C%E6%98%AF%E6%88%91%E7%9A%84%E5%B7%A5%E7%A8%8B%E6%88%90%E6%9E%9C%EF%BC%8C%E4%B8%8D%E5%A6%82%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F/">
+<meta property="og:site_name" content="节点人生">
+<meta property="og:description" content="鸣笛检测报告 录音文件为 sample.aac，本次实际分析 04:25:35.808。 手动样本 00:03:33.180–00:03:34.760。 YAMNet 类别为 Vehicle horn, car horn, honking。类别门槛 0.130，样本余弦相似度门槛 0.730。 检测输入增益 +15 dB，限幅样点约占 0.025%。电平统计使用原录音。 时间是从录音开始计的偏移，">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-07T13:08:29.000Z">
+<meta property="article:modified_time" content="2026-12-07T13:08:29.000Z">
+<meta property="article:author" content="之瑞">
+<meta property="article:tag" content="AI Agent">
+<meta property="article:tag" content="Java">
+<meta property="article:tag" content="RabbitMQ">
+<meta property="article:tag" content="Redis">
+<meta property="article:tag" content="Spring Boot">
+<meta property="article:tag" content="个人成长">
+<meta property="article:tag" content="技术复盘">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E5%A5%87%E8%A6%81%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%99%AA%E9%9F%B3%E6%8A%A5%E5%91%8A%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F%E6%83%B3%E4%BA%86%E4%B8%80%E4%B8%8B%EF%BC%8C%E6%98%AF%E6%88%91%E7%9A%84%E5%B7%A5%E7%A8%8B%E6%88%90%E6%9E%9C%EF%BC%8C%E4%B8%8D%E5%A6%82%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E5%A5%87%E8%A6%81%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%99%AA%E9%9F%B3%E6%8A%A5%E5%91%8A%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F%E6%83%B3%E4%BA%86%E4%B8%80%E4%B8%8B%EF%BC%8C%E6%98%AF%E6%88%91%E7%9A%84%E5%B7%A5%E7%A8%8B%E6%88%90%E6%9E%9C%EF%BC%8C%E4%B8%8D%E5%A6%82%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F/","path":"2026/12/07/日常记录｜好奇要不要把噪音报告挂出来？想了一下，是我的工程成果，不如挂出来？/","title":"日常记录｜好奇要不要把噪音报告挂出来？想了一下，是我的工程成果，不如挂出来？"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>日常记录｜好奇要不要把噪音报告挂出来？想了一下，是我的工程成果，不如挂出来？ | 节点人生</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lozad.js/1.16.0/lozad.min.js" integrity="sha256-mOFREFhqmHeQbXpK2lp4nA3qooVgACfh88fpJftLBbc=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E5%A5%87%E8%A6%81%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%99%AA%E9%9F%B3%E6%8A%A5%E5%91%8A%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F%E6%83%B3%E4%BA%86%E4%B8%80%E4%B8%8B%EF%BC%8C%E6%98%AF%E6%88%91%E7%9A%84%E5%B7%A5%E7%A8%8B%E6%88%90%E6%9E%9C%EF%BC%8C%E4%B8%8D%E5%A6%82%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E5%A5%87%E8%A6%81%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%99%AA%E9%9F%B3%E6%8A%A5%E5%91%8A%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F%E6%83%B3%E4%BA%86%E4%B8%80%E4%B8%8B%EF%BC%8C%E6%98%AF%E6%88%91%E7%9A%84%E5%B7%A5%E7%A8%8B%E6%88%90%E6%9E%9C%EF%BC%8C%E4%B8%8D%E5%A6%82%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F/"},"headline":"日常记录｜好奇要不要把噪音报告挂出来？想了一下，是我的工程成果，不如挂出来？","description":"鸣笛检测报告 录音文件为 sample.aac，本次实际分析 04:25:35.808。 手动样本 00:03:33.180–00:03:34.760。 YAMNet 类别为 Vehicle horn, car horn, honking。类别门槛 0.130，样本余弦相似度门槛 0.730。 检测输入增益 +15 dB，限幅样点约占 0.025%。电平统计使用原录音。 时间是从录音开始计的偏移…","datePublished":"2026-12-07T13:08:29.000Z","dateModified":"2026-12-07T13:08:29.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="节点人生" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+<div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">节点人生<span class="seasonal-brand-icon" aria-hidden="true">🎃</span></p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">之瑞的技术复盘、AI Agent 实践与生活观察</p>
+    <p class="seasonal-tagline">南瓜夜读 · 今晚，留一盏灯</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-精选"><a href="/featured/" rel="section"><i class="fa fa-star fa-fw"></i>精选</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-系列"><a href="/series/" rel="section"><i class="fa fa-book-open fa-fw"></i>系列</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-github"><a href="https://github.com/sajlle" rel="section" target="_blank"><i class="fa fa-github fa-fw"></i>github</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="halloween-visuals" aria-hidden="true">
+  <span class="halloween-stars"></span>
+  <span class="halloween-moon"></span>
+  <span class="halloween-bat halloween-bat--near">🦇</span>
+  <span class="halloween-bat halloween-bat--far">🦇</span>
+</div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-1"><a class="nav-link" href="#%E9%B8%A3%E7%AC%9B%E6%A3%80%E6%B5%8B%E6%8A%A5%E5%91%8A"><span class="nav-number">1.</span> <span class="nav-text">鸣笛检测报告</span></a><ol class="nav-child"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%90%AC%E5%AE%A1%E7%BB%93%E6%9E%9C"><span class="nav-number">1.1.</span> <span class="nav-text">听审结果</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%A2%91%E6%AC%A1%E5%92%8C%E5%8D%A0%E7%94%A8%E6%97%B6%E9%95%BF"><span class="nav-number">1.2.</span> <span class="nav-text">频次和占用时长</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%87%BA%E7%8E%B0%E6%97%B6%E9%97%B4%E5%88%86%E5%B8%83"><span class="nav-number">1.3.</span> <span class="nav-text">出现时间分布</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%BD%95%E9%9F%B3%E7%94%B5%E5%B9%B3"><span class="nav-number">1.4.</span> <span class="nav-text">录音电平</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%97%B6%E9%97%B4%E8%BD%B4%E5%92%8C%E5%A4%8D%E6%A0%B8"><span class="nav-number">1.5.</span> <span class="nav-text">时间轴和复核</span></a></li></ol></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="之瑞"
+      src="/images/avatar-code-illustration-2026.webp">
+  <p class="site-author-name" itemprop="name">之瑞</p>
+  <div class="site-description" itemprop="description">之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">264</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">49</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">313</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E5%A5%87%E8%A6%81%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%99%AA%E9%9F%B3%E6%8A%A5%E5%91%8A%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F%E6%83%B3%E4%BA%86%E4%B8%80%E4%B8%8B%EF%BC%8C%E6%98%AF%E6%88%91%E7%9A%84%E5%B7%A5%E7%A8%8B%E6%88%90%E6%9E%9C%EF%BC%8C%E4%B8%8D%E5%A6%82%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="日常记录｜好奇要不要把噪音报告挂出来？想了一下，是我的工程成果，不如挂出来？ | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          日常记录｜好奇要不要把噪音报告挂出来？想了一下，是我的工程成果，不如挂出来？
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-07 13:08:29" itemprop="dateCreated datePublished" datetime="2026-12-07T13:08:29+00:00">2026-12-07 13:08:29</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar-check"></i>
+      </span>
+      <span class="post-meta-item-text">更新于</span>
+      <time title="修改时间：2026-12-07 13:08:29" itemprop="dateModified" datetime="2026-12-07T13:08:29+00:00">2026-12-07 13:08:29</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/" itemprop="url" rel="index"><span itemprop="name">日常记录</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h1 id="鸣笛检测报告"><a href="#鸣笛检测报告" class="headerlink" title="鸣笛检测报告"></a>鸣笛检测报告</h1><ul>
+<li>录音文件为 <code>sample.aac</code>，本次实际分析 <strong>04:25:35.808</strong>。</li>
+<li>手动样本 <code>00:03:33.180–00:03:34.760</code>。</li>
+<li>YAMNet 类别为 Vehicle horn, car horn, honking。类别门槛 0.130，样本余弦相似度门槛 0.730。</li>
+<li>检测输入增益 +15 dB，限幅样点约占 0.025%。电平统计使用原录音。</li>
+<li>时间是从录音开始计的偏移，可通过 Audacity 标签跳转。</li>
+</ul>
+<h2 id="听审结果"><a href="#听审结果" class="headerlink" title="听审结果"></a>听审结果</h2><p>40 段自动候选已全部听审。YAMNet 类别检出的 37 段均为鸣笛，按样本相似度检出的 3 段中有 2 段鸣笛、1 段狗叫。</p>
+<table>
+<thead>
+<tr>
+<th align="right">试听编号</th>
+<th>原录音时间</th>
+<th>听审结论</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td><code>00:18:47.288–00:18:47.768</code></td>
+<td>狗叫，已从鸣笛时间轴和统计中移除</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td><code>02:37:05.527–02:37:06.008</code></td>
+<td>鸣笛，已标为听审确认</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td><code>03:51:14.283–03:51:14.602</code></td>
+<td>鸣笛，已标为听审确认</td>
+</tr>
+</tbody></table>
+<h2 id="频次和占用时长"><a href="#频次和占用时长" class="headerlink" title="频次和占用时长"></a>频次和占用时长</h2><table>
+<thead>
+<tr>
+<th>证据</th>
+<th align="right">段数</th>
+<th align="right">段&#x2F;小时</th>
+<th align="right">累计秒</th>
+<th align="right">录音占比</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>手动样本</td>
+<td align="right">1</td>
+<td align="right">0.23</td>
+<td align="right">1.58</td>
+<td align="right">0.010%</td>
+</tr>
+<tr>
+<td>听审确认</td>
+<td align="right">39</td>
+<td align="right">8.81</td>
+<td align="right">31.83</td>
+<td align="right">0.200%</td>
+</tr>
+<tr>
+<td>合计</td>
+<td align="right">40</td>
+<td align="right">9.04</td>
+<td align="right">33.41</td>
+<td align="right">0.210%</td>
+</tr>
+</tbody></table>
+<h2 id="出现时间分布"><a href="#出现时间分布" class="headerlink" title="出现时间分布"></a>出现时间分布</h2><p>出现次数最多的时段为 <code>00:00:00.000–00:15:00.000</code>、<code>01:00:00.000–01:15:00.000</code>，每段 <strong>6 次</strong>。<br>占用时长最高的时段为 <code>00:00:00.000–00:15:00.000</code>，占用 <strong>5.75 秒</strong>。</p>
+<p>按录音偏移每 15 分钟分组。次数计入事件开始所在组，跨组时长按实际重叠秒数计入。</p>
+<table>
+<thead>
+<tr>
+<th>录音时段</th>
+<th align="right">段数</th>
+<th align="right">占用秒</th>
+<th>分布</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>00:00:00–00:15:00</td>
+<td align="right">6</td>
+<td align="right">5.75</td>
+<td>███████████████</td>
+</tr>
+<tr>
+<td>00:15:00–00:30:00</td>
+<td align="right">3</td>
+<td align="right">1.98</td>
+<td>████████</td>
+</tr>
+<tr>
+<td>00:30:00–00:45:00</td>
+<td align="right">3</td>
+<td align="right">5.26</td>
+<td>████████</td>
+</tr>
+<tr>
+<td>00:45:00–01:00:00</td>
+<td align="right">5</td>
+<td align="right">2.88</td>
+<td>████████████</td>
+</tr>
+<tr>
+<td>01:00:00–01:15:00</td>
+<td align="right">6</td>
+<td align="right">3.46</td>
+<td>███████████████</td>
+</tr>
+<tr>
+<td>01:15:00–01:30:00</td>
+<td align="right">2</td>
+<td align="right">1.46</td>
+<td>█████</td>
+</tr>
+<tr>
+<td>01:30:00–01:45:00</td>
+<td align="right">1</td>
+<td align="right">0.58</td>
+<td>██</td>
+</tr>
+<tr>
+<td>01:45:00–02:00:00</td>
+<td align="right">0</td>
+<td align="right">0.00</td>
+<td>·</td>
+</tr>
+<tr>
+<td>02:00:00–02:15:00</td>
+<td align="right">3</td>
+<td align="right">3.98</td>
+<td>████████</td>
+</tr>
+<tr>
+<td>02:15:00–02:30:00</td>
+<td align="right">2</td>
+<td align="right">1.92</td>
+<td>█████</td>
+</tr>
+<tr>
+<td>02:30:00–02:45:00</td>
+<td align="right">3</td>
+<td align="right">2.40</td>
+<td>████████</td>
+</tr>
+<tr>
+<td>02:45:00–03:00:00</td>
+<td align="right">3</td>
+<td align="right">2.38</td>
+<td>████████</td>
+</tr>
+<tr>
+<td>03:00:00–03:15:00</td>
+<td align="right">0</td>
+<td align="right">0.00</td>
+<td>·</td>
+</tr>
+<tr>
+<td>03:15:00–03:30:00</td>
+<td align="right">0</td>
+<td align="right">0.00</td>
+<td>·</td>
+</tr>
+<tr>
+<td>03:30:00–03:45:00</td>
+<td align="right">2</td>
+<td align="right">1.04</td>
+<td>█████</td>
+</tr>
+<tr>
+<td>03:45:00–04:00:00</td>
+<td align="right">1</td>
+<td align="right">0.32</td>
+<td>██</td>
+</tr>
+<tr>
+<td>04:00:00–04:15:00</td>
+<td align="right">0</td>
+<td align="right">0.00</td>
+<td>·</td>
+</tr>
+<tr>
+<td>04:15:00–04:25:35</td>
+<td align="right">0</td>
+<td align="right">0.00</td>
+<td>·</td>
+</tr>
+</tbody></table>
+<h2 id="录音电平"><a href="#录音电平" class="headerlink" title="录音电平"></a>录音电平</h2><ul>
+<li>段内 RMS 电平中位数为 <strong>-49.4 dBFS</strong>。</li>
+<li>相对附近背景的 RMS 差值中位数为 <strong>+3.5 dB</strong>，共 40 段可比较。</li>
+<li>最大数字采样峰值为 <strong>-3.1 dBFS</strong>，位于 <code>02:28:42.967–02:28:43.927</code>。</li>
+<li>电平来自解码后的原采样率、原声道混合录音。背景基准取候选前后可用的 100 毫秒窗口 RMS 功率中位数。</li>
+<li>现场 dBA 需要采集时的声压校准。背景音乐、人声和汽车声叠加会影响这里的数字电平。</li>
+</ul>
+<h2 id="时间轴和复核"><a href="#时间轴和复核" class="headerlink" title="时间轴和复核"></a>时间轴和复核</h2><ul>
+<li><code>audacity-labels.txt</code> 可通过 Audacity 的「文件 → 导入 → 标签」导入。</li>
+<li><code>events.csv</code> 包含每段起止、证据来源、YAMNet 分数、样本相似度、电平和背景差。</li>
+<li>YAMNet 分数和余弦相似度为初筛时记录的模型输出。相近的短按可能被合为一段。</li>
+<li>频谱明确时会细化边界，否则使用模型窗口估计。时间字段保留毫秒供定位。</li>
+</ul>
+
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="followme">
+  <span>欢迎关注我的其它发布渠道</span>
+
+  <div class="social-list">
+
+      <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+      </div>
+  </div>
+</div>
+
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%85%B3%E4%BA%8E%E9%BE%99%E6%BD%AD%E8%8A%B1%E5%9B%AD%E5%99%AA%E5%A3%B0%E9%97%AE%E9%A2%98%EF%BC%8C%E6%88%91%E5%85%B6%E5%AE%9E%E5%9C%A8%E5%8D%9A%E5%AE%A2%E8%AE%B2%E4%BA%86%E5%BE%88%E5%A4%9A%E6%AC%A1/" rel="prev" title="日常记录｜关于龙潭花园噪声问题，我其实在博客讲了很多次">
+                  <i class="fa fa-angle-left"></i> 日常记录｜关于龙潭花园噪声问题，我其实在博客讲了很多次
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">之瑞</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="halloween-pumpkin-tools">
+  <button class="back-to-top halloween-back-to-top" type="button" aria-label="提灯回到顶部" title="提灯回到顶部">
+    
+    <span class="pumpkin-scroll-percent" aria-hidden="true">0%</span>
+    <i class="pumpkin-handle" aria-hidden="true"></i>
+    <i class="pumpkin-face" aria-hidden="true">🎃</i>
+  </button>
+  <button class="pumpkin-candy-toggle" type="button" aria-label="打开万圣节讨糖彩蛋" aria-expanded="false" aria-controls="pumpkin-treat-panel">
+    <span aria-hidden="true">🍬</span>
+  </button>
+  <div class="pumpkin-treat-panel" id="pumpkin-treat-panel" hidden>
+    <p class="pumpkin-top-tip">提灯回到顶部 ↑</p>
+    <p class="pumpkin-greeting">不给糖，就捣蛋～</p>
+    <div class="pumpkin-treat-actions">
+      <button type="button" data-pumpkin-action="treat">🍬 给你糖</button>
+      <button type="button" data-pumpkin-action="trick">🦇 就不给</button>
+    </div>
+    <p class="pumpkin-reply" role="status" aria-live="polite" aria-atomic="true">今晚，留一盏灯。</p>
+  </div>
+  <div class="pumpkin-candies" aria-hidden="true"></div>
+</div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<div class="seasonal-edge-scene" aria-hidden="true">
+  <span class="halloween-edge-bat">🦇</span>
+</div>
+<script src="/js/halloween-pumpkin.js?v=f615534eab4f" defer></script><script src="/js/click-bats-v6.js?v=08b28053bd5e" data-mouse-effect="bats" defer></script>
+</body>
+</html>
