@@ -11,7 +11,31 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-06T08:58:16.000Z</updated>
+  <updated>2026-12-07T10:07:55.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
+    <category term="如题" scheme="https://sajlle.github.io/tags/%E5%A6%82%E9%A2%98/"/>
+    <id>https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/</id>
+    <link href="https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/"/>
+    <published>2026-12-07T10:07:55.000Z</published>
+    <summary>
+      <![CDATA[<p>这次用的YAMNet做汽车喇叭识别。（笑）。<br>4小时25分钟的录音，40条喇叭样本。</p>
+<p>平均6分钟一次喇叭。</p>
+<p>于是我带着分析到12345投诉。结果所有渠道都无法连通。</p>
+<ol>
+<li>短信无法发送。</li>
+<li>微信投诉无法提交。</li>
+<li>电话打不通。</li>
+<li>官方网页打不开。</li>
+</ol>
+<p>对，我挺好奇，济源]]>
+    </summary>
+    <title>日常记录｜用tenserflow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂</title>
+    <updated>2026-12-07T10:07:55.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -526,21 +550,5 @@
     </summary>
     <title>脑洞｜园区首席研究员自我介绍：本模型只是客观的优秀</title>
     <updated>2026-11-18T14:43:42.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8/"/>
-    <category term="消费观察" scheme="https://sajlle.github.io/tags/%E6%B6%88%E8%B4%B9%E8%A7%82%E5%AF%9F/"/>
-    <category term="草台班子" scheme="https://sajlle.github.io/tags/%E8%8D%89%E5%8F%B0%E7%8F%AD%E5%AD%90/"/>
-    <id>https://sajlle.github.io/2026/11/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%B8%80%E5%9D%97%E5%9C%9F%E8%B1%86%E9%A5%BC%E5%BC%95%E5%8F%91%E7%9A%84%E4%BE%9B%E7%BB%99%E4%BE%A7%E6%94%B9%E9%9D%A9/</id>
-    <link href="https://sajlle.github.io/2026/11/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%B8%80%E5%9D%97%E5%9C%9F%E8%B1%86%E9%A5%BC%E5%BC%95%E5%8F%91%E7%9A%84%E4%BE%9B%E7%BB%99%E4%BE%A7%E6%94%B9%E9%9D%A9/"/>
-    <published>2026-11-16T00:00:00.000Z</published>
-    <summary>
-      <![CDATA[<p>今天早上在华莱士点了一份套餐。下单刚过十分钟，手机响了，是门店打来的。<br>店员：「您好，套餐里的土豆饼没有了，给您换一个吧？」<br>我：OK。<br>店员：「给您换个啥？」<br>我：套餐里有个什么什么串，给我换那个吧。<br>店员：「给您换薯条吧。」<br>我：换那个串吧。<br>店员：「没办法换呀。」<br>我：？<br>店员：「只能换薯条或者3个黑椒鸡块。」<br>我：……那鸡块]]>
-    </summary>
-    <title>日常记录｜一块土豆饼引发的套餐供给侧改革</title>
-    <updated>2026-11-16T00:00:00.000Z</updated>
   </entry>
 </feed>
