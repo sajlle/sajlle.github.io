@@ -11,7 +11,28 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-07T13:08:29.000Z</updated>
+  <updated>2026-12-08T08:50:29.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
+    <category term="霸凌" scheme="https://sajlle.github.io/tags/%E9%9C%B8%E5%87%8C/"/>
+    <id>https://sajlle.github.io/2026/12/08/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%98%A8%E5%84%BF%E8%B7%9FGPT%E8%81%8A%E4%BA%86%E6%88%91%E7%BB%8F%E5%8E%86%E7%9A%84%E5%87%A0%E6%AC%A1%E9%9C%B8%E5%87%8C%EF%BC%8C%E4%BA%8B%E6%83%85%E4%BB%8E%E4%B8%80%E5%BC%80%E5%A7%8B%EF%BC%8C%E9%83%BD%E6%98%AF%E7%B1%BB%E4%BC%BC%E7%9A%84/</id>
+    <link href="https://sajlle.github.io/2026/12/08/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%98%A8%E5%84%BF%E8%B7%9FGPT%E8%81%8A%E4%BA%86%E6%88%91%E7%BB%8F%E5%8E%86%E7%9A%84%E5%87%A0%E6%AC%A1%E9%9C%B8%E5%87%8C%EF%BC%8C%E4%BA%8B%E6%83%85%E4%BB%8E%E4%B8%80%E5%BC%80%E5%A7%8B%EF%BC%8C%E9%83%BD%E6%98%AF%E7%B1%BB%E4%BC%BC%E7%9A%84/"/>
+    <published>2026-12-08T08:50:29.000Z</published>
+    <summary>
+      <![CDATA[<p>不管社区也好，还是我读书的时候也好。可以归结为五个阶段。</p>
+<ol>
+<li>负面传言出现。此时可以尝试干预，澄清。</li>
+<li>原有关系逐渐疏远。此时评估修复可能性，同时准备找后路。</li>
+<li>过去的行为被反复翻出来进行负面评价。此时，别修了，准备自保+走人。</li>
+<li>负面评价广泛趋。此时准备跑吧，再不跑就晚了。</li>
+<li>反复发生公开羞辱。这时候多呆]]>
+    </summary>
+    <title>日常记录｜昨儿跟GPT聊了我经历的几次霸凌，事情从一开始，都是类似的</title>
+    <updated>2026-12-08T08:50:29.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -532,23 +553,5 @@
     </summary>
     <title>日常记录｜今天新的一天结束了，我写一点日常</title>
     <updated>2026-11-19T20:04:33.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="随想" scheme="https://sajlle.github.io/tags/%E9%9A%8F%E6%83%B3/"/>
-    <id>https://sajlle.github.io/2026/11/18/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%86%99%E4%B8%80%E7%82%B9%E6%9C%80%E8%BF%91%E7%9A%84%E5%B0%8F%E5%B0%8F%E6%84%9F%E5%8F%97/</id>
-    <link href="https://sajlle.github.io/2026/11/18/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%86%99%E4%B8%80%E7%82%B9%E6%9C%80%E8%BF%91%E7%9A%84%E5%B0%8F%E5%B0%8F%E6%84%9F%E5%8F%97/"/>
-    <published>2026-11-18T22:40:07.000Z</published>
-    <summary>
-      <![CDATA[<p>最近好久没有写过随想类的博客了。段子写了不少。今儿呢～趁夜来写写最近的杂事儿。</p>
-<p>这一段时间发博客频率下降了。<br>仔细想为啥呢？忙？还没有那么忙。没精力？还没有那么没精力。没热情？顾虑隐私？我也不知道哪一种情况。</p>
-<p>只是微妙的觉得，捞到一个生活中有趣的点子，会把它记到账本上，等以后再写吧。<br>于是堆着堆着，账本满了，但博客一个都没有发。</p>
-<p>账本上的]]>
-    </summary>
-    <title>日常记录｜写一点最近的小小感受</title>
-    <updated>2026-11-18T22:40:07.000Z</updated>
   </entry>
 </feed>

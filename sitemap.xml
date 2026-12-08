@@ -2,6 +2,24 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   
   <url>
+    <loc>https://sajlle.github.io/2026/12/08/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%98%A8%E5%84%BF%E8%B7%9FGPT%E8%81%8A%E4%BA%86%E6%88%91%E7%BB%8F%E5%8E%86%E7%9A%84%E5%87%A0%E6%AC%A1%E9%9C%B8%E5%87%8C%EF%BC%8C%E4%BA%8B%E6%83%85%E4%BB%8E%E4%B8%80%E5%BC%80%E5%A7%8B%EF%BC%8C%E9%83%BD%E6%98%AF%E7%B1%BB%E4%BC%BC%E7%9A%84/</loc>
+    
+    <lastmod>2026-12-08</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
+    <loc>https://sajlle.github.io/series/</loc>
+    
+    <lastmod>2026-12-08</lastmod>
+    
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  
+  <url>
     <loc>https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E5%A5%87%E8%A6%81%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%99%AA%E9%9F%B3%E6%8A%A5%E5%91%8A%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F%E6%83%B3%E4%BA%86%E4%B8%80%E4%B8%8B%EF%BC%8C%E6%98%AF%E6%88%91%E7%9A%84%E5%B7%A5%E7%A8%8B%E6%88%90%E6%9E%9C%EF%BC%8C%E4%B8%8D%E5%A6%82%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F/</loc>
     
     <lastmod>2026-12-07</lastmod>
@@ -21,15 +39,6 @@
   
   <url>
     <loc>https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%94%A8tenserflow-%E8%B7%91%E4%BA%86%E4%B8%80%E4%B8%8B%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E6%A0%B7%E6%9C%AC%EF%BC%8C4%E5%B0%8F%E6%97%B640%E6%9D%A1%E9%B8%A3%E7%AC%9B%EF%BC%8C%E4%B8%80%E6%9D%A1%E7%8B%97%E5%8F%AB%EF%BC%8C%E4%B8%80%E6%9D%A1%E8%BE%B1%E9%AA%82/</loc>
-    
-    <lastmod>2026-12-07</lastmod>
-    
-    <changefreq>monthly</changefreq>
-    <priority>0.6</priority>
-  </url>
-  
-  <url>
-    <loc>https://sajlle.github.io/series/</loc>
     
     <lastmod>2026-12-07</lastmod>
     
@@ -2407,7 +2416,7 @@
 
   <url>
     <loc>https://sajlle.github.io/</loc>
-    <lastmod>2026-12-07</lastmod>
+    <lastmod>2026-12-08</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
