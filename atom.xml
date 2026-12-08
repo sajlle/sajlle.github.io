@@ -11,7 +11,24 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-08T09:28:21.000Z</updated>
+  <updated>2026-12-08T13:01:04.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
+    <category term="日常" scheme="https://sajlle.github.io/tags/%E6%97%A5%E5%B8%B8/"/>
+    <id>https://sajlle.github.io/2026/12/08/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E7%9C%8BSNS%EF%BC%8C%E5%93%8E%EF%BC%8C%E5%BF%BD%E7%84%B6%E6%83%8A%E8%A7%89%EF%BC%8C%E6%88%91%E8%BF%99%E5%8D%9A%E5%AE%A2%E5%A6%82%E6%9E%9C%E6%8C%82SNS%EF%BC%8C%E5%A4%A7%E6%A6%82%E6%98%AF%E7%A5%96%E5%9D%9F%E9%83%BD%E8%A6%81%E8%A2%AB%E6%89%92%E5%87%BA%E6%9D%A5%EF%BC%9F/</id>
+    <link href="https://sajlle.github.io/2026/12/08/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E7%9C%8BSNS%EF%BC%8C%E5%93%8E%EF%BC%8C%E5%BF%BD%E7%84%B6%E6%83%8A%E8%A7%89%EF%BC%8C%E6%88%91%E8%BF%99%E5%8D%9A%E5%AE%A2%E5%A6%82%E6%9E%9C%E6%8C%82SNS%EF%BC%8C%E5%A4%A7%E6%A6%82%E6%98%AF%E7%A5%96%E5%9D%9F%E9%83%BD%E8%A6%81%E8%A2%AB%E6%89%92%E5%87%BA%E6%9D%A5%EF%BC%9F/"/>
+    <published>2026-12-08T13:01:04.000Z</published>
+    <summary>
+      <![CDATA[<p>如题。</p>
+<p>最近看了国内几个SNS新闻，看来措辞已经成为一个很需要注意的问题了。<br>哎，忽然想我博客之前写过某些文章还是很……用词不客气的。</p>
+<p>还好我这边是个人博客，不是SNS，如果按照我某些日常吐槽的那个力度，放某些SNS上，我大概会被扒出祖宗八代来骂吧（笑）。<br>哎，忽然想到，简单感叹。</p>]]>
+    </summary>
+    <title>日常记录｜最近看SNS，哎，忽然惊觉，我这博客如果挂SNS，大概是祖坟都要被扒出来？</title>
+    <updated>2026-12-08T13:01:04.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -535,22 +552,5 @@
     </summary>
     <title>日常记录｜前脚刚吐槽：Anthropic弹Portal给我，以后不用了，后脚：小克，来聊天吧～</title>
     <updated>2026-11-20T07:17:06.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="成本" scheme="https://sajlle.github.io/tags/%E6%88%90%E6%9C%AC/"/>
-    <id>https://sajlle.github.io/2026/11/19/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%85%B3%E4%BA%8E%E6%88%90%E6%9C%AC/</id>
-    <link href="https://sajlle.github.io/2026/11/19/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%85%B3%E4%BA%8E%E6%88%90%E6%9C%AC/"/>
-    <published>2026-11-19T20:27:29.000Z</published>
-    <summary>
-      <![CDATA[<p>上一篇写到，在父母家住，注意力成本是很大的。<br>那么我再来写一写，这个注意力成本到底是啥？</p>
-<p>先讲一个八卦吧～<br>我老家村里，有一位孝子，老爹瘫痪十多年了，都是老婆照顾，老婆脾气特别好，好到什么程度呢？说她，她不吭声，骂她，她不反驳。只是一心一意的做家务，伺候公公。<br>这个好媳妇48岁就死了，去年死的。我还在家写微信支付的流程呢～村里八卦她死了。</p>
-<p>媳妇死]]>
-    </summary>
-    <title>日常记录｜关于评价和被评价，以及被评价的成本</title>
-    <updated>2026-11-19T20:27:29.000Z</updated>
   </entry>
 </feed>
