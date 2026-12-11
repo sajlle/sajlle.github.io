@@ -23,7 +23,7 @@
     <link href="https://sajlle.github.io/2026/12/11/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%89%8B%E6%90%93Harness%E6%9C%89%E6%97%A0%E5%BF%85%E8%A6%81%EF%BC%9F%E4%BB%A5%E5%90%8E%E5%AE%83%E4%BC%9A%E7%BB%84%E4%BB%B6%E5%8C%96%E5%90%97%EF%BC%9F/"/>
     <published>2026-12-11T14:33:04.000Z</published>
     <summary>
-      <![CDATA[<p>今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经有开源的DSH（DeepSeek 开源的 Agent 运行时框架 DSH）了。<br>我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断 Agent 是否正确可靠，以及量化不同模型和策略之间的差异。<br>DSH主要解决的是如何构建、组织、扩展和运行 Agent。<]]>
+      <![CDATA[<p>今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经开源了DSH（DeepSeek Harness，一个插件化的Agent运行时，目前还处于Developer Preview阶段）。<br>我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断Agent是否正确可靠，以及量化不同模型和策略之间的差异。<br>DSH主要解]]>
     </summary>
     <title>日常记录｜手搓Harness有无必要？以后它会组件化吗？</title>
     <updated>2026-12-11T14:33:04.000Z</updated>

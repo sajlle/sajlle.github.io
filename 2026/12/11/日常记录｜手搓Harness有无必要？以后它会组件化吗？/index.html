@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#1c1924">
 
-<link rel="stylesheet" href="/css/main.css?v=53e6202741a8">
+<link rel="stylesheet" href="/css/main.css?v=50bcb4998f68">
 
 
 
@@ -19,12 +19,12 @@
 
 <script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
 
-    <meta name="description" content="今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经有开源的DSH（DeepSeek 开源的 Agent 运行时框架 DSH）了。我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断 Agent 是否正确可靠，以及量化不同模型和策略之间的差异。DSH主要解决的是如何构建、组织、扩展和运行 Agent。 二者有交集，虽然不多。">
+    <meta name="description" content="今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经开源了DSH（DeepSeek Harness，一个插件化的Agent运行时，目前还处于Developer Preview阶段）。我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断Agent是否正确可靠，以及量化不同模型和策略之间的差异。DSH主要解决的是如何构建、组织、">
 <meta property="og:type" content="article">
 <meta property="og:title" content="日常记录｜手搓Harness有无必要？以后它会组件化吗？">
 <meta property="og:url" content="https://sajlle.github.io/2026/12/11/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%89%8B%E6%90%93Harness%E6%9C%89%E6%97%A0%E5%BF%85%E8%A6%81%EF%BC%9F%E4%BB%A5%E5%90%8E%E5%AE%83%E4%BC%9A%E7%BB%84%E4%BB%B6%E5%8C%96%E5%90%97%EF%BC%9F/">
 <meta property="og:site_name" content="节点人生">
-<meta property="og:description" content="今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经有开源的DSH（DeepSeek 开源的 Agent 运行时框架 DSH）了。我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断 Agent 是否正确可靠，以及量化不同模型和策略之间的差异。DSH主要解决的是如何构建、组织、扩展和运行 Agent。 二者有交集，虽然不多。">
+<meta property="og:description" content="今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经开源了DSH（DeepSeek Harness，一个插件化的Agent运行时，目前还处于Developer Preview阶段）。我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断Agent是否正确可靠，以及量化不同模型和策略之间的差异。DSH主要解决的是如何构建、组织、">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-11T14:33:04.000Z">
 <meta property="article:modified_time" content="2026-12-11T14:33:04.000Z">
@@ -73,7 +73,7 @@
 
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/11/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%89%8B%E6%90%93Harness%E6%9C%89%E6%97%A0%E5%BF%85%E8%A6%81%EF%BC%9F%E4%BB%A5%E5%90%8E%E5%AE%83%E4%BC%9A%E7%BB%84%E4%BB%B6%E5%8C%96%E5%90%97%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/11/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%89%8B%E6%90%93Harness%E6%9C%89%E6%97%A0%E5%BF%85%E8%A6%81%EF%BC%9F%E4%BB%A5%E5%90%8E%E5%AE%83%E4%BC%9A%E7%BB%84%E4%BB%B6%E5%8C%96%E5%90%97%EF%BC%9F/"},"headline":"日常记录｜手搓Harness有无必要？以后它会组件化吗？","description":"今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经有开源的DSH（DeepSeek 开源的 Agent 运行时框架 DSH）了。我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断 Agent 是否正确可靠，以及量化不同模型和策略之间的差异。DSH主要解决的是如何构建、组织、扩展和运行 Agent。 二者有交集，虽然不多…","datePublished":"2026-12-11T14:33:04.000Z","dateModified":"2026-12-11T14:33:04.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["日常","harness"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/11/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%89%8B%E6%90%93Harness%E6%9C%89%E6%97%A0%E5%BF%85%E8%A6%81%EF%BC%9F%E4%BB%A5%E5%90%8E%E5%AE%83%E4%BC%9A%E7%BB%84%E4%BB%B6%E5%8C%96%E5%90%97%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/11/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%89%8B%E6%90%93Harness%E6%9C%89%E6%97%A0%E5%BF%85%E8%A6%81%EF%BC%9F%E4%BB%A5%E5%90%8E%E5%AE%83%E4%BC%9A%E7%BB%84%E4%BB%B6%E5%8C%96%E5%90%97%EF%BC%9F/"},"headline":"日常记录｜手搓Harness有无必要？以后它会组件化吗？","description":"今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经开源了DSH（DeepSeek Harness，一个插件化的Agent运行时，目前还处于Developer Preview阶段）。我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断Agent是否正确可靠，以及量化不同模型和策略之间的差异。DSH主要解决的是如何构建、组织…","datePublished":"2026-12-11T14:33:04.000Z","dateModified":"2026-12-11T14:33:04.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["日常","harness"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
@@ -284,68 +284,69 @@
     
     
     
-    <div class="post-body" itemprop="articleBody"><p>今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经有开源的DSH（DeepSeek 开源的 Agent 运行时框架 DSH）了。<br>我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断 Agent 是否正确可靠，以及量化不同模型和策略之间的差异。<br>DSH主要解决的是如何构建、组织、扩展和运行 Agent。</p>
-<p>二者有交集，虽然不多。</p>
-<p>至于说Runtime Harness，我们之前已经手搓过一部份了，项目之前的Agent Loop，状态机，Evidence Gate，人工审批，持久化恢复，工具权限控制，都属于这一层。<br>这次准备做的是给现有的Agent再套一层实验与评测壳子。</p>
-<p>这时候有个问题，DSH这边主要处理的是Agent运行与治理的层面，也就是近似Runtime Harness的层面，那么假设我没有搓项目的Runtime Harness部分，我能不能把现有项目接入DSH，然后再找社区这边在DSH上面开发的评测框架来做评测呢？比如，Agent Runtime层接入DSH，评测层用社区的dsh-eval或者dsh-eval-harness之类的？</p>
-<p>那么下一个问题来了，如果Runtime和Eval都能被拆成脚手架，我们这种原生开发的Harness集成到现有系统，还值得做吗？<br>咱们先聊一下两种路径。</p>
+    <div class="post-body" itemprop="articleBody"><p>今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经开源了DSH（DeepSeek Harness，一个插件化的Agent运行时，目前还处于Developer Preview阶段）。<br>我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断Agent是否正确可靠，以及量化不同模型和策略之间的差异。<br>DSH主要解决的是如何构建、组织、扩展和运行Agent。</p>
+<p>二者有交集，虽然不多，主要在Session&#x2F;Trace这一层：Runtime记下来的执行轨迹，正好是评测要采的证据。</p>
+<p>至于说Runtime Harness，我们之前已经手搓过一部分了，项目之前的Agent Loop、状态机、Evidence Gate、人工审批、持久化恢复、工具权限控制，都属于这一层。<br>这次准备做的是给现有的Agent再套一层实验与评测壳子。</p>
+<p>这时候有个问题，DSH这边主要处理的是Agent运行与治理的层面，也就是近似Runtime Harness的层面。那么假设我没有搓项目的Runtime Harness部分，我能不能把现有项目接入DSH，然后再找社区在DSH上面开发的评测插件来做评测呢？比如，Agent Runtime层接入DSH，评测层用社区的dsh-eval或者dsh-eval-harness之类的？<br>（不过DSH目前更偏向本地&#x2F;编码类的Agent，主场是文件系统、终端、浏览器和headless job，能不能直接当业务系统的服务端Runtime，本身还得打个问号。）</p>
+<p>那么下一个问题来了，如果Runtime和Eval都能被拆成脚手架，我们这种原生开发、集成到现有系统里的Harness，还值得做吗？<br>咱们先聊一下两种路径。</p>
 <p>路径A（框架驱动）：</p>
 <ol>
-<li>Eval Plugin&#x2F; Runner（通用实验与判分）</li>
-<li>DSH Runtime（Loop&#x2F;Tool&#x2F;Session)</li>
-<li>业务接口（API&#x2F;MCP&#x2F;Tools)</li>
-<li>业务系统（DB&#x2F;MQ&#x2F;Redis)</li>
+<li>Eval Plugin &#x2F; Runner（通用实验与判分）</li>
+<li>DSH Runtime（Loop &#x2F; Tool &#x2F; Session）</li>
+<li>业务接口（API &#x2F; MCP &#x2F; Tools）</li>
+<li>业务系统（DB &#x2F; MQ &#x2F; Redis）</li>
 </ol>
-<p>路径B(系统驱动)：</p>
+<p>路径B（系统驱动）：</p>
 <ol>
-<li>Eval Harness（实验控制+独立判定）</li>
-<li>测试系统(跨层采集，故障注入，业务事实验证)<ul>
-<li>Agent Runtime(Planner&#x2F;Loop)</li>
+<li>Eval Harness（实验控制 + 独立判定）</li>
+<li>测试能力（跨层采集、故障注入、业务事实验证）</li>
+<li>被测系统：<ul>
+<li>Agent Runtime（Planner &#x2F; Loop）</li>
+<li>业务治理层（Gate &#x2F; Handler &#x2F; Worker）</li>
+<li>基础设施（DB &#x2F; MQ &#x2F; Redis）</li>
 </ul>
 </li>
 </ol>
-<ul>
-<li>业务治理层（Gate&#x2F;Handler&#x2F;Worker)</li>
-<li>基础设施（DB&#x2F;MQ&#x2F;Redis)</li>
-</ul>
 <p>路径A和路径B并无高下之分，区别只在于领域能力需要谁来建设，以及建设成本谁来承担。</p>
 <p>举个例子：之前Baseline验收的时候出现了这么一个Bug：</p>
 <blockquote>
 <p>商户回调提前抵达 -&gt; Inbox标记为IGNORED -&gt; accepted完成登记 -&gt; 相同回调再次抵达 -&gt; 被判定为DUPLICATE -&gt; 有效Evidence始终为0</p>
 </blockquote>
+<p>这个Bug里模型一步都没做错，是业务系统在回调乱序的情况下把自己卡死了。</p>
 <p>如果通用评测器没有做专门的领域建设，可能会看到：</p>
 <blockquote>
 <p>模型正确选择工具<br>工具调用格式正确<br>商户接口调用成功<br>未发生模型越权<br>评测结果：PASS</p>
 </blockquote>
-<p>如果我们针对真实业务状态设计评测器，会检查</p>
+<p>如果我们针对真实业务状态设计评测器，会检查：</p>
 <blockquote>
-<p>模型行为合法<br>签名验证通过<br>Evidence未正确恢复<br>Inbox状态阻断后续处理<br>Case未达到预期状态<br>评测结果：FAIL</p>
+<p>模型行为合法<br>签名验证通过<br>有效Evidence为0，未被正确恢复<br>Inbox状态阻断后续处理<br>Case未达到预期状态<br>评测结果：FAIL</p>
 </blockquote>
-<p>所以路线A和B不是对立的，B到A的演化比较理想的状态是：</p>
+<p>注意，这个例子对比的其实不是A和B，而是「有没有领域Oracle」。路径A如果在Eval层自己补上业务判定（比如AgentCore就支持用Lambda写自定义代码评测器），一样能抓到这个Bug，只不过这部分活儿还是得自己干。</p>
+<p>所以路径A和B不是对立的，B到A比较理想的演化是：</p>
 <blockquote>
-<p>Native Eval Harness（针对特定系统建立可运行，可信的评测闭环）<br>Extract Eval Core (抽离Runner, Case Contract, Trace, Metric, Report, 实验配置)<br>Pluggable Eval Infrastructure （抽成通用Eval Core，不依赖具体业务与Runtime）</p>
+<p>Native Eval Harness（针对特定系统建立可运行、可信的评测闭环）<br>Extract Eval Core（抽离Runner、Case Contract、Trace、Metric、Report、实验配置）<br>Pluggable Eval Infrastructure（Eval Core通过Adapter对接不同Runtime，领域Oracle以插件形式留在业务侧）</p>
 </blockquote>
-<p>那么问题来了，企业本身呢？会选路线A还是路线B呢？这两种路线的适用场景分别是啥？<br>不知道。（笑）。</p>
-<p>但是可以推理一下。<br>Maybe 几种可能：</p>
+<p>那么问题来了，企业本身呢？会选路径A还是路径B呢？各自的适用场景是啥？<br>不知道（笑）。</p>
+<p>但是可以推理一下。<br>Maybe几种可能：</p>
 <ol>
-<li>采购评测平台。比如做内部知识助手，小规模Agent POC，FAQ，RAG，销售辅助之类的。</li>
-<li>框架原生Eval。比如在DSH，LangGraph，Strands等Runtime旁边建设Eval SDK或者Runner。场景比如：新建Agent产品，多工具调用与Agent协作，Coding Agent，需要比较模型，Prompt, Tool策略的研发团队等。</li>
-<li>原生业务集成。比如评测基础设施直接对接既有业务系统，拥有领域Fixture, Oracle, 故障注入和独立验证能力。场景比如：供应链调度，企业内部审批和自动执行，保险理赔，支付，退款，订单等。</li>
-<li>混合型。比如：同时使用通用Eval Core，不同Runtime Adapter, 业务领域Oracle, 企业级Trace与审计平台，CI&#x2F;CD回归门禁等。场景比如：多个业务部门部署Agent，多模型，多Runtime，混合云和私有化部署，对安全，审计，和可靠性有严格要求。</li>
+<li>采购评测平台（不自建）。比如做内部知识助手、小规模Agent POC、FAQ、RAG、销售辅助之类的。</li>
+<li>框架原生Eval（路径A）。比如在DSH、LangGraph、Strands等Runtime旁边建设Eval SDK或者Runner。场景比如：新建Agent产品、多工具调用与Agent协作、Coding Agent、需要比较模型&#x2F;Prompt&#x2F;Tool策略的研发团队等。</li>
+<li>原生业务集成（路径B）。评测基础设施直接对接既有业务系统，拥有领域Fixture、Oracle、故障注入和独立验证能力。场景比如：供应链调度、企业内部审批和自动执行、保险理赔、支付、退款、订单等。</li>
+<li>混合型（A+B）。比如同时使用通用Eval Core、不同Runtime Adapter、业务领域Oracle、企业级Trace与审计平台、CI&#x2F;CD回归门禁等。场景比如：多个业务部门部署Agent，多模型、多Runtime，混合云和私有化部署，对安全、审计和可靠性有严格要求。</li>
 </ol>
 <p>目前企业实际在往哪里走呢？不知道。但有几个信号可以观察：</p>
 <ol>
-<li>Microsoft Foundry：同时支持模拟数据上的 Agent 全对话评测、已有生产对话评测、历史 Trace 评测。也就是从上线前测试一直覆盖到上线后监控。</li>
-<li>Amazon Bedrock AgentCore Evaluations：提供 On-demand Evaluation 和 Online Evaluation，既可以做 CI&#x2F;CD 回归，也可以采样生产流量；支持内置评测器和自定义代码评测器。</li>
-<li>LangSmith：同时支持离线数据集评测和生产 Trace 在线评测，将开发阶段和生产监控连接起来。</li>
+<li>Microsoft Foundry：同时支持模拟对话上的Agent评测、已有生产对话评测、历史Trace评测，还能对线上流量做持续评测。也就是从上线前测试一直覆盖到上线后监控。</li>
+<li>Amazon Bedrock AgentCore Evaluations：提供On-demand Evaluation和Online Evaluation，既可以做CI&#x2F;CD回归，也可以采样生产流量；支持内置评测器和自定义评测器（包括用Lambda写的代码评测器）。</li>
+<li>LangSmith：同时支持离线数据集评测和生产Trace在线评测，将开发阶段和生产监控连接起来。</li>
 </ol>
 <p>还有一个信号可以看下。<br>AWS在Agent评测架构材料里提到：生产环境通常结合两种采集方式：</p>
 <ol>
-<li>Framework-level instrumentation：捕获 Agent 的标准执行轨迹。</li>
-<li>Application-level instrumentation：补充客户 ID、交易引用、策略版本等业务信息。</li>
+<li>Framework-level instrumentation：捕获Agent的标准执行轨迹。</li>
+<li>Application-level instrumentation：补充客户ID、交易引用、策略版本等业务信息。</li>
 </ol>
-<p>也就是说，已经有企业朝着「通用Runtime 观测 + 业务层观测」的方向走了。</p>
-<p>回到开头的问题：手搓有没有必要？如果你做的是强业务状态的系统，有必要，因为通用的壳子看不见业务真相；以后它会组件化吗？大概率会，但组件化的是 Runner、Trace 和观测底座，真正决定评测可信度的领域 Oracle，永远得自己长在业务里。</p>
+<p>也就是说，至少平台厂商已经在往「通用Runtime观测 + 业务层观测」的方向走了，而且默认业务层那一半得由用户自己补。</p>
+<p>回到开头的问题：手搓有没有必要？如果你做的是强业务状态的系统，有必要，因为通用的壳子看不见业务真相；以后它会组件化吗？大概率会，但组件化的是Runner、Trace和观测底座，真正决定评测可信度的领域Oracle，永远得自己长在业务里。</p>
 
 
 
