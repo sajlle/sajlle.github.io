@@ -5,6 +5,7 @@ categories:
   - 日常记录
 tags:
   - 日常
+  - harness
 ---
 今天跟GPT聊起来手搓Harness，忽然想起来，DeepSeek已经有开源的DSH（DeepSeek 开源的 Agent 运行时框架 DSH）了。
 我们打算搓的是Agent Evaluation Harness，主要解决如何控制实验条件、采集执行证据、判断 Agent 是否正确可靠，以及量化不同模型和策略之间的差异。
