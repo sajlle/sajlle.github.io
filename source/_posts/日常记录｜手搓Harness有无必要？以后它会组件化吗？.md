@@ -73,8 +73,6 @@ Maybe 几种可能：
 2. Amazon Bedrock AgentCore Evaluations：提供 On-demand Evaluation 和 Online Evaluation，既可以做 CI/CD 回归，也可以采样生产流量；支持内置评测器和自定义代码评测器。
 3. LangSmith：同时支持离线数据集评测和生产 Trace 在线评测，将开发阶段和生产监控连接起来。
 
-从这几个头部云厂商的动向看，行业其实正在向第 4 种（混合型）收敛——一边把离线评测和在线 Trace 打通，一边把框架层和业务层拆开采集。
-
 还有一个信号可以看下。
 AWS在Agent评测架构材料里提到：生产环境通常结合两种采集方式：
 1. Framework-level instrumentation：捕获 Agent 的标准执行轨迹。
