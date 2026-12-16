@@ -13,7 +13,7 @@
   --table-row-odd-bg-color: #f9f9f9;
   --table-row-hover-bg-color: #f5f5f5;
   --menu-item-bg-color: #f5f5f5;
-  --theme-color: #1c1924;
+  --theme-color: #121b19;
   --btn-default-bg: #fff;
   --btn-default-color: #555;
   --btn-default-border-color: #555;
@@ -42,7 +42,7 @@
     --table-row-odd-bg-color: #282828;
     --table-row-hover-bg-color: #363636;
     --menu-item-bg-color: #555;
-    --theme-color: #1c1924;
+    --theme-color: #121b19;
     --btn-default-bg: #222;
     --btn-default-color: #ccc;
     --btn-default-border-color: #555;
@@ -1270,7 +1270,7 @@ pre code {
     vertical-align: middle;
   }
   .links-of-author a::before {
-    background: #ffd6ff;
+    background: #ff3813;
     display: inline-block;
     margin-right: 3px;
     transform: translateY(-2px);
@@ -2982,42 +2982,7 @@ header.header {
 .post-body .apple-music-card__footer a {
   border-bottom: 0;
 }
-@media screen and (hover: hover) and (pointer: fine) and (forced-colors: none) {
-  body {
-    cursor: url("/images/cursors/bat-default.svg") 2 2, auto;
-  }
-  input,
-  textarea,
-  [contenteditable]:not([contenteditable='false']),
-  .post-body pre,
-  .post-body code {
-    cursor: text;
-  }
-  a,
-  button,
-  [role='button'],
-  label,
-  summary,
-  .popup-trigger,
-  .back-to-top,
-  input[type='button'],
-  input[type='submit'],
-  input[type='reset'],
-  input[type='checkbox'],
-  input[type='radio'] {
-    cursor: url("/images/cursors/bat-link.svg") 2 2, pointer;
-  }
-  body [disabled],
-  body [aria-disabled='true'] {
-    cursor: not-allowed;
-  }
-}
-@media print {
-  #click-particles-canvas {
-    display: none;
-  }
-}
-.halloween-pumpkin-tools {
+.christmas-tree-tools {
   align-items: flex-end;
   bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
   display: flex;
@@ -3031,24 +2996,24 @@ header.header {
   visibility: hidden;
   z-index: 1100;
 }
-.halloween-pumpkin-tools.is-visible {
+.christmas-tree-tools.is-visible {
   opacity: 1;
   pointer-events: auto;
   visibility: visible;
 }
-.halloween-pumpkin-tools button {
+.christmas-tree-tools button {
   box-sizing: border-box;
   cursor: pointer;
   font-family: inherit;
   -webkit-tap-highlight-color: transparent;
 }
-.halloween-pumpkin-tools .back-to-top.halloween-back-to-top {
+.christmas-tree-tools .back-to-top.christmas-back-to-top {
   background: transparent;
   border: 0;
   bottom: auto;
-  color: #ffb86c;
+  color: #f2c66d;
   display: block;
-  height: 64px;
+  height: 66px;
   left: auto;
   line-height: 1;
   margin: 0;
@@ -3059,13 +3024,13 @@ header.header {
   transition: none;
   width: 56px;
 }
-.halloween-pumpkin-tools .pumpkin-scroll-percent {
+.christmas-tree-tools .christmas-scroll-percent {
   display: none;
 }
-.pumpkin-face {
-  bottom: 5px;
+.christmas-tree-face {
+  bottom: 4px;
   display: block;
-  filter: drop-shadow(0 0 10px rgba(255,169,75,0.3));
+  filter: drop-shadow(0 0 10px rgba(242,198,109,0.28));
   font-size: 42px;
   font-style: normal;
   left: 4px;
@@ -3073,32 +3038,38 @@ header.header {
   position: absolute;
   transition: filter 0.2s ease, transform 0.2s ease;
 }
-.pumpkin-handle {
-  border: 2px solid #a47b55;
-  border-bottom: 0;
-  border-radius: 50% 50% 0 0;
-  height: 18px;
-  left: 23px;
+.christmas-star-topper {
+  color: #f6d586;
+  filter: drop-shadow(0 0 8px rgba(246,213,134,0.8));
+  font-size: 14px;
+  font-style: normal;
+  left: 22px;
+  line-height: 1;
   position: absolute;
-  top: 3px;
-  width: 18px;
+  top: 2px;
+  transition: transform 0.2s ease;
 }
-.halloween-back-to-top:hover .pumpkin-face,
-.halloween-back-to-top:focus-visible .pumpkin-face,
-.halloween-pumpkin-tools.is-treated .pumpkin-face {
-  filter: drop-shadow(0 0 17px rgba(255,184,108,0.65));
-  transform: translateY(-2px) rotate(-5deg);
+.christmas-back-to-top:hover .christmas-tree-face,
+.christmas-back-to-top:focus-visible .christmas-tree-face,
+.christmas-tree-tools.is-celebrating .christmas-tree-face {
+  filter: drop-shadow(0 0 18px rgba(242,198,109,0.65));
+  transform: translateY(-2px) scale(1.04);
 }
-.halloween-back-to-top.is-jumping {
-  animation: pumpkin-hop 0.45s ease;
+.christmas-back-to-top:hover .christmas-star-topper,
+.christmas-back-to-top:focus-visible .christmas-star-topper,
+.christmas-tree-tools.is-celebrating .christmas-star-topper {
+  transform: translateY(-3px) scale(1.18);
 }
-.pumpkin-candy-toggle {
+.christmas-back-to-top.is-jumping {
+  animation: xmas-tree-hop 0.45s ease;
+}
+.christmas-gift-toggle {
   align-items: center;
-  background: #332837;
-  border: 1px solid rgba(255,184,108,0.28);
+  background: #20312b;
+  border: 1px solid rgba(242,198,109,0.3);
   border-radius: 50%;
-  box-shadow: 0 3px 14px rgba(9,5,16,0.2);
-  color: #ffb86c;
+  box-shadow: 0 3px 14px rgba(5,11,10,0.28);
+  color: #f2c66d;
   display: flex;
   font-size: 18px;
   height: 44px;
@@ -3109,32 +3080,32 @@ header.header {
   transition: background 0.2s ease, border-color 0.2s ease;
   width: 44px;
 }
-.pumpkin-candy-toggle:hover,
-.pumpkin-candy-toggle[aria-expanded='true'] {
-  background: #47323d;
-  border-color: #ffb86c;
+.christmas-gift-toggle:hover,
+.christmas-gift-toggle[aria-expanded='true'] {
+  background: #2b423a;
+  border-color: #f2c66d;
 }
-.pumpkin-treat-panel {
-  background: linear-gradient(145deg, #382b3b, #292231);
-  border: 1px solid rgba(255,184,108,0.35);
+.christmas-gift-panel {
+  background: linear-gradient(145deg, #21342d, #16231f);
+  border: 1px solid rgba(242,198,109,0.36);
   border-radius: 14px;
   bottom: calc(100% + 12px);
-  box-shadow: 0 12px 36px rgba(9,5,16,0.32);
+  box-shadow: 0 12px 36px rgba(5,11,10,0.38);
   box-sizing: border-box;
-  color: #f4ede3;
+  color: #f3efe6;
   left: 0;
   padding: 16px;
   position: absolute;
   text-align: left;
-  width: min(248px, calc(100vw - 44px));
+  width: min(264px, calc(100vw - 44px));
 }
-.pumpkin-treat-panel[hidden] {
+.christmas-gift-panel[hidden] {
   display: none;
 }
-.pumpkin-treat-panel::after {
-  background: #2c2433;
-  border-bottom: 1px solid rgba(255,184,108,0.35);
-  border-right: 1px solid rgba(255,184,108,0.35);
+.christmas-gift-panel::after {
+  background: #182722;
+  border-bottom: 1px solid rgba(242,198,109,0.36);
+  border-right: 1px solid rgba(242,198,109,0.36);
   bottom: -6px;
   content: '';
   height: 10px;
@@ -3143,38 +3114,38 @@ header.header {
   transform: rotate(45deg);
   width: 10px;
 }
-.pumpkin-treat-panel p {
+.christmas-gift-panel p {
   margin: 0;
 }
-.pumpkin-treat-panel .pumpkin-top-tip {
-  color: #c0b4ca;
+.christmas-gift-panel .christmas-top-tip {
+  color: #b7c4bd;
   font-size: 11px;
   line-height: 1.5;
 }
-.pumpkin-treat-panel .pumpkin-greeting {
-  color: #ffcb91;
-  font-size: 17px;
+.christmas-gift-panel .christmas-greeting {
+  color: #f6d586;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.6;
   margin-top: 5px;
 }
-.pumpkin-treat-panel .pumpkin-reply {
-  color: #c8bad2;
-  font-size: 12px;
-  line-height: 1.6;
+.christmas-gift-panel .christmas-reply {
+  color: #d6e0da;
+  font-size: 12.5px;
+  line-height: 1.65;
   margin-top: 12px;
-  min-height: 20px;
+  min-height: 22px;
 }
-.pumpkin-treat-actions {
+.christmas-gift-actions {
   display: flex;
   gap: 8px;
   margin-top: 12px;
 }
-.pumpkin-treat-actions button {
-  background: rgba(255,184,108,0.08);
-  border: 1px solid rgba(255,184,108,0.25);
+.christmas-gift-actions button {
+  background: rgba(242,198,109,0.1);
+  border: 1px solid rgba(242,198,109,0.28);
   border-radius: 8px;
-  color: #ffcf9b;
+  color: #f6d586;
   flex: 1;
   font-size: 13px;
   line-height: 1.4;
@@ -3182,25 +3153,28 @@ header.header {
   padding: 8px 5px;
   white-space: nowrap;
 }
-.pumpkin-treat-actions button:last-child {
-  background: rgba(189,147,249,0.08);
-  border-color: rgba(189,147,249,0.3);
-  color: #dbc2ff;
+.christmas-gift-actions button:last-child {
+  background: rgba(93,158,123,0.12);
+  border-color: rgba(93,158,123,0.35);
+  color: #c5e6d3;
 }
-.pumpkin-treat-actions button:hover {
-  background: rgba(255,184,108,0.18);
+.christmas-gift-actions button:hover {
+  background: rgba(242,198,109,0.2);
 }
-.pumpkin-candies {
-  bottom: 28px;
+.christmas-gift-actions button:last-child:hover {
+  background: rgba(93,158,123,0.22);
+}
+.christmas-sparkles {
+  bottom: 32px;
   height: 0;
   left: 26px;
   pointer-events: none;
   position: absolute;
   width: 0;
 }
-.pumpkin-candies i {
-  animation: pumpkin-candy-flight 0.95s ease-out both;
-  font-size: 21px;
+.christmas-sparkles i {
+  animation: xmas-sparkle-flight 0.95s ease-out both;
+  font-size: 19px;
   font-style: normal;
   left: 0;
   line-height: 1;
@@ -3213,39 +3187,40 @@ header.header {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .halloween-pumpkin-tools,
-  .pumpkin-face,
-  .pumpkin-candy-toggle {
+  .christmas-tree-tools,
+  .christmas-tree-face,
+  .christmas-star-topper,
+  .christmas-gift-toggle {
     transition: none;
   }
-  .halloween-back-to-top.is-jumping,
-  .pumpkin-candies i {
+  .christmas-back-to-top.is-jumping,
+  .christmas-sparkles i {
     animation: none;
   }
 }
 @media (forced-colors: active) {
-  .pumpkin-treat-panel,
-  .pumpkin-treat-actions button,
-  .pumpkin-candy-toggle {
+  .christmas-gift-panel,
+  .christmas-gift-actions button,
+  .christmas-gift-toggle {
     background: Canvas;
     border-color: ButtonText;
     color: ButtonText;
   }
-  .pumpkin-treat-panel p {
+  .christmas-gift-panel p {
     color: CanvasText;
   }
-  .pumpkin-treat-panel::after {
+  .christmas-gift-panel::after {
     display: none;
   }
 }
 @media print {
-  .halloween-pumpkin-tools {
+  .christmas-tree-tools {
     display: none;
   }
 }
-@keyframes pumpkin-hop {
+@keyframes xmas-tree-hop {
   45% {
-    transform: translateY(-10px) rotate(-6deg);
+    transform: translateY(-10px) rotate(-4deg);
   }
   75% {
     transform: translateY(-3px) rotate(3deg);
@@ -3254,70 +3229,69 @@ header.header {
     transform: none;
   }
 }
-@keyframes pumpkin-candy-flight {
+@keyframes xmas-sparkle-flight {
   0% {
     opacity: 0;
     transform: scale(0.5);
   }
-  15% {
+  18% {
     opacity: 1;
   }
-  70% {
+  72% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(var(--candy-x), var(--candy-y)) rotate(var(--candy-turn));
+    transform: translate(var(--spark-x), var(--spark-y)) rotate(var(--spark-turn));
   }
 }
 /*
- * 南瓜夜读 — independent Halloween skin, loaded via seasonalTheme: halloween.
- * Orange / purple accents borrow Dracula's public palette:
- * https://draculatheme.com/contribute
+ * 冬夜炉火 — independent Christmas skin, loaded via seasonalTheme: christmas.
+ * Deep spruce green + warm hearth gold + soft berry red accents.
  * Decorative elements stay in the header / empty desktop margins and never
  * intercept clicks.
  */
 :root {
-  --seasonal-accent: #ffb86c;
-  --seasonal-border: rgba(189,147,249,0.13);
-  --seasonal-shadow: rgba(9,5,16,0.14);
-  --seasonal-glow: rgba(255,184,108,0.28);
-  --body-bg-color: #1c1924;
-  --content-bg-color: #292431;
-  --card-bg-color: #332c3e;
-  --text-color: #f4ede3;
-  --blockquote-color: #c0b4ca;
-  --link-color: #ffb86c;
-  --link-hover-color: #bd93f9;
-  --brand-color: #f4ede3;
-  --brand-hover-color: #ffb86c;
-  --selection-bg: #ffb86c;
-  --selection-color: #1c1924;
-  --table-row-odd-bg-color: #302938;
-  --table-row-hover-bg-color: #3b3046;
-  --menu-item-bg-color: #3b3046;
-  --theme-color: #1c1924;
+  --seasonal-accent: #f2c66d;
+  --seasonal-border: rgba(242,198,109,0.15);
+  --seasonal-shadow: rgba(5,11,10,0.24);
+  --seasonal-glow: rgba(242,198,109,0.34);
+  --body-bg-color: #121b19;
+  --content-bg-color: #1b2623;
+  --card-bg-color: #22302c;
+  --text-color: #f3efe6;
+  --blockquote-color: #b7c4bd;
+  --link-color: #f2c66d;
+  --link-hover-color: #eb7c73;
+  --brand-color: #f3efe6;
+  --brand-hover-color: #f2c66d;
+  --selection-bg: #f2c66d;
+  --selection-color: #121b19;
+  --table-row-odd-bg-color: #202d29;
+  --table-row-hover-bg-color: #283833;
+  --menu-item-bg-color: #24332f;
+  --theme-color: #121b19;
   --btn-default-bg: transparent;
-  --btn-default-color: #ffb86c;
-  --btn-default-border-color: #a47146;
-  --btn-default-hover-bg: #ffb86c;
-  --btn-default-hover-color: #1c1924;
-  --btn-default-hover-border-color: #ffb86c;
+  --btn-default-color: #f2c66d;
+  --btn-default-border-color: #9e7e42;
+  --btn-default-hover-bg: #f2c66d;
+  --btn-default-hover-color: #121b19;
+  --btn-default-hover-border-color: #f2c66d;
   color-scheme: dark;
 }
 body {
-  background-color: #1c1924;
-  background-image: radial-gradient(ellipse at 8% 0%, rgba(189,147,249,0.08), transparent 42%), radial-gradient(ellipse at 95% 60%, rgba(255,184,108,0.05), transparent 38%);
+  background-color: #121b19;
+  background-image: radial-gradient(ellipse at 10% 0%, rgba(93,158,123,0.12), transparent 44%), radial-gradient(ellipse at 92% 58%, rgba(242,198,109,0.06), transparent 40%), radial-gradient(ellipse at 50% 100%, rgba(217,91,84,0.05), transparent 45%);
   background-attachment: fixed;
 }
 .headband {
-  background: linear-gradient(90deg, #45344f, #ffb86c, #bd93f9, #45344f);
+  background: linear-gradient(90deg, #27433a, #d95b54, #f2c66d, #5d9e7b, #27433a);
 }
 header.header {
-  background: radial-gradient(circle at 90% 5%, rgba(255,184,108,0.15), transparent 35%), linear-gradient(155deg, #302238, #211a2b 65%, #291f31);
-  border: 1px solid rgba(189,147,249,0.16);
+  background: radial-gradient(circle at 88% 12%, rgba(242,198,109,0.15), transparent 36%), radial-gradient(circle at 14% 88%, rgba(217,91,84,0.09), transparent 38%), linear-gradient(155deg, #1e302a, #14201d 65%, #1a2824);
+  border: 1px solid rgba(242,198,109,0.18);
   border-radius: 12px;
-  box-shadow: 0 10px 32px rgba(9,5,16,0.22);
+  box-shadow: 0 10px 32px rgba(5,11,10,0.28);
   isolation: isolate;
   overflow: hidden;
   position: relative;
@@ -3329,73 +3303,73 @@ header.header .site-nav {
   z-index: 1;
 }
 header.header .site-meta {
-  padding: 38px 20px 28px;
+  padding: 46px 20px 28px;
 }
 header.header .brand,
 header.header .brand:hover,
 header.header .menu-item a {
-  color: #f4ede3;
+  color: #f3efe6;
 }
 header.header .site-title {
   letter-spacing: 0.08em;
-  text-shadow: 0 0 22px rgba(255,184,108,0.18);
+  text-shadow: 0 0 22px rgba(242,198,109,0.2);
 }
 header.header .site-subtitle {
-  color: #c0b4ca;
+  color: #b7c4bd;
 }
 header.header .menu-item a:hover,
 header.header .menu-item a.menu-item-active {
-  background: rgba(255,184,108,0.08);
-  color: #ffb86c;
+  background: rgba(242,198,109,0.09);
+  color: #f2c66d;
 }
 .posts-expand .post-title-link {
-  color: #f4ede3;
+  color: #f3efe6;
 }
 .posts-expand .post-title-link:hover,
 .sidebar-nav .sidebar-nav-active,
 .sidebar-nav .sidebar-nav-active:hover,
 .sidebar-toc-active .sidebar-nav-toc,
 .sidebar-overview-active .sidebar-nav-overview {
-  border-bottom-color: #ffb86c;
-  color: #ffb86c;
+  border-bottom-color: #f2c66d;
+  color: #f2c66d;
 }
 .posts-expand .post-title-link::before {
-  background: #ffb86c;
+  background: #f2c66d;
 }
 .posts-expand .post-meta-container,
 .footer,
 .footer a {
-  color: #c0b4ca;
+  color: #b7c4bd;
 }
 .post-body h1,
 .post-body h2,
 .post-body h3 {
-  border-bottom-color: rgba(189,147,249,0.2);
+  border-bottom-color: rgba(242,198,109,0.18);
 }
 .post-body blockquote {
-  border-left-color: #bd93f9;
+  border-left-color: #5d9e7b;
 }
 .site-author-image {
-  border-color: rgba(255,184,108,0.4);
+  border-color: rgba(242,198,109,0.45);
 }
 .search-popup {
-  border: 1px solid rgba(189,147,249,0.3);
+  border: 1px solid rgba(242,198,109,0.28);
   border-radius: 12px;
 }
 .search-popup .search-header {
-  background: #332c3e;
+  background: #22302c;
 }
 .search-popup .search-icon,
 .search-popup .popup-btn-close {
-  color: #c0b4ca;
+  color: #b7c4bd;
 }
 .pagination .page-number.current {
-  background: #ffb86c;
-  border-color: #ffb86c;
-  color: #1c1924;
+  background: #f2c66d;
+  border-color: #f2c66d;
+  color: #121b19;
 }
 figure.highlight {
-  border: 1px solid rgba(189,147,249,0.14);
+  border: 1px solid rgba(242,198,109,0.14);
   border-radius: 8px;
   color-scheme: dark;
 }
@@ -3403,10 +3377,10 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 [role='button']:focus-visible {
-  outline: 2px solid #ffb86c;
+  outline: 2px solid #f2c66d;
   outline-offset: 4px;
 }
-.halloween-visuals {
+.christmas-visuals {
   contain: layout paint;
   inset: 0;
   overflow: hidden;
@@ -3415,49 +3389,104 @@ input:focus-visible,
   user-select: none;
   z-index: 0;
 }
-.halloween-stars {
-  background-image: radial-gradient(circle at 8% 8%, #bd93f9 0 1px, transparent 1.6px), radial-gradient(circle at 22% 35%, #ffb86c 0 1px, transparent 1.6px), radial-gradient(circle at 67% 10%, #ffb86c 0 1px, transparent 1.6px), radial-gradient(circle at 92% 58%, #bd93f9 0 1px, transparent 1.6px), radial-gradient(circle at 14% 83%, #bd93f9 0 1px, transparent 1.6px);
+.christmas-stars {
+  background-image: radial-gradient(circle at 12% 38%, #f2c66d 0 1px, transparent 1.7px), radial-gradient(circle at 26% 74%, #dceee8 0 1px, transparent 1.6px), radial-gradient(circle at 74% 34%, #f2c66d 0 1.2px, transparent 1.9px), radial-gradient(circle at 88% 66%, #dceee8 0 1px, transparent 1.6px), radial-gradient(circle at 52% 86%, #f2c66d 0 1px, transparent 1.6px);
   inset: 0;
-  opacity: 0.4;
+  opacity: 0.42;
   position: absolute;
 }
-.halloween-moon {
-  background: radial-gradient(circle at 30% 28%, rgba(126,75,37,0.12) 0 9%, transparent 10%), radial-gradient(circle at 67% 58%, rgba(126,75,37,0.13) 0 13%, transparent 14%), radial-gradient(circle at 39% 77%, rgba(126,75,37,0.1) 0 8%, transparent 9%), linear-gradient(135deg, #ffe4b4, #e5aa67);
+.christmas-lightrope {
+  display: flex;
+  justify-content: space-around;
+  left: -8px;
+  list-style: none;
+  margin: 0;
+  padding: 0 8px;
+  position: absolute;
+  right: -8px;
+  top: -4px;
+}
+.christmas-lightrope li {
+  animation: xmas-bulb-gold 4.2s ease-in-out infinite;
+  background: #f6d07a;
+  border-radius: 50% 50% 55% 55%;
+  box-shadow: 0 3px 14px 2px rgba(246,208,122,0.6);
+  height: 13px;
+  margin-top: 10px;
+  position: relative;
+  width: 8px;
+}
+.christmas-lightrope li::before {
+  background: #2f423b;
+  border-radius: 2px 2px 0 0;
+  content: '';
+  height: 4px;
+  left: 1.5px;
+  position: absolute;
+  top: -3px;
+  width: 5px;
+}
+.christmas-lightrope li::after {
+  border-bottom: 1.5px solid rgba(154,178,168,0.35);
   border-radius: 50%;
-  box-shadow: 0 0 22px rgba(255,184,108,0.2);
-  height: 36px;
-  opacity: 0.8;
+  content: '';
+  height: 11px;
+  left: 4px;
   position: absolute;
-  right: 14px;
-  top: 12px;
-  width: 36px;
+  top: -9px;
+  width: 34px;
 }
-.halloween-bat {
-  filter: drop-shadow(0 0 3px rgba(189,147,249,0.5));
-  font-size: 18px;
+.christmas-lightrope li:last-child::after {
+  display: none;
+}
+.christmas-lightrope li:nth-child(4n + 2) {
+  animation-delay: -1.1s;
+  animation-duration: 4.8s;
+  animation-name: xmas-bulb-red;
+  background: #e56a62;
+  box-shadow: 0 3px 14px 2px rgba(229,106,98,0.55);
+}
+.christmas-lightrope li:nth-child(4n + 3) {
+  animation-delay: -2.2s;
+  animation-duration: 3.9s;
+  animation-name: xmas-bulb-green;
+  background: #67bd8c;
+  box-shadow: 0 3px 14px 2px rgba(103,189,140,0.5);
+}
+.christmas-lightrope li:nth-child(4n + 4) {
+  animation-delay: -3.1s;
+  animation-duration: 5.1s;
+  animation-name: xmas-bulb-frost;
+  background: #dceef2;
+  box-shadow: 0 3px 12px 2px rgba(220,238,242,0.5);
+}
+.christmas-north-star {
+  color: #f6d586;
+  filter: drop-shadow(0 0 10px rgba(242,198,109,0.5));
+  font-size: 16px;
   line-height: 1;
-  opacity: 0.65;
+  opacity: 0.72;
   position: absolute;
+  right: 16px;
+  top: 28px;
 }
-.halloween-bat--near {
-  left: 12px;
-  top: 12px;
-  transform: rotate(-16deg);
-}
-.halloween-bat--far {
-  font-size: 14px;
-  right: 55px;
-  top: 22px;
-  transform: rotate(12deg);
-}
-.halloween-edge-bat {
-  filter: drop-shadow(0 0 5px rgba(189,147,249,0.2));
-  font-size: 24px;
-  left: 12px;
-  opacity: 0.4;
+.christmas-edge-star {
+  color: #f2c66d;
+  filter: drop-shadow(0 0 8px rgba(242,198,109,0.3));
+  font-size: 20px;
+  left: 18px;
+  opacity: 0.38;
   position: absolute;
-  top: 26%;
-  transform: rotate(-18deg);
+  top: 24%;
+}
+.christmas-edge-flake {
+  color: #dceee8;
+  filter: drop-shadow(0 0 6px rgba(220,238,232,0.25));
+  font-size: 20px;
+  opacity: 0.32;
+  position: absolute;
+  right: 20px;
+  top: 42%;
 }
 @media (max-width: 991px) {
   header.header {
@@ -3465,16 +3494,19 @@ input:focus-visible,
     border-radius: 0 0 12px 12px;
     border-right: 0;
   }
-  .halloween-moon {
-    right: 58px;
-    top: 12px;
+  .christmas-north-star {
+    right: 54px;
+    top: 28px;
   }
-  .halloween-bat--far {
-    display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-lightrope li {
+    animation: none;
+    opacity: 0.85;
   }
 }
 @media (forced-colors: active), print {
-  .halloween-visuals,
+  .christmas-visuals,
   .headband {
     display: none;
   }
@@ -3602,6 +3634,46 @@ header.header .seasonal-tagline {
   .main-inner .tabs-comment {
     border: 0;
     box-shadow: none;
+  }
+}
+@keyframes xmas-bulb-gold {
+  0%, 100% {
+    box-shadow: 0 3px 14px 2px rgba(246,208,122,0.62);
+    opacity: 0.95;
+  }
+  50% {
+    box-shadow: 0 2px 6px 0 rgba(246,208,122,0.22);
+    opacity: 0.48;
+  }
+}
+@keyframes xmas-bulb-red {
+  0%, 100% {
+    box-shadow: 0 3px 14px 2px rgba(229,106,98,0.58);
+    opacity: 0.92;
+  }
+  50% {
+    box-shadow: 0 2px 6px 0 rgba(229,106,98,0.2);
+    opacity: 0.45;
+  }
+}
+@keyframes xmas-bulb-green {
+  0%, 100% {
+    box-shadow: 0 3px 14px 2px rgba(103,189,140,0.52);
+    opacity: 0.9;
+  }
+  50% {
+    box-shadow: 0 2px 6px 0 rgba(103,189,140,0.18);
+    opacity: 0.45;
+  }
+}
+@keyframes xmas-bulb-frost {
+  0%, 100% {
+    box-shadow: 0 3px 12px 2px rgba(220,238,242,0.52);
+    opacity: 0.9;
+  }
+  50% {
+    box-shadow: 0 2px 5px 0 rgba(220,238,242,0.18);
+    opacity: 0.45;
   }
 }
 .search-active .search-pop-overlay {

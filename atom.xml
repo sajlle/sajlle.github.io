@@ -11,7 +11,26 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-16T08:54:22.000Z</updated>
+  <updated>2026-12-16T12:19:56.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
+    <category term="Agent" scheme="https://sajlle.github.io/tags/Agent/"/>
+    <category term="招聘" scheme="https://sajlle.github.io/tags/%E6%8B%9B%E8%81%98/"/>
+    <id>https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/</id>
+    <link href="https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/"/>
+    <published>2026-12-16T12:19:56.000Z</published>
+    <summary>
+      <![CDATA[<h3 id="上半年和下半年招聘风向差别"><a href="#上半年和下半年招聘风向差别" class="headerlink" title="上半年和下半年招聘风向差别"></a>上半年和下半年招聘风向差别</h3><p>这周风向看了下，企业开始明确招聘：</p>
+<ul>
+<li>专门做 Agent Harness 的工程师</li>
+<li>专门做 Agent Eval 的工程师</li]]>
+    </summary>
+    <title>日常记录｜还没吃饭，顺手写写Agent的招聘风向</title>
+    <updated>2026-12-16T12:19:56.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -537,21 +556,5 @@
     </summary>
     <title>脑洞｜让 Qwen 3.5 9B写WeightedPermitPool，成功写进社区医院啦～</title>
     <updated>2026-11-21T19:26:10.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="随想" scheme="https://sajlle.github.io/tags/%E9%9A%8F%E6%83%B3/"/>
-    <id>https://sajlle.github.io/2026/11/21/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%89%93%E6%8B%B3%E5%87%BB%E7%9A%84%E6%97%B6%E5%80%99%E9%9A%8F%E6%83%B3/</id>
-    <link href="https://sajlle.github.io/2026/11/21/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%89%93%E6%8B%B3%E5%87%BB%E7%9A%84%E6%97%B6%E5%80%99%E9%9A%8F%E6%83%B3/"/>
-    <published>2026-11-21T14:33:10.000Z</published>
-    <summary>
-      <![CDATA[<p>刚打完拳，喝水间隙，顺手写一点拳击的时候想到的点。</p>
-<h3 id="关于多模型写作"><a href="#关于多模型写作" class="headerlink" title="关于多模型写作"></a>关于多模型写作</h3><p>Gemini点子很灿烂，但是成稿如何未知。<br>GPT很会造梗接梗，但是成稿非常冗长，需要大幅度删减。<br>Claude很会接梗，不会造梗，删减GPT]]>
-    </summary>
-    <title>日常记录｜打拳击的时候随想</title>
-    <updated>2026-11-21T14:33:10.000Z</updated>
   </entry>
 </feed>

@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
+
+<link rel="stylesheet" href="/css/main.css?v=0cedcca0cb0e">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="上半年和下半年招聘风向差别这周风向看了下，企业开始明确招聘：  专门做 Agent Harness 的工程师 专门做 Agent Eval 的工程师 专门做 Agent 稳定性和风险治理的工程师 专门做大模型调用网关和流量治理的后端工程师  Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位体系。 跟上半年的招聘风向差别不小。上半年我投简历，会调用 API，写 Prompt">
+<meta property="og:type" content="article">
+<meta property="og:title" content="日常记录｜还没吃饭，顺手写写Agent的招聘风向">
+<meta property="og:url" content="https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/">
+<meta property="og:site_name" content="节点人生">
+<meta property="og:description" content="上半年和下半年招聘风向差别这周风向看了下，企业开始明确招聘：  专门做 Agent Harness 的工程师 专门做 Agent Eval 的工程师 专门做 Agent 稳定性和风险治理的工程师 专门做大模型调用网关和流量治理的后端工程师  Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位体系。 跟上半年的招聘风向差别不小。上半年我投简历，会调用 API，写 Prompt">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-16T12:19:56.000Z">
+<meta property="article:author" content="之瑞">
+<meta property="article:tag" content="Agent">
+<meta property="article:tag" content="招聘">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/","path":"2026/12/16/日常记录｜还没吃饭，顺手写写Agent的招聘风向/","title":"日常记录｜还没吃饭，顺手写写Agent的招聘风向"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>日常记录｜还没吃饭，顺手写写Agent的招聘风向 | 节点人生</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lozad.js/1.16.0/lozad.min.js" integrity="sha256-mOFREFhqmHeQbXpK2lp4nA3qooVgACfh88fpJftLBbc=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/"},"headline":"日常记录｜还没吃饭，顺手写写Agent的招聘风向","description":"上半年和下半年招聘风向差别这周风向看了下，企业开始明确招聘： 专门做 Agent Harness 的工程师 专门做 Agent Eval 的工程师 专门做 Agent 稳定性和风险治理的工程师 专门做大模型调用网关和流量治理的后端工程师 Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位体系。 跟上半年的招聘风向差别不小。上半年我投简历，会调用 API，写 Prompt，…","datePublished":"2026-12-16T12:19:56.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["Agent","招聘"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="节点人生" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+<div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">节点人生<span class="seasonal-brand-icon" aria-hidden="true">🎄</span></p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">之瑞的技术复盘、AI Agent 实践与生活观察</p>
+    <p class="seasonal-tagline">冬夜炉火 · 愿岁末常暖</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-精选"><a href="/featured/" rel="section"><i class="fa fa-star fa-fw"></i>精选</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-系列"><a href="/series/" rel="section"><i class="fa fa-book-open fa-fw"></i>系列</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-github"><a href="https://github.com/sajlle" rel="section" target="_blank"><i class="fa fa-github fa-fw"></i>github</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="christmas-visuals" aria-hidden="true">
+  <span class="christmas-stars"></span>
+  <ul class="christmas-lightrope">
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+  <span class="christmas-north-star">✦</span>
+</div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%8A%E5%8D%8A%E5%B9%B4%E5%92%8C%E4%B8%8B%E5%8D%8A%E5%B9%B4%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91%E5%B7%AE%E5%88%AB"><span class="nav-number">1.</span> <span class="nav-text">上半年和下半年招聘风向差别</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#JD-%E5%85%B3%E9%94%AE%E8%AF%8D%E7%9A%84%E5%8F%98%E5%8C%96"><span class="nav-number">2.</span> <span class="nav-text">JD 关键词的变化</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%87%A0%E4%B8%AA%E6%98%8E%E6%98%BE%E5%8D%87%E7%BA%A7%E7%82%B9"><span class="nav-number">3.</span> <span class="nav-text">几个明显升级点</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#1-%E4%BB%8E%E6%8E%A5%E9%80%9A%E6%A8%A1%E5%9E%8B%EF%BC%8C%E5%8D%87%E7%BA%A7%E5%88%B0%E8%B4%9F%E8%B4%A3%E6%89%A7%E8%A1%8C%E7%B3%BB%E7%BB%9F"><span class="nav-number">3.1.</span> <span class="nav-text">1. 从接通模型，升级到负责执行系统</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#2-%E4%BB%8E%E6%B5%8B%E8%AF%95-Agent%EF%BC%8C%E5%8D%87%E7%BA%A7%E5%88%B0%E6%B5%8B%E8%AF%95%E8%AF%84%E6%B5%8B%E4%BD%93%E7%B3%BB%E6%9C%AC%E8%BA%AB"><span class="nav-number">3.2.</span> <span class="nav-text">2. 从测试 Agent，升级到测试评测体系本身</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#3-%E4%BB%8E%E5%8A%9F%E8%83%BD%E6%AD%A3%E7%A1%AE%EF%BC%8C%E5%8D%87%E7%BA%A7%E5%88%B0%E7%94%9F%E4%BA%A7%E9%A3%8E%E9%99%A9%E5%8F%AF%E6%8E%A7"><span class="nav-number">3.3.</span> <span class="nav-text">3. 从功能正确，升级到生产风险可控</span></a></li></ol></li><li class="nav-item nav-level-3"><a class="nav-link" href="#Agent-%E5%B2%97%E7%9A%84%E8%83%BD%E5%8A%9B%E5%88%86%E7%95%8C%E7%BA%BF%E5%9C%A8%E5%93%AA%EF%BC%9F"><span class="nav-number">4.</span> <span class="nav-text">Agent 岗的能力分界线在哪？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%97%A2%E7%84%B6%E5%A6%82%E6%AD%A4%EF%BC%8C%E5%93%AA%E4%BA%9B%E5%B2%97%E4%BD%8D%E5%80%BC%E5%BE%97%E6%8C%AA%EF%BC%9F%E6%80%8E%E4%B9%88%E6%8C%AA%EF%BC%9F"><span class="nav-number">5.</span> <span class="nav-text">既然如此，哪些岗位值得挪？怎么挪？</span></a><ol class="nav-child"><li class="nav-item nav-level-4"><a class="nav-link" href="#1-%E4%BB%80%E4%B9%88%E5%B2%97%E4%BD%8D%E6%9C%80%E5%80%BC%E5%BE%97%E8%BF%9B%E5%85%A5%EF%BC%9F"><span class="nav-number">5.1.</span> <span class="nav-text">1. 什么岗位最值得进入？</span></a></li><li class="nav-item nav-level-4"><a class="nav-link" href="#2-%E6%80%8E%E4%B9%88%E6%8C%AA%EF%BC%9F"><span class="nav-number">5.2.</span> <span class="nav-text">2. 怎么挪？</span></a></li></ol></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="之瑞"
+      src="/images/avatar-code-illustration-2026.webp">
+  <p class="site-author-name" itemprop="name">之瑞</p>
+  <div class="site-description" itemprop="description">之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">272</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">49</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">319</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="日常记录｜还没吃饭，顺手写写Agent的招聘风向 | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          日常记录｜还没吃饭，顺手写写Agent的招聘风向
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-16 12:19:56" itemprop="dateCreated datePublished" datetime="2026-12-16T12:19:56+00:00">2026-12-16 12:19:56</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/" itemprop="url" rel="index"><span itemprop="name">日常记录</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h3 id="上半年和下半年招聘风向差别"><a href="#上半年和下半年招聘风向差别" class="headerlink" title="上半年和下半年招聘风向差别"></a>上半年和下半年招聘风向差别</h3><p>这周风向看了下，企业开始明确招聘：</p>
+<ul>
+<li>专门做 Agent Harness 的工程师</li>
+<li>专门做 Agent Eval 的工程师</li>
+<li>专门做 Agent 稳定性和风险治理的工程师</li>
+<li>专门做大模型调用网关和流量治理的后端工程师</li>
+</ul>
+<p>Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位体系。</p>
+<p>跟上半年的招聘风向差别不小。<br>上半年我投简历，会调用 API，写 Prompt，接 RAG，配置 Tool，大概就能把自己包装成 Agent 工程师卖出去。<br>现在一个人简历如果写：</p>
+<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> 熟悉 OpenAI API</span><br><span class="line"><span class="bullet">-</span> 熟悉 Prompt Engineering</span><br><span class="line"><span class="bullet">-</span> 使用 LangChain</span><br><span class="line"><span class="bullet">-</span> 做过 RAG</span><br><span class="line"><span class="bullet">-</span> 熟悉 Function Calling</span><br></pre></td></tr></table></figure>
+<p>然后宣称自己是 Agent 工程师，大概越来越难以说服面试官了。</p>
+<h3 id="JD-关键词的变化"><a href="#JD-关键词的变化" class="headerlink" title="JD 关键词的变化"></a>JD 关键词的变化</h3><p>上半年招聘 JD 反复提及的关键词有：</p>
+<ul>
+<li>RAG &#x2F; 知识库</li>
+<li>生产级软件工程</li>
+<li>Tool Calling &#x2F; MCP</li>
+<li>多 Agent &#x2F; 工作流编排</li>
+<li>Eval &#x2F; 可观测性</li>
+<li>安全与治理</li>
+</ul>
+<p>关键词虽然当时也都在，但实际面试里只要能说出名词、跑过 Demo 就够了。到了现在，招聘要求明显细化了：</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>上半年</th>
+<th>现在</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>API</td>
+<td>接入模型服务</td>
+<td>多模型路由、网关、配额、流式调用</td>
+</tr>
+<tr>
+<td>Tool</td>
+<td>Function Calling</td>
+<td>权限、幂等、副作用、执行恢复</td>
+</tr>
+<tr>
+<td>Workflow</td>
+<td>LangGraph、Multi-Agent</td>
+<td>Agent Loop、Checkpoint、Durable Execution</td>
+</tr>
+<tr>
+<td>Eval</td>
+<td>成功率和准确率</td>
+<td>Judge Calibration、Trajectory Eval、Holdout</td>
+</tr>
+<tr>
+<td>Observability</td>
+<td>日志、Tracing</td>
+<td>Failure Attribution、Trace Replay、SLO</td>
+</tr>
+<tr>
+<td>Security</td>
+<td>Prompt Injection</td>
+<td>间接注入、沙箱、最小权限、审计</td>
+</tr>
+<tr>
+<td>项目经验</td>
+<td>做过 Agent Demo</td>
+<td>故障复现、回归证据、线上指标</td>
+</tr>
+</tbody></table>
+<p>也就是上半年只需要知道技术名词，年底需要知道怎么解决名词背后的工程问题。</p>
+<h3 id="几个明显升级点"><a href="#几个明显升级点" class="headerlink" title="几个明显升级点"></a>几个明显升级点</h3><h4 id="1-从接通模型，升级到负责执行系统"><a href="#1-从接通模型，升级到负责执行系统" class="headerlink" title="1. 从接通模型，升级到负责执行系统"></a>1. 从接通模型，升级到负责执行系统</h4><p>上半年，一个典型的 Agent 应用开发者可能需要：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">用户请求</span><br><span class="line">  ↓</span><br><span class="line">LLM API</span><br><span class="line">  ↓</span><br><span class="line">RAG</span><br><span class="line">  ↓</span><br><span class="line">Tool Calling</span><br><span class="line">  ↓</span><br><span class="line">返回结果</span><br></pre></td></tr></table></figure>
+
+<p>年底，Harness 岗位已经要求（关于 Harness 本身，前几天我也写过一篇 <a href="/2026/12/11/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%89%8B%E6%90%93Harness%E6%9C%89%E6%97%A0%E5%BF%85%E8%A6%81%EF%BC%9F%E4%BB%A5%E5%90%8E%E5%AE%83%E4%BC%9A%E7%BB%84%E4%BB%B6%E5%8C%96%E5%90%97%EF%BC%9F/" title="日常记录｜手搓Harness有无必要？以后它会组件化吗？">日常记录｜手搓Harness有无必要？以后它会组件化吗？</a>）：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line">任务创建</span><br><span class="line">  ↓</span><br><span class="line">状态管理</span><br><span class="line">  ↓</span><br><span class="line">Agent Loop</span><br><span class="line">  ↓</span><br><span class="line">Context / Memory</span><br><span class="line">  ↓</span><br><span class="line">Tool 权限检查</span><br><span class="line">  ↓</span><br><span class="line">执行与副作用控制</span><br><span class="line">  ↓</span><br><span class="line">Checkpoint / Retry</span><br><span class="line">  ↓</span><br><span class="line">结果验证</span><br><span class="line">  ↓</span><br><span class="line">Trace / Eval</span><br></pre></td></tr></table></figure>
+
+<p>比如腾讯的 Harness Engineer 招聘，已经明确要求：</p>
+<ul>
+<li>Agent Loop 调度</li>
+<li>Tool &#x2F; Skill 注册</li>
+<li>长任务状态持久化</li>
+<li>Checkpoint 恢复</li>
+<li>沙箱和权限</li>
+<li>全链路 Span</li>
+<li>离线 Benchmark、在线 A&#x2F;B</li>
+<li>Trace 回放和失败样本最小复现</li>
+</ul>
+<p>这已经是一个完整的基础设施研发岗位。</p>
+<h4 id="2-从测试-Agent，升级到测试评测体系本身"><a href="#2-从测试-Agent，升级到测试评测体系本身" class="headerlink" title="2. 从测试 Agent，升级到测试评测体系本身"></a>2. 从测试 Agent，升级到测试评测体系本身</h4><p>以前只需要讲：</p>
+<blockquote>
+<p>我的 Agent 在测试集上成功率 90%</p>
+</blockquote>
+<p>现在需要继续回答：</p>
+<ul>
+<li>测试集是不是有代表性？</li>
+<li>Judge 是不是有系统性偏差？</li>
+<li>是否存在测试集过拟合？</li>
+<li>线上 Bad Case 能不能回流？</li>
+<li>修复前后的差异是否具备统计意义？</li>
+<li>是否有独立的 Holdout 集？</li>
+</ul>
+<p>这些更接近实验设计、统计推断和软件质量工程的交叉领域。</p>
+<h4 id="3-从功能正确，升级到生产风险可控"><a href="#3-从功能正确，升级到生产风险可控" class="headerlink" title="3. 从功能正确，升级到生产风险可控"></a>3. 从功能正确，升级到生产风险可控</h4><p>12 月 8 日更新的蚂蚁国际稳定性工程师岗位，可以拎出来讲。<br>它要求：</p>
+<ul>
+<li>Agent 行为监控</li>
+<li>异常监测与攻防</li>
+<li>混沌工程</li>
+<li>故障演练</li>
+<li>SLO &#x2F; SLA</li>
+<li>根因分析</li>
+<li>自动化自愈</li>
+<li>风险回归验证</li>
+</ul>
+<p>这说明已经有企业不满足于 Agent 能完成任务，而是要有人能负责它运行时的风险。</p>
+<h3 id="Agent-岗的能力分界线在哪？"><a href="#Agent-岗的能力分界线在哪？" class="headerlink" title="Agent 岗的能力分界线在哪？"></a>Agent 岗的能力分界线在哪？</h3><p>大概是越接近企业必须承担的生产责任，越容易形成长期、难以替代的技术价值。</p>
+<p>Agent 岗可以划分成下面几个：</p>
+<ul>
+<li>API 集成开发（API、Prompt、RAG、工作流），特点是快速交付应用</li>
+<li>Agent 应用工程（Tool、Context、Memory、业务集成），特点是负责业务功能</li>
+<li>Agent Runtime（状态、执行、恢复、权限），特点是负责执行的基础设施</li>
+<li>Agent Eval（评测、归因、回放、统计验证），特点是负责质量证明</li>
+<li>Agent Reliability（SLO、安全、故障治理、自愈），特点是负责生产风险</li>
+<li>Agent Infra（沙箱、调度、推理、资源隔离），特点是负责底层平台</li>
+</ul>
+<p>这些能力里，API 集成可以逐渐被 SDK、平台和自动化工具标准化。</p>
+<p>但是企业不会因为有了一个 SDK，就自动解决：</p>
+<ul>
+<li>重复退款</li>
+<li>状态漂移</li>
+<li>Agent 越权</li>
+<li>长任务中断</li>
+<li>评测失真</li>
+<li>线上故障归因</li>
+</ul>
+<p>那这就意味着 API 集成岗位一定会消失吗？其实也未必。<br>它仍然有市场，尤其是中小企业的 AI 应用、行业交付、内部效率工具等等。</p>
+<p>但是可能会出现分化：</p>
+<ul>
+<li>一些企业需要大量快速集成开发者</li>
+<li>一些企业开始建立专业的 Runtime、Eval、Reliability 团队</li>
+</ul>
+<p>两类岗位的能力要求、薪资空间，以及后续发展路径，差距可能会越来越大。</p>
+<h3 id="既然如此，哪些岗位值得挪？怎么挪？"><a href="#既然如此，哪些岗位值得挪？怎么挪？" class="headerlink" title="既然如此，哪些岗位值得挪？怎么挪？"></a>既然如此，哪些岗位值得挪？怎么挪？</h3><h4 id="1-什么岗位最值得进入？"><a href="#1-什么岗位最值得进入？" class="headerlink" title="1. 什么岗位最值得进入？"></a>1. 什么岗位最值得进入？</h4><p>我想，大概是模型能力越强，企业越愿意部署 AI，岗位本身反而越来越重要的岗。</p>
+<p>具体来说，就是先问：</p>
+<blockquote>
+<p>模型越强，这个岗位越会怎样？</p>
+</blockquote>
+<p>第一种，模型越强，完成这个岗位任务的成本越来越低。<br>比如：Prompt 编写、简单的 Skill 编写、API 接入、基础 RAG 组装、简单代码生成、模板化工作流等等。<br>这类吃不到模型能力增长的红利，反而容易被替代。</p>
+<p>第二种，模型越强，应用规模越大，管理、验证和治理的需求越大。<br>比如：Agent Eval、Runtime &#x2F; Harness、AI Reliability &#x2F; AgentOps、AI Security、AI Infra、企业级 AI 系统工程。<br>这类与模型互补，能吃到模型能力增长的红利。</p>
+<p>第三种，跟模型没关系。比如传统硬件驱动、底层网络运维，或者强线下流程的岗位。这类替代风险未必高，但也吃不到 AI 扩张的红利。</p>
+<p>所以总结一下，就是：AI 采用率增长时，工作量也增长；模型能力增长时，岗位专业价值不容易同步下降。</p>
+<h4 id="2-怎么挪？"><a href="#2-怎么挪？" class="headerlink" title="2. 怎么挪？"></a>2. 怎么挪？</h4><p>把能力分层 + 分场景。</p>
+<p>比如从 Java 分布式挪到 Agent 开发，可以这么组合：</p>
+<ul>
+<li><strong>核心技术底座</strong>：Java + Distributed Systems + Database + MQ + Runtime</li>
+<li><strong>主要专业能力</strong>：Harness + Durable Execution + Tool Safety + Recovery</li>
+<li><strong>差异化能力</strong>：Eval + Trajectory + Failure Attribution + Judge Calibration</li>
+<li><strong>业务场景</strong>：Transaction Safety + Financial Agent + Diagnostic Agent + AgentOps（资金和交易场景出错代价能量化、对正确性要求最高，最能体现 Runtime 和 Eval 的价值）</li>
+</ul>
+<p>起步的时候不用一下子全铺开，从现有项目里加一层 Trace 和 Eval 做起，把底座和业务先串起来就行。</p>
+<p>这套组合的好处是什么呢？</p>
+<ol>
+<li>模型进步，可以用更强的模型提升系统能力</li>
+<li>模型再强也会出错，部署越多，出错代价越大，Runtime、Eval 和 Reliability 能力越重要</li>
+<li>企业增加 Agent 部署，系统集成和治理经验更有价值</li>
+</ol>
+<p>落到岗位上怎么聚焦、怎么选择长期职业主线，大致可以分成三档：</p>
+<table>
+<thead>
+<tr>
+<th>档位</th>
+<th>方向</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一档（优先当长期主线）</td>
+<td>Agent Eval &#x2F; Quality System、Runtime &#x2F; Harness &#x2F; Platform、Reliability &#x2F; AgentOps</td>
+<td>直接承接执行、质量证明和生产风险，和模型能力互补</td>
+</tr>
+<tr>
+<td>第二档（值得看）</td>
+<td>AI Security &#x2F; Governance、AI Infra &#x2F; Model Gateway、FDE（Forward Deployed Engineer，驻场客户侧做深度交付的工程师）</td>
+<td>长期有壁垒；FDE 值得看，但得避开交付深度低的</td>
+</tr>
+<tr>
+<td>不建议当长期主线</td>
+<td>普通 Agent 应用组装、独立 Skill 编写、Prompt Engineer</td>
+<td>容易被工具和更强的模型压缩空间，风险较高</td>
+</tr>
+</tbody></table>
+<p>归根结底，挑方向前还是先问自己那一句：模型越强，这个岗位越会怎样？</p>
+
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="followme">
+  <span>欢迎关注我的其它发布渠道</span>
+
+  <div class="social-list">
+
+      <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+      </div>
+  </div>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/Agent/" rel="tag"># Agent</a>
+              <a href="/tags/%E6%8B%9B%E8%81%98/" rel="tag"># 招聘</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%BF%AB%E5%A5%BD%E4%BA%86%EF%BC%8C%E7%AE%97%E8%B5%B7%E6%9D%A5%E6%96%AD%E6%96%AD%E7%BB%AD%E7%BB%AD%E6%8A%98%E8%85%BE%E4%BA%86%E5%8D%8A%E4%B8%AA%E6%9C%88%E4%BA%86%EF%BC%8C%E7%AC%AC12%E5%A4%A9%E5%8E%BB%E5%8C%BB%E9%99%A2%E5%BC%80%E8%8D%AF%E4%B9%8B%E5%90%8E%EF%BC%8C3%E5%A4%A9%E7%97%87%E7%8A%B6%E5%B0%B1%E5%A5%BD%E5%B7%AE%E4%B8%8D%E5%A4%9A%E4%BA%86/" rel="prev" title="日常记录｜最近感冒总算快好了，算起来断断续续折腾了半个月了，第12天去医院开药之后，3天症状就好差不多了">
+                  <i class="fa fa-angle-left"></i> 日常记录｜最近感冒总算快好了，算起来断断续续折腾了半个月了，第12天去医院开药之后，3天症状就好差不多了
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">之瑞</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="christmas-tree-tools">
+  <button class="back-to-top christmas-back-to-top" type="button" aria-label="点亮圣诞树回到顶部" title="点亮圣诞树回到顶部">
+    
+    <span class="christmas-scroll-percent" aria-hidden="true">0%</span>
+    <i class="christmas-star-topper" aria-hidden="true">✦</i>
+    <i class="christmas-tree-face" aria-hidden="true">🎄</i>
+  </button>
+  <button class="christmas-gift-toggle" type="button" aria-label="打开圣诞彩蛋" aria-expanded="false" aria-controls="christmas-gift-panel">
+    <span aria-hidden="true">🎁</span>
+  </button>
+  <div class="christmas-gift-panel" id="christmas-gift-panel" hidden>
+    <p class="christmas-top-tip">点亮圣诞树回到顶部 ↑</p>
+    <p class="christmas-greeting">圣诞快乐，拆份冬夜签～</p>
+    <div class="christmas-gift-actions">
+      <button type="button" data-christmas-action="wish">🎁 拆圣诞签</button>
+      <button type="button" data-christmas-action="snow" aria-pressed="false">❄️ 暂停飘雪</button>
+    </div>
+    <p class="christmas-reply" role="status" aria-live="polite" aria-atomic="true">冬夜炉火 · 愿岁末常暖。</p>
+  </div>
+  <div class="christmas-sparkles" aria-hidden="true"></div>
+</div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script><snow-fall count="38" mobile-count="16"></snow-fall>
+<div class="seasonal-edge-scene" aria-hidden="true">
+  <span class="christmas-edge-star">✦</span>
+  <span class="christmas-edge-flake">❄</span>
+</div>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script>
+</body>
+</html>
