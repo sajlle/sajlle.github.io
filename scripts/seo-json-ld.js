@@ -97,7 +97,7 @@ hexo.extend.helper.register('seo_json_ld', function seoJsonLd() {
       headline: cleanText(page.title, 110),
       description,
       datePublished: isoDate(page.date),
-      dateModified: isoDate(page.updated || page.date),
+      dateModified: isoDate(page.updated),
       inLanguage: language,
       image: image ? [image] : undefined,
       keywords: tagNames(page.tags),

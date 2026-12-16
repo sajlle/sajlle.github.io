@@ -1,5 +1,7 @@
 'use strict';
 
+const { parse: parseFrontMatter } = require('hexo-front-matter');
+
 function readRoute(routeStream) {
   return new Promise((resolve, reject) => {
     const chunks = [];
@@ -102,6 +104,15 @@ hexo.extend.filter.register('after_generate', async function validateGeneratedSi
   const postsBySeries = new Map();
 
   posts.forEach(post => {
+    const frontMatter = parseFrontMatter(post.raw);
+    const publishedAt = new Date(frontMatter.date);
+
+    if (!frontMatter.date || Number.isNaN(publishedAt.getTime())) {
+      throw new Error(
+        `Post must have a valid front-matter date instead of relying on filesystem time: ${post.source}`
+      );
+    }
+
     const rawSeries = Array.isArray(post.series) ? post.series[0] : post.series;
     const key = rawSeries === undefined || rawSeries === null ? '' : String(rawSeries).trim();
     if (!key) return;
@@ -150,6 +161,19 @@ hexo.extend.filter.register('after_generate', async function validateGeneratedSi
     }
 
     const contents = (await readRoute(stream)).toString('utf8');
+    const frontMatter = parseFrontMatter(post.raw);
+    const hasExplicitUpdatedAt = Boolean(frontMatter.updated);
+    const showsUpdatedAt = contents.includes('<span class="post-meta-item-text">更新于</span>');
+    const hasOpenGraphUpdatedAt = contents.includes('<meta property="article:modified_time"');
+    const hasStructuredUpdatedAt = contents.includes('"dateModified"');
+
+    if (!hasExplicitUpdatedAt && (showsUpdatedAt || hasOpenGraphUpdatedAt || hasStructuredUpdatedAt)) {
+      throw new Error(`Post without an explicit updated date should not publish one: ${post.source}`);
+    }
+    if (hasExplicitUpdatedAt && (!showsUpdatedAt || !hasOpenGraphUpdatedAt || !hasStructuredUpdatedAt)) {
+      throw new Error(`Post with an explicit updated date should publish it consistently: ${post.source}`);
+    }
+
     const rawSeries = Array.isArray(post.series) ? post.series[0] : post.series;
     const belongsToSeries = rawSeries !== undefined
       && rawSeries !== null

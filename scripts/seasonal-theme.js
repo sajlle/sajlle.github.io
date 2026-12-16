@@ -8,8 +8,15 @@ const THEMES = {
   original: null,
   'mid-autumn': 'mid-autumn-theme',
   halloween: 'halloween-theme',
-  autumn: 'autumn-theme'
+  autumn: 'autumn-theme',
+  christmas: 'christmas-theme'
 };
+
+function scriptHash(filePath) {
+  return createHash('sha256')
+    .update(fs.readFileSync(filePath))
+    .digest('hex').slice(0, 12);
+}
 
 hexo.extend.filter.register('theme_inject', injects => {
   // Older checkouts can keep using the original boolean configuration.
@@ -24,13 +31,14 @@ hexo.extend.filter.register('theme_inject', injects => {
   const name = THEMES[selected];
   if (!name) return;
 
-  if (selected === 'halloween' || selected === 'autumn') {
+  if (selected === 'halloween' || selected === 'autumn' || selected === 'christmas') {
     // Seasonal palettes have a fixed reading mode, independent of the OS.
     // Reuse its installed syntax theme before NexT resolves highlighting.
     const theme = hexo.theme.config;
-    const codeTheme = theme.codeblock.theme[selected === 'halloween' ? 'dark' : 'light'];
+    const isDarkSkin = selected === 'halloween' || selected === 'christmas';
+    const codeTheme = theme.codeblock.theme[isDarkSkin ? 'dark' : 'light'];
     theme.codeblock.theme = { light: codeTheme, dark: codeTheme };
-    const color = selected === 'halloween' ? '#1c1924' : '#f3eee5';
+    const color = selected === 'halloween' ? '#1c1924' : selected === 'christmas' ? '#121b19' : '#f3eee5';
     theme.theme_color = { light: color, dark: color };
 
     // Override the brand partial in memory, leaving the NexT checkout intact.
@@ -40,18 +48,23 @@ hexo.extend.filter.register('theme_inject', injects => {
     injects.bodyEnd.file(`${name}-edge`, `source/_data/${name}-edge.njk`);
   }
 
-  if (selected === 'halloween' && hexo.theme.config.back2top.enable && !hexo.theme.config.back2top.sidebar) {
+  if (selected === 'christmas') {
+    const snowVersion = scriptHash(path.join(hexo.source_dir, 'js/snow-fall.js'));
+    injects.bodyEnd.raw('christmas-snow-fall',
+      `<script src="{{ url_for('/js/snow-fall.js?v=${snowVersion}') }}" defer></script>`);
+  }
+
+  if ((selected === 'halloween' || selected === 'christmas') && hexo.theme.config.back2top.enable && !hexo.theme.config.back2top.sidebar) {
     const widgets = fs.readFileSync(path.join(hexo.theme_dir, 'layout/_partials/widgets.njk'), 'utf8');
     const control = /<div class="back-to-top" role="button"[^>]*>[\s\S]*?<\/div>/;
-    if (!control.test(widgets)) throw new Error('NexT back-to-top template changed; review the Halloween control.');
-    const pumpkin = fs.readFileSync(path.join(hexo.base_dir, 'templates/halloween-pumpkin.njk'), 'utf8');
-    hexo.theme.setView('_partials/widgets.njk', widgets.replace(control, () => pumpkin));
-    injects.style.push('source/_data/halloween-pumpkin.styl');
-    const version = createHash('sha256')
-      .update(fs.readFileSync(path.join(hexo.source_dir, 'js/halloween-pumpkin.js')))
-      .digest('hex').slice(0, 12);
-    injects.bodyEnd.raw('halloween-pumpkin',
-      `<script src="{{ url_for('/js/halloween-pumpkin.js?v=${version}') }}" defer></script>`);
+    if (!control.test(widgets)) throw new Error(`NexT back-to-top template changed; review the ${selected} control.`);
+    const widgetName = selected === 'halloween' ? 'halloween-pumpkin' : 'christmas-tree';
+    const markup = fs.readFileSync(path.join(hexo.base_dir, `templates/${widgetName}.njk`), 'utf8');
+    hexo.theme.setView('_partials/widgets.njk', widgets.replace(control, () => markup));
+    injects.style.push(`source/_data/${widgetName}.styl`);
+    const version = scriptHash(path.join(hexo.source_dir, `js/${widgetName}.js`));
+    injects.bodyEnd.raw(widgetName,
+      `<script src="{{ url_for('/js/${widgetName}.js?v=${version}') }}" defer></script>`);
   }
 
   injects.style.push(`source/_data/${name}.styl`);

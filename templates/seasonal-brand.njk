@@ -16,13 +16,13 @@
     {%- endif %}
     <a href="{{ config.root }}" class="brand" rel="start">
       <i class="logo-line"></i>
-      <{% if is_home() or is_archive() %}h1{% else %}p{% endif %} class="site-title">{{ title }}<span class="seasonal-brand-icon" aria-hidden="true">{% if config.seasonalTheme === 'halloween' %}🎃{% else %}🍂{% endif %}</span></{% if is_home() or is_archive() %}h1{% else %}p{% endif %}>
+      <{% if is_home() or is_archive() %}h1{% else %}p{% endif %} class="site-title">{{ title }}<span class="seasonal-brand-icon" aria-hidden="true">{% if config.seasonalTheme === 'halloween' %}🎃{% elif config.seasonalTheme === 'christmas' %}🎄{% else %}🍂{% endif %}</span></{% if is_home() or is_archive() %}h1{% else %}p{% endif %}>
       <i class="logo-line"></i>
     </a>
     {%- if subtitle %}
       <p class="site-subtitle" itemprop="description">{{ subtitle }}</p>
     {%- endif %}
-    <p class="seasonal-tagline">{% if config.seasonalTheme === 'halloween' %}南瓜夜读 · 今晚，留一盏灯{% else %}一个人，也好好生活{% endif %}</p>
+    <p class="seasonal-tagline">{% if config.seasonalTheme === 'halloween' %}南瓜夜读 · 今晚，留一盏灯{% elif config.seasonalTheme === 'christmas' %}冬夜炉火 · 愿岁末常暖{% else %}一个人，也好好生活{% endif %}</p>
     {%- if theme.custom_logo and (theme.scheme === 'Gemini' or theme.scheme === 'Pisces') %}
       <img class="custom-logo-image" src="{{ url_for(theme.custom_logo) }}" alt="{{ title }}">
     {%- endif %}

@@ -1,0 +1,424 @@
+/*
+ * 冬夜炉火 — independent Christmas skin, loaded via seasonalTheme: christmas.
+ * Deep spruce green + warm hearth gold + soft berry red accents.
+ * Decorative elements stay in the header / empty desktop margins and never
+ * intercept clicks.
+ */
+
+:root {
+  --seasonal-accent: #f2c66d;
+  --seasonal-border: rgba(242, 198, 109, .15);
+  --seasonal-shadow: rgba(5, 11, 10, .24);
+  --seasonal-glow: rgba(242, 198, 109, .34);
+  --body-bg-color: #121b19;
+  --content-bg-color: #1b2623;
+  --card-bg-color: #22302c;
+  --text-color: #f3efe6;
+  --blockquote-color: #b7c4bd;
+  --link-color: #f2c66d;
+  --link-hover-color: #eb7c73;
+  --brand-color: #f3efe6;
+  --brand-hover-color: #f2c66d;
+  --selection-bg: #f2c66d;
+  --selection-color: #121b19;
+  --table-row-odd-bg-color: #202d29;
+  --table-row-hover-bg-color: #283833;
+  --menu-item-bg-color: #24332f;
+  --theme-color: #121b19;
+  --btn-default-bg: transparent;
+  --btn-default-color: #f2c66d;
+  --btn-default-border-color: #9e7e42;
+  --btn-default-hover-bg: #f2c66d;
+  --btn-default-hover-color: #121b19;
+  --btn-default-hover-border-color: #f2c66d;
+  color-scheme: dark;
+}
+
+body {
+  background-color: #121b19;
+  background-image:
+    radial-gradient(ellipse at 10% 0%, rgba(93, 158, 123, .12), transparent 44%),
+    radial-gradient(ellipse at 92% 58%, rgba(242, 198, 109, .06), transparent 40%),
+    radial-gradient(ellipse at 50% 100%, rgba(217, 91, 84, .05), transparent 45%);
+  background-attachment: fixed;
+}
+
+.headband {
+  background: linear-gradient(90deg, #27433a, #d95b54, #f2c66d, #5d9e7b, #27433a);
+}
+
+header.header {
+  background:
+    radial-gradient(circle at 88% 12%, rgba(242, 198, 109, .15), transparent 36%),
+    radial-gradient(circle at 14% 88%, rgba(217, 91, 84, .09), transparent 38%),
+    linear-gradient(155deg, #1e302a, #14201d 65%, #1a2824);
+  border: 1px solid rgba(242, 198, 109, .18);
+  border-radius: 12px;
+  box-shadow: 0 10px 32px rgba(5, 11, 10, .28);
+  isolation: isolate;
+  overflow: hidden;
+  position: relative;
+}
+
+header.header .site-brand-container,
+header.header .site-nav {
+  background: transparent;
+  position: relative;
+  z-index: 1;
+}
+
+header.header .site-meta {
+  padding: 46px 20px 28px;
+}
+
+header.header .brand,
+header.header .brand:hover,
+header.header .menu-item a {
+  color: #f3efe6;
+}
+
+header.header .site-title {
+  letter-spacing: .08em;
+  text-shadow: 0 0 22px rgba(242, 198, 109, .2);
+}
+
+header.header .site-subtitle {
+  color: #b7c4bd;
+}
+
+header.header .menu-item a:hover,
+header.header .menu-item a.menu-item-active {
+  background: rgba(242, 198, 109, .09);
+  color: #f2c66d;
+}
+
+.posts-expand .post-title-link {
+  color: #f3efe6;
+}
+
+.posts-expand .post-title-link:hover,
+.sidebar-nav .sidebar-nav-active,
+.sidebar-nav .sidebar-nav-active:hover,
+.sidebar-toc-active .sidebar-nav-toc,
+.sidebar-overview-active .sidebar-nav-overview {
+  border-bottom-color: #f2c66d;
+  color: #f2c66d;
+}
+
+.posts-expand .post-title-link::before {
+  background: #f2c66d;
+}
+
+.posts-expand .post-meta-container,
+.footer,
+.footer a {
+  color: #b7c4bd;
+}
+
+.post-body h1,
+.post-body h2,
+.post-body h3 {
+  border-bottom-color: rgba(242, 198, 109, .18);
+}
+
+.post-body blockquote {
+  border-left-color: #5d9e7b;
+}
+
+.site-author-image {
+  border-color: rgba(242, 198, 109, .45);
+}
+
+.search-popup {
+  border: 1px solid rgba(242, 198, 109, .28);
+  border-radius: 12px;
+}
+
+.search-popup .search-header {
+  background: #22302c;
+}
+
+.search-popup .search-icon,
+.search-popup .popup-btn-close {
+  color: #b7c4bd;
+}
+
+.pagination .page-number.current {
+  background: #f2c66d;
+  border-color: #f2c66d;
+  color: #121b19;
+}
+
+figure.highlight {
+  border: 1px solid rgba(242, 198, 109, .14);
+  border-radius: 8px;
+  color-scheme: dark;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+[role='button']:focus-visible {
+  outline: 2px solid #f2c66d;
+  outline-offset: 4px;
+}
+
+.christmas-visuals {
+  contain: layout paint;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  user-select: none;
+  z-index: 0;
+}
+
+.christmas-stars {
+  background-image:
+    radial-gradient(circle at 12% 38%, #f2c66d 0 1px, transparent 1.7px),
+    radial-gradient(circle at 26% 74%, #dceee8 0 1px, transparent 1.6px),
+    radial-gradient(circle at 74% 34%, #f2c66d 0 1.2px, transparent 1.9px),
+    radial-gradient(circle at 88% 66%, #dceee8 0 1px, transparent 1.6px),
+    radial-gradient(circle at 52% 86%, #f2c66d 0 1px, transparent 1.6px);
+  inset: 0;
+  opacity: .42;
+  position: absolute;
+}
+
+// Pure CSS lightrope draped across the header top, with gentle hearth-like breathing.
+.christmas-lightrope {
+  display: flex;
+  justify-content: space-around;
+  left: -8px;
+  list-style: none;
+  margin: 0;
+  padding: 0 8px;
+  position: absolute;
+  right: -8px;
+  top: -4px;
+}
+
+.christmas-lightrope li {
+  animation: xmas-bulb-gold 4.2s ease-in-out infinite;
+  background: #f6d07a;
+  border-radius: 50% 50% 55% 55%;
+  box-shadow: 0 3px 14px 2px rgba(246, 208, 122, .6);
+  height: 13px;
+  margin-top: 10px;
+  position: relative;
+  width: 8px;
+
+  // Bulb socket
+  &::before {
+    background: #2f423b;
+    border-radius: 2px 2px 0 0;
+    content: '';
+    height: 4px;
+    left: 1.5px;
+    position: absolute;
+    top: -3px;
+    width: 5px;
+  }
+
+  // Connecting wire arc
+  &::after {
+    border-bottom: 1.5px solid rgba(154, 178, 168, .35);
+    border-radius: 50%;
+    content: '';
+    height: 11px;
+    left: 4px;
+    position: absolute;
+    top: -9px;
+    width: 34px;
+  }
+
+  &:last-child::after {
+    display: none;
+  }
+
+  &:nth-child(4n + 2) {
+    animation-delay: -1.1s;
+    animation-duration: 4.8s;
+    animation-name: xmas-bulb-red;
+    background: #e56a62;
+    box-shadow: 0 3px 14px 2px rgba(229, 106, 98, .55);
+  }
+
+  &:nth-child(4n + 3) {
+    animation-delay: -2.2s;
+    animation-duration: 3.9s;
+    animation-name: xmas-bulb-green;
+    background: #67bd8c;
+    box-shadow: 0 3px 14px 2px rgba(103, 189, 140, .5);
+  }
+
+  &:nth-child(4n + 4) {
+    animation-delay: -3.1s;
+    animation-duration: 5.1s;
+    animation-name: xmas-bulb-frost;
+    background: #dceef2;
+    box-shadow: 0 3px 12px 2px rgba(220, 238, 242, .5);
+  }
+}
+
+.christmas-north-star {
+  color: #f6d586;
+  filter: drop-shadow(0 0 10px rgba(242, 198, 109, .5));
+  font-size: 16px;
+  line-height: 1;
+  opacity: .72;
+  position: absolute;
+  right: 16px;
+  top: 28px;
+}
+
+.christmas-edge-star {
+  color: #f2c66d;
+  filter: drop-shadow(0 0 8px rgba(242, 198, 109, .3));
+  font-size: 20px;
+  left: 18px;
+  opacity: .38;
+  position: absolute;
+  top: 24%;
+}
+
+.christmas-edge-flake {
+  color: #dceee8;
+  filter: drop-shadow(0 0 6px rgba(220, 238, 232, .25));
+  font-size: 20px;
+  opacity: .32;
+  position: absolute;
+  right: 20px;
+  top: 42%;
+}
+
+@keyframes xmas-bulb-gold {
+  0%, 100% {
+    box-shadow: 0 3px 14px 2px rgba(246, 208, 122, .62);
+    opacity: .95;
+  }
+  50% {
+    box-shadow: 0 2px 6px 0 rgba(246, 208, 122, .22);
+    opacity: .48;
+  }
+}
+
+@keyframes xmas-bulb-red {
+  0%, 100% {
+    box-shadow: 0 3px 14px 2px rgba(229, 106, 98, .58);
+    opacity: .92;
+  }
+  50% {
+    box-shadow: 0 2px 6px 0 rgba(229, 106, 98, .2);
+    opacity: .45;
+  }
+}
+
+@keyframes xmas-bulb-green {
+  0%, 100% {
+    box-shadow: 0 3px 14px 2px rgba(103, 189, 140, .52);
+    opacity: .9;
+  }
+  50% {
+    box-shadow: 0 2px 6px 0 rgba(103, 189, 140, .18);
+    opacity: .45;
+  }
+}
+
+@keyframes xmas-bulb-frost {
+  0%, 100% {
+    box-shadow: 0 3px 12px 2px rgba(220, 238, 242, .52);
+    opacity: .9;
+  }
+  50% {
+    box-shadow: 0 2px 5px 0 rgba(220, 238, 242, .18);
+    opacity: .45;
+  }
+}
+
+@media (max-width: 991px) {
+  header.header {
+    border-left: 0;
+    border-radius: 0 0 12px 12px;
+    border-right: 0;
+  }
+
+  .christmas-north-star {
+    right: 54px;
+    top: 28px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-lightrope li {
+    animation: none;
+    opacity: .85;
+  }
+}
+
+@media (forced-colors: active), print {
+  .christmas-visuals,
+  .headband {
+    display: none;
+  }
+
+  header.header,
+  body {
+    background: Canvas;
+  }
+
+  header.header .site-title {
+    text-shadow: none;
+  }
+}
+
+@media (forced-colors: active) {
+  :root {
+    --body-bg-color: Canvas;
+    --content-bg-color: Canvas;
+    --card-bg-color: Canvas;
+    --text-color: CanvasText;
+    --blockquote-color: CanvasText;
+    --link-color: LinkText;
+    --link-hover-color: LinkText;
+  }
+
+  header.header .brand,
+  header.header .menu-item a,
+  header.header .site-subtitle,
+  .posts-expand .post-title-link,
+  .posts-expand .post-meta-container,
+  .footer,
+  .footer a {
+    color: CanvasText;
+  }
+}
+
+@media print {
+  :root {
+    --body-bg-color: #fff;
+    --content-bg-color: #fff;
+    --card-bg-color: #fff;
+    --text-color: #222;
+    --blockquote-color: #444;
+    --link-color: #222;
+    --link-hover-color: #222;
+    --highlight-background: #f5f5f5;
+    --highlight-foreground: #222;
+    --highlight-gutter-background: #f5f5f5;
+    --highlight-gutter-foreground: #444;
+    color-scheme: light;
+  }
+
+  header.header .brand,
+  header.header .menu-item a,
+  header.header .site-subtitle,
+  .posts-expand .post-title-link,
+  .posts-expand .post-meta-container,
+  .footer,
+  .footer a {
+    color: #222;
+  }
+}
+
+@import 'seasonal-reading';

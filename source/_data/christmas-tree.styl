@@ -1,0 +1,287 @@
+// Native NexT back-to-top wrapped in a festive Christmas tree control.
+// Secondary gift controls live outside the back-to-top button so they never trigger scroll-to-top.
+.christmas-tree-tools {
+  align-items: flex-end;
+  bottom: unquote('max(22px, calc(env(safe-area-inset-bottom) + 12px))');
+  display: flex;
+  gap: 2px;
+  left: unquote('max(22px, env(safe-area-inset-left))');
+  opacity: 0;
+  pointer-events: none;
+  position: fixed;
+  transition: opacity .18s ease, visibility .18s ease;
+  user-select: none;
+  visibility: hidden;
+  z-index: 1100;
+
+  &.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+    visibility: visible;
+  }
+
+  button {
+    box-sizing: border-box;
+    cursor: pointer;
+    font-family: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .back-to-top.christmas-back-to-top {
+    background: transparent;
+    border: 0;
+    bottom: auto;
+    color: #f2c66d;
+    display: block;
+    height: 66px;
+    left: auto;
+    line-height: 1;
+    margin: 0;
+    opacity: 1;
+    padding: 0;
+    position: relative;
+    right: auto;
+    transition: none;
+    width: 56px;
+  }
+
+  .christmas-scroll-percent {
+    display: none;
+  }
+}
+
+.christmas-tree-face {
+  bottom: 4px;
+  display: block;
+  filter: drop-shadow(0 0 10px rgba(242, 198, 109, .28));
+  font-size: 42px;
+  font-style: normal;
+  left: 4px;
+  line-height: 1;
+  position: absolute;
+  transition: filter .2s ease, transform .2s ease;
+}
+
+.christmas-star-topper {
+  color: #f6d586;
+  filter: drop-shadow(0 0 8px rgba(246, 213, 134, .8));
+  font-size: 14px;
+  font-style: normal;
+  left: 22px;
+  line-height: 1;
+  position: absolute;
+  top: 2px;
+  transition: transform .2s ease;
+}
+
+.christmas-back-to-top:hover .christmas-tree-face,
+.christmas-back-to-top:focus-visible .christmas-tree-face,
+.christmas-tree-tools.is-celebrating .christmas-tree-face {
+  filter: drop-shadow(0 0 18px rgba(242, 198, 109, .65));
+  transform: translateY(-2px) scale(1.04);
+}
+
+.christmas-back-to-top:hover .christmas-star-topper,
+.christmas-back-to-top:focus-visible .christmas-star-topper,
+.christmas-tree-tools.is-celebrating .christmas-star-topper {
+  transform: translateY(-3px) scale(1.18);
+}
+
+.christmas-back-to-top.is-jumping {
+  animation: xmas-tree-hop .45s ease;
+}
+
+.christmas-gift-toggle {
+  align-items: center;
+  background: #20312b;
+  border: 1px solid rgba(242, 198, 109, .3);
+  border-radius: 50%;
+  box-shadow: 0 3px 14px rgba(5, 11, 10, .28);
+  color: #f2c66d;
+  display: flex;
+  font-size: 18px;
+  height: 44px;
+  justify-content: center;
+  line-height: 1;
+  margin: 0 0 22px;
+  padding: 0;
+  transition: background .2s ease, border-color .2s ease;
+  width: 44px;
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: #2b423a;
+    border-color: #f2c66d;
+  }
+}
+
+.christmas-gift-panel {
+  background: linear-gradient(145deg, #21342d, #16231f);
+  border: 1px solid rgba(242, 198, 109, .36);
+  border-radius: 14px;
+  bottom: calc(100% + 12px);
+  box-shadow: 0 12px 36px rgba(5, 11, 10, .38);
+  box-sizing: border-box;
+  color: #f3efe6;
+  left: 0;
+  padding: 16px;
+  position: absolute;
+  text-align: left;
+  width: unquote('min(264px, calc(100vw - 44px))');
+
+  &[hidden] {
+    display: none;
+  }
+
+  &::after {
+    background: #182722;
+    border-bottom: 1px solid rgba(242, 198, 109, .36);
+    border-right: 1px solid rgba(242, 198, 109, .36);
+    bottom: -6px;
+    content: '';
+    height: 10px;
+    left: 23px;
+    position: absolute;
+    transform: rotate(45deg);
+    width: 10px;
+  }
+
+  p {
+    margin: 0;
+  }
+
+  .christmas-top-tip {
+    color: #b7c4bd;
+    font-size: 11px;
+    line-height: 1.5;
+  }
+
+  .christmas-greeting {
+    color: #f6d586;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.6;
+    margin-top: 5px;
+  }
+
+  .christmas-reply {
+    color: #d6e0da;
+    font-size: 12.5px;
+    line-height: 1.65;
+    margin-top: 12px;
+    min-height: 22px;
+  }
+}
+
+.christmas-gift-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+
+  button {
+    background: rgba(242, 198, 109, .1);
+    border: 1px solid rgba(242, 198, 109, .28);
+    border-radius: 8px;
+    color: #f6d586;
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.4;
+    min-height: 44px;
+    padding: 8px 5px;
+    white-space: nowrap;
+
+    &:last-child {
+      background: rgba(93, 158, 123, .12);
+      border-color: rgba(93, 158, 123, .35);
+      color: #c5e6d3;
+    }
+
+    &:hover {
+      background: rgba(242, 198, 109, .2);
+    }
+
+    &:last-child:hover {
+      background: rgba(93, 158, 123, .22);
+    }
+  }
+}
+
+.christmas-sparkles {
+  bottom: 32px;
+  height: 0;
+  left: 26px;
+  pointer-events: none;
+  position: absolute;
+  width: 0;
+
+  i {
+    animation: xmas-sparkle-flight .95s ease-out both;
+    font-size: 19px;
+    font-style: normal;
+    left: 0;
+    line-height: 1;
+    position: absolute;
+    top: 0;
+  }
+}
+
+@keyframes xmas-tree-hop {
+  45% { transform: translateY(-10px) rotate(-4deg); }
+  75% { transform: translateY(-3px) rotate(3deg); }
+  100% { transform: none; }
+}
+
+@keyframes xmas-sparkle-flight {
+  0% { opacity: 0; transform: scale(.5); }
+  18% { opacity: 1; }
+  72% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(var(--spark-x), var(--spark-y)) rotate(var(--spark-turn));
+  }
+}
+
+// Keep the mobile sidebar toggle above the larger seasonal control.
+@media (max-width: 991px) {
+  .sidebar-toggle {
+    bottom: unquote('max(106px, calc(env(safe-area-inset-bottom) + 96px))');
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-tree-tools,
+  .christmas-tree-face,
+  .christmas-star-topper,
+  .christmas-gift-toggle {
+    transition: none;
+  }
+
+  .christmas-back-to-top.is-jumping,
+  .christmas-sparkles i {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .christmas-gift-panel,
+  .christmas-gift-actions button,
+  .christmas-gift-toggle {
+    background: Canvas;
+    border-color: ButtonText;
+    color: ButtonText;
+  }
+
+  .christmas-gift-panel p {
+    color: CanvasText;
+  }
+
+  .christmas-gift-panel::after {
+    display: none;
+  }
+}
+
+@media print {
+  .christmas-tree-tools {
+    display: none;
+  }
+}

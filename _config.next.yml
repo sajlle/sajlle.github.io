@@ -48,8 +48,9 @@ post_meta:
   item_text: true
   created_at: true
   updated_at:
-    enable: true
-    another_day: false
+    # scripts/post-updated-meta.js 只为显式填写 updated 的文章渲染更新时间。
+    enable: false
+    another_day: true
   categories: true
 
 follow_me:

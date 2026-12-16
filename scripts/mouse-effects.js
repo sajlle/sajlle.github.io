@@ -6,12 +6,16 @@ const { createHash } = require('node:crypto');
 
 hexo.extend.filter.register('theme_inject', injects => {
   const configured = hexo.config.mouseEffects ?? 'auto';
-  const choices = ['auto', 'legacy', 'bats', 'off'];
+  const choices = ['auto', 'legacy', 'bats', 'snow', 'off'];
   if (!choices.includes(configured)) {
     throw new Error(`Unknown mouseEffects: ${configured}. Choose ${choices.join(', ')}.`);
   }
   const effect = configured === 'auto'
-    ? hexo.config.seasonalTheme === 'halloween' ? 'bats' : 'legacy'
+    ? hexo.config.seasonalTheme === 'halloween'
+      ? 'bats'
+      : hexo.config.seasonalTheme === 'christmas'
+        ? 'snow'
+        : 'legacy'
     : configured;
 
   // Remove the old per-post and global tags in memory. The checked-out NexT
@@ -24,7 +28,11 @@ hexo.extend.filter.register('theme_inject', injects => {
 
   if (effect === 'off') return;
   if (effect === 'bats') injects.style.push('source/_data/bat-pointer.styl');
-  const file = effect === 'bats' ? 'click-bats-v6.js' : 'click-fireworks-v5.js';
+  const file = effect === 'bats'
+    ? 'click-bats-v6.js'
+    : effect === 'snow'
+      ? 'click-snow-v1.js'
+      : 'click-fireworks-v5.js';
   const version = createHash('sha256')
     .update(fs.readFileSync(path.join(hexo.source_dir, 'js', file)))
     .digest('hex').slice(0, 12);

@@ -88,9 +88,9 @@ meta_generator: true
 date_format: YYYY-MM-DD
 time_format: HH:mm:ss
 ## updated_option supports 'mtime', 'date', 'empty'
-# 未显式填写 updated 时沿用发布日期，避免每次构建都把文件 mtime
-# 误报成内容更新时间；真正修改过的文章可在 front-matter 中填写 updated。
-updated_option: 'date'
+# 未显式填写 updated 时不伪造更新时间；真正修改过的文章
+# 可在 front-matter 中填写 updated。
+updated_option: 'empty'
 
 # Pagination
 ## Set per_page to 0 to disable pagination
@@ -111,11 +111,11 @@ exclude:
 ## Themes: https://hexo.io/themes/
 theme: next
 
-# Seasonal UI: original（原始） / mid-autumn（中秋） / halloween（万圣节） / autumn（深秋书房）。
-# 每次只加载所选主题；中秋的样式和装饰独立保留，随时可以切回。
-seasonalTheme: halloween
+# Seasonal UI: original（原始） / mid-autumn（中秋） / halloween（万圣节） / autumn（深秋书房） / christmas（圣诞·冬夜炉火）。
+# 每次只加载所选主题；其余主题的样式和装饰独立保留，随时可以切回。
+seasonalTheme: christmas
 
-# auto：万圣节使用蝙蝠，其余主题使用原版；legacy：原版；bats：蝙蝠；off：关闭。
+# auto：万圣节使用蝙蝠，圣诞节使用雪花星芒，其余主题使用原版；legacy：原版；bats：蝙蝠；snow：雪花星芒；off：关闭。
 mouseEffects: auto
 
 

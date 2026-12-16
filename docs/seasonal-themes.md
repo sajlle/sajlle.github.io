@@ -9,6 +9,7 @@
 | `mid-autumn` | 中秋月夜 | `source/_data/mid-autumn-theme.styl`、同名 `.njk` |
 | `halloween` | 万圣节·南瓜夜读 | `source/_data/halloween-theme.styl`、同名 `.njk` |
 | `autumn` | 11 月·深秋书房 | `source/_data/autumn-theme.styl`、同名 `.njk` |
+| `christmas` | 圣诞·冬夜炉火 | `source/_data/christmas-theme.styl`、同名 `.njk`、`source/js/snow-fall.js` |
 
 例如，切回中秋版：
 
@@ -40,7 +41,11 @@ seasonalTheme: mid-autumn
 并写上「一个人，也好好生活」。切换时使用 `seasonalTheme: autumn`。
 它与万圣节版共用站名装饰、卡片边框圆角和标题悬停效果；不会覆盖中秋版。
 
-当前默认选择万圣节版。构建只更新本地 `public/`，发布继续使用已有部署流程。
+当前默认选择圣诞节版（`christmas`）。圣诞版采用深冷杉绿底色、暖金链接与低饱和莓果红点缀，
+页头悬挂纯 CSS 彩灯串并写上「冬夜炉火 · 愿岁末常暖」，全屏叠加轻量 `<snow-fall>` 飘雪组件
+（自动适配移动端数量，切后台暂停，并在减少动态效果、强制颜色和打印模式下隐藏）。
+左下角回顶按钮替换为带星芒的圣诞树，支持「拆圣诞签」随机暖心签与一键「暂停 / 开启飘雪」
+（偏好保存在本地）。构建只更新本地 `public/`，发布继续使用已有部署流程。
 
 ## 鼠标与点击效果
 
@@ -48,9 +53,10 @@ seasonalTheme: mid-autumn
 
 | 值 | 行为 |
 | --- | --- |
-| `auto`（默认） | 万圣节使用蝙蝠光标和点击散飞；其他主题使用原版 v5 |
+| `auto`（默认） | 万圣节使用蝙蝠，圣诞节使用雪花星芒，其他主题使用原版 v5 |
 | `legacy` | 使用原版 v5 的烟花 / 星星 / 爱心和系统光标 |
 | `bats` | 使用蝙蝠光标和散飞，可搭配任何主题 |
+| `snow` | 使用圣诞雪花与暖金星芒点击散落，保留系统光标 |
 | `off` | 关闭点击效果，保留系统光标 |
 
 切回原版只需设置 `mouseEffects: legacy` 并重新构建。
