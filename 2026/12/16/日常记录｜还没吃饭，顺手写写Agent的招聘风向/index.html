@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=0cedcca0cb0e">
+<link rel="stylesheet" href="/css/main.css?v=405a168e15da">
 
 
 
@@ -19,12 +19,12 @@
 
 <script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
 
-    <meta name="description" content="上半年和下半年招聘风向差别这周风向看了下，企业开始明确招聘：  专门做 Agent Harness 的工程师 专门做 Agent Eval 的工程师 专门做 Agent 稳定性和风险治理的工程师 专门做大模型调用网关和流量治理的后端工程师  Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位体系。 跟上半年的招聘风向差别不小。上半年我投简历，会调用 API，写 Prompt">
+    <meta name="description" content="上半年和下半年招聘风向差别这篇主要基于我个人上半年的投递和面试经历，所以姑且算是一个求职者的市场观察，供参考。这周风向看了下，企业开始明确招聘：  专门做 Agent Harness 的工程师 专门做 Agent Eval 的工程师 专门做 Agent 稳定性和风险治理的工程师 专门做大模型调用网关和流量治理的后端工程师  Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位">
 <meta property="og:type" content="article">
 <meta property="og:title" content="日常记录｜还没吃饭，顺手写写Agent的招聘风向">
 <meta property="og:url" content="https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/">
 <meta property="og:site_name" content="节点人生">
-<meta property="og:description" content="上半年和下半年招聘风向差别这周风向看了下，企业开始明确招聘：  专门做 Agent Harness 的工程师 专门做 Agent Eval 的工程师 专门做 Agent 稳定性和风险治理的工程师 专门做大模型调用网关和流量治理的后端工程师  Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位体系。 跟上半年的招聘风向差别不小。上半年我投简历，会调用 API，写 Prompt">
+<meta property="og:description" content="上半年和下半年招聘风向差别这篇主要基于我个人上半年的投递和面试经历，所以姑且算是一个求职者的市场观察，供参考。这周风向看了下，企业开始明确招聘：  专门做 Agent Harness 的工程师 专门做 Agent Eval 的工程师 专门做 Agent 稳定性和风险治理的工程师 专门做大模型调用网关和流量治理的后端工程师  Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位">
 <meta property="og:locale" content="zh_CN">
 <meta property="article:published_time" content="2026-12-16T12:19:56.000Z">
 <meta property="article:author" content="之瑞">
@@ -72,7 +72,7 @@
 
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/"},"headline":"日常记录｜还没吃饭，顺手写写Agent的招聘风向","description":"上半年和下半年招聘风向差别这周风向看了下，企业开始明确招聘： 专门做 Agent Harness 的工程师 专门做 Agent Eval 的工程师 专门做 Agent 稳定性和风险治理的工程师 专门做大模型调用网关和流量治理的后端工程师 Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位体系。 跟上半年的招聘风向差别不小。上半年我投简历，会调用 API，写 Prompt，…","datePublished":"2026-12-16T12:19:56.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["Agent","招聘"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/"},"headline":"日常记录｜还没吃饭，顺手写写Agent的招聘风向","description":"上半年和下半年招聘风向差别这篇主要基于我个人上半年的投递和面试经历，所以姑且算是一个求职者的市场观察，供参考。这周风向看了下，企业开始明确招聘： 专门做 Agent Harness 的工程师 专门做 Agent Eval 的工程师 专门做 Agent 稳定性和风险治理的工程师 专门做大模型调用网关和流量治理的后端工程师 Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位体…","datePublished":"2026-12-16T12:19:56.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["Agent","招聘"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
@@ -289,7 +289,7 @@
     
     
     
-    <div class="post-body" itemprop="articleBody"><h3 id="上半年和下半年招聘风向差别"><a href="#上半年和下半年招聘风向差别" class="headerlink" title="上半年和下半年招聘风向差别"></a>上半年和下半年招聘风向差别</h3><p>这周风向看了下，企业开始明确招聘：</p>
+    <div class="post-body" itemprop="articleBody"><h3 id="上半年和下半年招聘风向差别"><a href="#上半年和下半年招聘风向差别" class="headerlink" title="上半年和下半年招聘风向差别"></a>上半年和下半年招聘风向差别</h3><p>这篇主要基于我个人上半年的投递和面试经历，所以姑且算是一个求职者的市场观察，供参考。<br>这周风向看了下，企业开始明确招聘：</p>
 <ul>
 <li>专门做 Agent Harness 的工程师</li>
 <li>专门做 Agent Eval 的工程师</li>
@@ -300,7 +300,9 @@
 <p>跟上半年的招聘风向差别不小。<br>上半年我投简历，会调用 API，写 Prompt，接 RAG，配置 Tool，大概就能把自己包装成 Agent 工程师卖出去。<br>现在一个人简历如果写：</p>
 <figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> 熟悉 OpenAI API</span><br><span class="line"><span class="bullet">-</span> 熟悉 Prompt Engineering</span><br><span class="line"><span class="bullet">-</span> 使用 LangChain</span><br><span class="line"><span class="bullet">-</span> 做过 RAG</span><br><span class="line"><span class="bullet">-</span> 熟悉 Function Calling</span><br></pre></td></tr></table></figure>
 <p>然后宣称自己是 Agent 工程师，大概越来越难以说服面试官了。</p>
-<h3 id="JD-关键词的变化"><a href="#JD-关键词的变化" class="headerlink" title="JD 关键词的变化"></a>JD 关键词的变化</h3><p>上半年招聘 JD 反复提及的关键词有：</p>
+<h3 id="JD-关键词的变化"><a href="#JD-关键词的变化" class="headerlink" title="JD 关键词的变化"></a>JD 关键词的变化</h3><p>关键词虽然当时也都在，但至少从我上半年的经历来看，部分岗位只要能说出技术名词、跑过 Demo，就已经有机会进入下一轮面试了。</p>
+<p>到了现在，我观察到的招聘要求明显细化了。</p>
+<p>上半年招聘 JD 反复提及的关键词有：</p>
 <ul>
 <li>RAG &#x2F; 知识库</li>
 <li>生产级软件工程</li>
@@ -354,7 +356,7 @@
 <td>故障复现、回归证据、线上指标</td>
 </tr>
 </tbody></table>
-<p>也就是上半年只需要知道技术名词，年底需要知道怎么解决名词背后的工程问题。</p>
+<p>我的体感是，上半年知道技术名词、能把东西跑起来，还有不少机会。到了年底，越来越多的岗位开始追问，你能不能解决这些名词背后的工程问题。</p>
 <h3 id="几个明显升级点"><a href="#几个明显升级点" class="headerlink" title="几个明显升级点"></a>几个明显升级点</h3><h4 id="1-从接通模型，升级到负责执行系统"><a href="#1-从接通模型，升级到负责执行系统" class="headerlink" title="1. 从接通模型，升级到负责执行系统"></a>1. 从接通模型，升级到负责执行系统</h4><p>上半年，一个典型的 Agent 应用开发者可能需要：</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">用户请求</span><br><span class="line">  ↓</span><br><span class="line">LLM API</span><br><span class="line">  ↓</span><br><span class="line">RAG</span><br><span class="line">  ↓</span><br><span class="line">Tool Calling</span><br><span class="line">  ↓</span><br><span class="line">返回结果</span><br></pre></td></tr></table></figure>
 
@@ -434,7 +436,18 @@
 <p>第一种，模型越强，完成这个岗位任务的成本越来越低。<br>比如：Prompt 编写、简单的 Skill 编写、API 接入、基础 RAG 组装、简单代码生成、模板化工作流等等。<br>这类吃不到模型能力增长的红利，反而容易被替代。</p>
 <p>第二种，模型越强，应用规模越大，管理、验证和治理的需求越大。<br>比如：Agent Eval、Runtime &#x2F; Harness、AI Reliability &#x2F; AgentOps、AI Security、AI Infra、企业级 AI 系统工程。<br>这类与模型互补，能吃到模型能力增长的红利。</p>
 <p>第三种，跟模型没关系。比如传统硬件驱动、底层网络运维，或者强线下流程的岗位。这类替代风险未必高，但也吃不到 AI 扩张的红利。</p>
-<p>所以总结一下，就是：AI 采用率增长时，工作量也增长；模型能力增长时，岗位专业价值不容易同步下降。</p>
+<p>不过这里还有一个问题。<br>模型越强，企业部署的 Agent 越多，治理需求越大，就意味着企业一定会招聘更多治理工程师吗？<br>未必。</p>
+<p>毕竟 Agent Eval 工程师自己也会用 Agent。<br>假设以前一个企业部署了 100 个 Agent，需要 5 个工程师维护评测体系。以后企业部署了 1000 个 Agent，但是借助自动化工具，1 个工程师就能维护过去 5 个人负责的工作量。<br>那么部署规模扩大了 10 倍，工程师的需求只增长到了原来的 2 倍。<br>如果工程师的生产效率提升了 20 倍呢？那可能连原来的 5 个人都不需要了。</p>
+<p>所以这里还得考虑几个变量：</p>
+<ul>
+<li>企业部署 AI 的规模增长速度</li>
+<li>单位部署规模所需要的工程投入</li>
+<li>工程师自身被 AI 提高的生产效率</li>
+<li>企业愿意为降低生产风险支付多少成本<br>一项技术能力越来越重要，和市场上需要越来越多掌握这项技术的人，是两件事。</li>
+</ul>
+<p>有些岗位甚至可能逐渐演变成高门槛、高薪资、低编制的岗位。技术价值很高，但是坑位很少。<br>这对已经在岗的人和准备入行的人，显然也意味着不同的事情。</p>
+<p>所以总结一下，我个人比较倾向于寻找这样的方向：<br>AI 采用率增长时，相关工程需求也增长；模型能力增长时，岗位的专业价值不容易同步下降；同时需求增长还有机会覆盖生产效率提升带来的人力压缩。</p>
+<p>至于哪些岗位最后真能满足这三个条件，还得继续观察。<br>所以总结一下，就是：AI 采用率增长时，工作量也增长；模型能力增长时，岗位专业价值不容易同步下降。</p>
 <h4 id="2-怎么挪？"><a href="#2-怎么挪？" class="headerlink" title="2. 怎么挪？"></a>2. 怎么挪？</h4><p>把能力分层 + 分场景。</p>
 <p>比如从 Java 分布式挪到 Agent 开发，可以这么组合：</p>
 <ul>
@@ -450,7 +463,13 @@
 <li>模型再强也会出错，部署越多，出错代价越大，Runtime、Eval 和 Reliability 能力越重要</li>
 <li>企业增加 Agent 部署，系统集成和治理经验更有价值</li>
 </ol>
-<p>落到岗位上怎么聚焦、怎么选择长期职业主线，大致可以分成三档：</p>
+<p>落到岗位上，怎么聚焦、怎么选择长期职业主线？</p>
+<p>这里就得考虑个人已有的技术积累了。</p>
+<p>比如一个已经在做 CUDA、编译器、分布式训练的人，可能直接往 AI Infra 走就很好。一个有统计学、机器学习研究背景的人，可能往模型评测和评测方法研究走更合适。</p>
+<p>我自己目前的技术积累主要集中在 Java 后端、数据库、消息队列、分布式一致性、交易系统，以及最近在做的 Agent Runtime 和 Eval 上。</p>
+<p>之前折腾过的幂等、重试、状态机、消息可靠投递、异常补偿、资金一致性，换到 Agent 执行系统里，居然还能继续折腾。（笑）</p>
+<p>既然如此，自然优先考虑能复用已有技术积累、又能吃到 AI 发展的红利的方向。</p>
+<p>所以下面这个分档，主要是我给自己做的职业规划，技术背景和我相近的人也可以参考。大致可以分成三档：</p>
 <table>
 <thead>
 <tr>
