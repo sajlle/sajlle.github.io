@@ -11,7 +11,23 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-11T14:33:04.000Z</updated>
+  <updated>2026-12-16T08:54:22.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
+    <category term="感冒" scheme="https://sajlle.github.io/tags/%E6%84%9F%E5%86%92/"/>
+    <id>https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%BF%AB%E5%A5%BD%E4%BA%86%EF%BC%8C%E7%AE%97%E8%B5%B7%E6%9D%A5%E6%96%AD%E6%96%AD%E7%BB%AD%E7%BB%AD%E6%8A%98%E8%85%BE%E4%BA%86%E5%8D%8A%E4%B8%AA%E6%9C%88%E4%BA%86%EF%BC%8C%E7%AC%AC12%E5%A4%A9%E5%8E%BB%E5%8C%BB%E9%99%A2%E5%BC%80%E8%8D%AF%E4%B9%8B%E5%90%8E%EF%BC%8C3%E5%A4%A9%E7%97%87%E7%8A%B6%E5%B0%B1%E5%A5%BD%E5%B7%AE%E4%B8%8D%E5%A4%9A%E4%BA%86/</id>
+    <link href="https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%BF%AB%E5%A5%BD%E4%BA%86%EF%BC%8C%E7%AE%97%E8%B5%B7%E6%9D%A5%E6%96%AD%E6%96%AD%E7%BB%AD%E7%BB%AD%E6%8A%98%E8%85%BE%E4%BA%86%E5%8D%8A%E4%B8%AA%E6%9C%88%E4%BA%86%EF%BC%8C%E7%AC%AC12%E5%A4%A9%E5%8E%BB%E5%8C%BB%E9%99%A2%E5%BC%80%E8%8D%AF%E4%B9%8B%E5%90%8E%EF%BC%8C3%E5%A4%A9%E7%97%87%E7%8A%B6%E5%B0%B1%E5%A5%BD%E5%B7%AE%E4%B8%8D%E5%A4%9A%E4%BA%86/"/>
+    <published>2026-12-16T08:54:22.000Z</published>
+    <summary>
+      <![CDATA[<p>最近几件事。<br>第一件是感冒快好了。在家折腾12天没咋好，去医院拍了片子是支气管炎，吃了三天药，几乎不怎么咳了。<br>最近好了之后得加强锻炼了，拳击恢复，毕竟这么多天因为咳嗽没打拳击，也是小小损失。</p>
+<p>开始Agent工程之前的测评Baseline验收马上结束了，今天做完Final Acceptance，就可以收工结束了。<br>然后去做早就很期待的Agent Eval Ha]]>
+    </summary>
+    <title>日常记录｜最近感冒总算快好了，算起来断断续续折腾了半个月了，第12天去医院开药之后，3天症状就好差不多了</title>
+    <updated>2026-12-16T08:54:22.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -537,19 +553,5 @@
     </summary>
     <title>日常记录｜打拳击的时候随想</title>
     <updated>2026-11-21T14:33:10.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <id>https://sajlle.github.io/2026/11/20/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%BB%8A%E6%97%A5%E5%88%B7%E6%8E%A8%E7%89%B9%E6%8D%9E%E5%88%B0%E4%B8%80%E7%AF%87%E8%B7%9F%E6%88%91%E8%AE%A1%E5%88%92%E8%AF%95%E9%AA%8C%E5%BE%88%E7%B1%BB%E4%BC%BC%E7%9A%84%E8%AE%BA%E6%96%87/</id>
-    <link href="https://sajlle.github.io/2026/11/20/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%BB%8A%E6%97%A5%E5%88%B7%E6%8E%A8%E7%89%B9%E6%8D%9E%E5%88%B0%E4%B8%80%E7%AF%87%E8%B7%9F%E6%88%91%E8%AE%A1%E5%88%92%E8%AF%95%E9%AA%8C%E5%BE%88%E7%B1%BB%E4%BC%BC%E7%9A%84%E8%AE%BA%E6%96%87/"/>
-    <published>2026-11-20T14:40:50.000Z</published>
-    <summary>
-      <![CDATA[<p>如题。<br>之前我在 <a href="https://sajlle.github.io/2026/11/12/%E8%84%91%E6%B4%9E%EF%BD%9C%E6%9F%90%E5%B8%82%E6%9F%90%E7%A4%BE%E5%8C%BA%E4%BA%BA%E5%B7%A5%E6%99%BA%E8%83%BD%E4%BA%A7%E4%B8%9A%E5%9B%AD%E5%8]]>
-    </summary>
-    <title>日常记录｜今日刷推特捞到一篇不错的论文～开心～</title>
-    <updated>2026-11-20T14:40:50.000Z</updated>
   </entry>
 </feed>
