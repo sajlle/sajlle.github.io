@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
+
+<link rel="stylesheet" href="/css/main.css?v=030aa36833e2">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="滑动窗口为什么不行上上月做算法，做到最长回文子串。我一看，哎，跟第三题像，那不如来滑动窗口吧？但仔细一想，回文子串不适合用滑动窗口来解题。比如，ba不是回文，扩展成bab就变成回文了，扩展成baba，又不是回文了。所以这题不适合滑动窗口，因为回文不具备适合收缩窗口的单调性。 先套一个 BFS那第二个想法，就是直接BFS。毕竟刚做过烂橘子，直接把烂橘子的BFS模板嫁接过来，不也行？思路是两层：  中">
+<meta property="og:type" content="article">
+<meta property="og:title" content="算法｜一道最长回文子串，我是怎么把 BFS 写出来又删掉的">
+<meta property="og:url" content="https://sajlle.github.io/2026/12/17/%E7%AE%97%E6%B3%95%EF%BD%9C%E4%B8%80%E9%81%93%E6%9C%80%E9%95%BF%E5%9B%9E%E6%96%87%E5%AD%90%E4%B8%B2%EF%BC%8C%E6%88%91%E6%98%AF%E6%80%8E%E4%B9%88%E6%8A%8A-BFS-%E5%86%99%E5%87%BA%E6%9D%A5%E5%8F%88%E5%88%A0%E6%8E%89%E7%9A%84/">
+<meta property="og:site_name" content="节点人生">
+<meta property="og:description" content="滑动窗口为什么不行上上月做算法，做到最长回文子串。我一看，哎，跟第三题像，那不如来滑动窗口吧？但仔细一想，回文子串不适合用滑动窗口来解题。比如，ba不是回文，扩展成bab就变成回文了，扩展成baba，又不是回文了。所以这题不适合滑动窗口，因为回文不具备适合收缩窗口的单调性。 先套一个 BFS那第二个想法，就是直接BFS。毕竟刚做过烂橘子，直接把烂橘子的BFS模板嫁接过来，不也行？思路是两层：  中">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-17T12:44:52.000Z">
+<meta property="article:author" content="之瑞">
+<meta property="article:tag" content="BFS">
+<meta property="article:tag" content="DP">
+<meta property="article:tag" content="Manacher">
+<meta property="article:tag" content="上界剪枝">
+<meta property="article:tag" content="双指针">
+<meta property="article:tag" content="最长回文子串">
+<meta property="article:tag" content="滑动窗口">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://sajlle.github.io/2026/12/17/%E7%AE%97%E6%B3%95%EF%BD%9C%E4%B8%80%E9%81%93%E6%9C%80%E9%95%BF%E5%9B%9E%E6%96%87%E5%AD%90%E4%B8%B2%EF%BC%8C%E6%88%91%E6%98%AF%E6%80%8E%E4%B9%88%E6%8A%8A-BFS-%E5%86%99%E5%87%BA%E6%9D%A5%E5%8F%88%E5%88%A0%E6%8E%89%E7%9A%84/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/17/%E7%AE%97%E6%B3%95%EF%BD%9C%E4%B8%80%E9%81%93%E6%9C%80%E9%95%BF%E5%9B%9E%E6%96%87%E5%AD%90%E4%B8%B2%EF%BC%8C%E6%88%91%E6%98%AF%E6%80%8E%E4%B9%88%E6%8A%8A-BFS-%E5%86%99%E5%87%BA%E6%9D%A5%E5%8F%88%E5%88%A0%E6%8E%89%E7%9A%84/","path":"2026/12/17/算法｜一道最长回文子串，我是怎么把-BFS-写出来又删掉的/","title":"算法｜一道最长回文子串，我是怎么把 BFS 写出来又删掉的"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>算法｜一道最长回文子串，我是怎么把 BFS 写出来又删掉的 | 节点人生</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lozad.js/1.16.0/lozad.min.js" integrity="sha256-mOFREFhqmHeQbXpK2lp4nA3qooVgACfh88fpJftLBbc=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/17/%E7%AE%97%E6%B3%95%EF%BD%9C%E4%B8%80%E9%81%93%E6%9C%80%E9%95%BF%E5%9B%9E%E6%96%87%E5%AD%90%E4%B8%B2%EF%BC%8C%E6%88%91%E6%98%AF%E6%80%8E%E4%B9%88%E6%8A%8A-BFS-%E5%86%99%E5%87%BA%E6%9D%A5%E5%8F%88%E5%88%A0%E6%8E%89%E7%9A%84/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/17/%E7%AE%97%E6%B3%95%EF%BD%9C%E4%B8%80%E9%81%93%E6%9C%80%E9%95%BF%E5%9B%9E%E6%96%87%E5%AD%90%E4%B8%B2%EF%BC%8C%E6%88%91%E6%98%AF%E6%80%8E%E4%B9%88%E6%8A%8A-BFS-%E5%86%99%E5%87%BA%E6%9D%A5%E5%8F%88%E5%88%A0%E6%8E%89%E7%9A%84/"},"headline":"算法｜一道最长回文子串，我是怎么把 BFS 写出来又删掉的","description":"滑动窗口为什么不行上上月做算法，做到最长回文子串。我一看，哎，跟第三题像，那不如来滑动窗口吧？但仔细一想，回文子串不适合用滑动窗口来解题。比如，ba不是回文，扩展成bab就变成回文了，扩展成baba，又不是回文了。所以这题不适合滑动窗口，因为回文不具备适合收缩窗口的单调性。 先套一个 BFS那第二个想法，就是直接BFS。毕竟刚做过烂橘子，直接把烂橘子的BFS模板嫁接过来，不也行？思路是两层： 中…","datePublished":"2026-12-17T12:44:52.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["最长回文子串","滑动窗口","BFS","上界剪枝","双指针","Manacher","DP"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="节点人生" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+<div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">节点人生<span class="seasonal-brand-icon" aria-hidden="true">🎄</span></p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">之瑞的技术复盘、AI Agent 实践与生活观察</p>
+    <p class="seasonal-tagline">冬夜炉火 · 愿岁末常暖</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-精选"><a href="/featured/" rel="section"><i class="fa fa-star fa-fw"></i>精选</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-系列"><a href="/series/" rel="section"><i class="fa fa-book-open fa-fw"></i>系列</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-github"><a href="https://github.com/sajlle" rel="section" target="_blank"><i class="fa fa-github fa-fw"></i>github</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="christmas-visuals" aria-hidden="true">
+  <span class="christmas-stars"></span>
+  <ul class="christmas-lightrope">
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+  <span class="christmas-north-star">✦</span>
+</div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%8D%E8%A1%8C"><span class="nav-number">1.</span> <span class="nav-text">滑动窗口为什么不行</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%88%E5%A5%97%E4%B8%80%E4%B8%AA-BFS"><span class="nav-number">2.</span> <span class="nav-text">先套一个 BFS</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8A%A0%E4%B8%8A%E7%95%8C%E5%89%AA%E6%9E%9D"><span class="nav-number">3.</span> <span class="nav-text">加上界剪枝</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%88%A0%E6%8E%89-BFS%EF%BC%9A%E5%8F%8C%E6%8C%87%E9%92%88-%E4%B8%8A%E7%95%8C%E5%89%AA%E6%9E%9D"><span class="nav-number">4.</span> <span class="nav-text">删掉 BFS：双指针 + 上界剪枝</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%92%8C-Manacher%EF%BC%88%E9%A9%AC%E6%8B%89%E8%BD%A6%EF%BC%89%E7%AE%97%E6%B3%95%E5%AF%B9%E6%AF%94"><span class="nav-number">5.</span> <span class="nav-text">和 Manacher（马拉车）算法对比</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%86%8D%E7%9C%8B-DP%EF%BC%9A%E4%B8%BA%E4%BB%80%E4%B9%88%E5%AE%83%E5%85%B6%E5%AE%9E%E6%98%AF%E4%B8%80%E6%9D%A1%E6%9D%A1%E7%8A%B6%E6%80%81%E9%93%BE"><span class="nav-number">6.</span> <span class="nav-text">再看 DP：为什么它其实是一条条状态链</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%BB%E7%BB%93%E5%AF%B9%E6%AF%94"><span class="nav-number">7.</span> <span class="nav-text">总结对比</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="之瑞"
+      src="/images/avatar-code-illustration-2026.webp">
+  <p class="site-author-name" itemprop="name">之瑞</p>
+  <div class="site-description" itemprop="description">之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">273</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">49</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">326</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/17/%E7%AE%97%E6%B3%95%EF%BD%9C%E4%B8%80%E9%81%93%E6%9C%80%E9%95%BF%E5%9B%9E%E6%96%87%E5%AD%90%E4%B8%B2%EF%BC%8C%E6%88%91%E6%98%AF%E6%80%8E%E4%B9%88%E6%8A%8A-BFS-%E5%86%99%E5%87%BA%E6%9D%A5%E5%8F%88%E5%88%A0%E6%8E%89%E7%9A%84/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="算法｜一道最长回文子串，我是怎么把 BFS 写出来又删掉的 | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          算法｜一道最长回文子串，我是怎么把 BFS 写出来又删掉的
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-17 12:44:52" itemprop="dateCreated datePublished" datetime="2026-12-17T12:44:52+00:00">2026-12-17 12:44:52</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E7%AE%97%E6%B3%95/" itemprop="url" rel="index"><span itemprop="name">算法</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="滑动窗口为什么不行"><a href="#滑动窗口为什么不行" class="headerlink" title="滑动窗口为什么不行"></a>滑动窗口为什么不行</h2><p>上上月做算法，做到最长回文子串。我一看，哎，跟第三题像，那不如来滑动窗口吧？<br>但仔细一想，回文子串不适合用滑动窗口来解题。<br>比如，ba不是回文，扩展成bab就变成回文了，扩展成baba，又不是回文了。所以这题不适合滑动窗口，因为回文不具备适合收缩窗口的单调性。</p>
+<h2 id="先套一个-BFS"><a href="#先套一个-BFS" class="headerlink" title="先套一个 BFS"></a>先套一个 BFS</h2><p>那第二个想法，就是直接BFS。毕竟刚做过烂橘子，直接把烂橘子的BFS模板嫁接过来，不也行？<br>思路是两层：</p>
+<ol>
+<li>中心扩展：从一个中心向左右检查回文。</li>
+<li>BFS扩散：当前中心检查完，再去寻找其他中心。</li>
+</ol>
+<p>于是代码如下：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line">    <span class="keyword">public</span> String <span class="title function_">longestPalindrome</span><span class="params">(String s)</span> &#123;</span><br><span class="line">        <span class="type">int</span> <span class="variable">n</span> <span class="operator">=</span> s.length();</span><br><span class="line">        <span class="keyword">if</span> (n &lt; <span class="number">2</span>) <span class="keyword">return</span> s;</span><br><span class="line"></span><br><span class="line">        Queue&lt;Integer&gt; queue = <span class="keyword">new</span> <span class="title class_">ArrayDeque</span>&lt;&gt;();</span><br><span class="line">        <span class="type">boolean</span>[] visited = <span class="keyword">new</span> <span class="title class_">boolean</span>[n];</span><br><span class="line"></span><br><span class="line">        <span class="type">int</span> <span class="variable">mid</span> <span class="operator">=</span> (n - <span class="number">1</span>) / <span class="number">2</span>;</span><br><span class="line">        queue.offer(mid);</span><br><span class="line">        visited[mid] = <span class="literal">true</span>;</span><br><span class="line"></span><br><span class="line">        <span class="type">int</span> <span class="variable">bestStart</span> <span class="operator">=</span> <span class="number">0</span>, maxLen = <span class="number">1</span>;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">while</span> (!queue.isEmpty()) &#123;</span><br><span class="line">            <span class="type">int</span> <span class="variable">center</span> <span class="operator">=</span> queue.poll();</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 分别检查奇数和偶数回文</span></span><br><span class="line">            <span class="type">int</span> <span class="variable">len1</span> <span class="operator">=</span> expand(s, center, center);</span><br><span class="line">            <span class="type">int</span> <span class="variable">len2</span> <span class="operator">=</span> expand(s, center, center + <span class="number">1</span>);</span><br><span class="line"></span><br><span class="line">            <span class="type">int</span> <span class="variable">len</span> <span class="operator">=</span> Math.max(len1, len2);</span><br><span class="line"></span><br><span class="line">            <span class="keyword">if</span> (len &gt; maxLen) &#123;</span><br><span class="line">                maxLen = len;</span><br><span class="line">                bestStart = center - (len - <span class="number">1</span>) / <span class="number">2</span>;</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 将相邻中心加入队列</span></span><br><span class="line">            <span class="type">int</span> <span class="variable">left</span> <span class="operator">=</span> center - <span class="number">1</span>;</span><br><span class="line">            <span class="type">int</span> <span class="variable">right</span> <span class="operator">=</span> center + <span class="number">1</span>;</span><br><span class="line"></span><br><span class="line">            <span class="keyword">if</span> (left &gt;= <span class="number">0</span> &amp;&amp; !visited[left]) &#123;</span><br><span class="line">                visited[left] = <span class="literal">true</span>;</span><br><span class="line">                queue.offer(left);</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            <span class="keyword">if</span> (right &lt; n &amp;&amp; !visited[right]) &#123;</span><br><span class="line">                visited[right] = <span class="literal">true</span>;</span><br><span class="line">                queue.offer(right);</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> s.substring(bestStart, bestStart + maxLen);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="keyword">private</span> <span class="type">int</span> <span class="title function_">expand</span><span class="params">(String s, <span class="type">int</span> left, <span class="type">int</span> right)</span> &#123;</span><br><span class="line">        <span class="keyword">while</span> (left &gt;= <span class="number">0</span> &amp;&amp; right &lt; s.length()</span><br><span class="line">                &amp;&amp; s.charAt(left) == s.charAt(right)) &#123;</span><br><span class="line">            left--;</span><br><span class="line">            right++;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> right - left - <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>把每个字符下标视为一个节点，左右相邻下标是它的邻居。BFS 负责遍历中心，中心扩展负责计算回文。<br>这版可以正确求解，时间复杂度 O(n²)，辅助空间复杂度 O(n)。</p>
+<p>但是BFS在这道题，到底有没有收益呢？<br>做烂橘子的时候，每个格子是一个节点，邻居关系对应橘子的传播路径，BFS的层数代表腐烂需要的分钟数。<br>在最长回文子串中：每个中心是一个节点，相邻中心可以通过center加减1找到，但一个中心的回文长度，并不能像橘子腐烂那样“传播”给相邻中心——中心之间没有BFS意义上的相邻传播关系。因此，BFS只是改变了检查中心的顺序。</p>
+<p>假设字符串长度为7，BFS从中心3出发，逐层访问所有中心。<br>普通中心扩展是按照：<br><code>0-&gt;1-&gt;2-&gt;3-&gt;4-&gt;5-&gt;6</code>进行。</p>
+<p>BFS是按照：<br><code>3-&gt;2-&gt;4-&gt;1-&gt;5-&gt;0-&gt;6</code>进行。</p>
+<p>但是二者都得访问这7个中心。</p>
+<p>所以，普通中心扩展的时间复杂度O(n²)，辅助空间O(1)，遍历中心是顺序遍历，优势是简洁。<br>BFS中心扩展的时间复杂度是O(n²)，辅助空间是O(n)，遍历中心是分层遍历，优势是可以联系图搜索状态管理。</p>
+<p>BFS的问题是：中心之间没有天然可利用的传播关系。</p>
+<h2 id="加上界剪枝"><a href="#加上界剪枝" class="headerlink" title="加上界剪枝"></a>加上界剪枝</h2><p>到此为止，是不是很漂亮的可以放弃BFS，找标准解了呢？非也非也。<br>我又做了一个小优化。</p>
+<p>因为我发现，对于中心c，可以分别考虑两种情况。</p>
+<ol>
+<li><p>奇数回文：以c为中心。<br>$$<br>L_{\text{odd}}&#x3D;2\min(c,n-1-c)+1<br>$$</p>
+</li>
+<li><p>偶数回文：以c和c+1为中心。左边最多有c+1个字符（下标0到c），右边最多有n-1-c个字符（下标c+1到n-1），所以：<br>$$<br>L_{\text{even}}&#x3D;2\min(c+1,n-1-c)<br>$$</p>
+</li>
+</ol>
+<p>记 m &#x3D; min(c, n-1-c)，奇数上界是 2m+1，偶数上界不会超过 2m+2，所以 2m+2 是两者共同的一个宽松上界。<br>于是上界剪枝可以先粗略地写成：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">center</span> <span class="operator">=</span> queue.poll();</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> (<span class="number">2</span> * Math.min(center, n - <span class="number">1</span> - center) + <span class="number">2</span> &lt;= maxLen)</span><br><span class="line">    <span class="keyword">continue</span>;</span><br></pre></td></tr></table></figure>
+
+<p>如果想更精确，可以写成：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">oddMax</span> <span class="operator">=</span> <span class="number">2</span> * Math.min(center, n - <span class="number">1</span> - center) + <span class="number">1</span>;</span><br><span class="line"></span><br><span class="line"><span class="type">int</span> <span class="variable">evenMax</span> <span class="operator">=</span> <span class="number">2</span> * Math.min(center + <span class="number">1</span>, n - <span class="number">1</span> - center);</span><br><span class="line"></span><br><span class="line"><span class="type">int</span> <span class="variable">upperBound</span> <span class="operator">=</span> Math.max(oddMax, evenMax);</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> (upperBound &lt;= maxLen) <span class="keyword">continue</span>;</span><br></pre></td></tr></table></figure>
+
+<p>但是需要注意，“上界从中间向外单调不增”只在同一侧向外扩展的时候成立，整个BFS队列的访问顺序下，上界未必单调。<br>假设n &#x3D; 6，我们从center &#x3D; 2出发，BFS访问顺序是<code>2-&gt;1-&gt;3-&gt;0-&gt;4-&gt;5</code>：</p>
+<ul>
+<li>用宽松上界，依次是<code>6-&gt;4-&gt;6-&gt;2-&gt;4-&gt;2</code>；</li>
+<li>用精确上界，依次是<code>6-&gt;4-&gt;5-&gt;2-&gt;3-&gt;1</code>。</li>
+</ul>
+<p>两种都不是全局递减。</p>
+<p>我们甚至可以构造一个案例：s &#x3D; <code>zaaaaa</code>：</p>
+<ol>
+<li>中心2：最长扩展出<code>aaaa</code>（下标1到4），maxLen &#x3D; 4；</li>
+<li>中心1：上界为4，不超过maxLen，可以直接跳过；</li>
+<li>中心3：上界为5，继续扩展，得到<code>aaaaa</code>（下标1到5），长度为5。</li>
+</ol>
+<p>因此，</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span>(upperBound &lt;= maxLen) <span class="keyword">continue</span>;</span><br></pre></td></tr></table></figure>
+<p>是正确的。它成立靠两点：</p>
+<ol>
+<li>continue发生在把邻居入队之前，所以它放弃的是当前中心，以及这一侧尚未探索的所有外侧中心（外侧中心只能由它入队）；</li>
+<li>同一侧往外走，上界单调不增，当前中心都刷新不了答案，更外侧的也不可能。</li>
+</ol>
+<p>但是：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span>(upperBound &lt;= maxLen) <span class="keyword">break</span>;</span><br></pre></td></tr></table></figure>
+<p>是错误的。因为它会连队列里另一侧的中心一起放弃，比如上面例子里的中心3。</p>
+<p>这个写法要保留我们之前的那套从中间出发，通过center加减1扩展，用visited去重的BFS。</p>
+<p>那么这个优化什么时候有效呢？<br>比如字符串：<code>aaaaaaaaa</code>，中间中心一下就能找到长度为9的回文。随后左右相邻中心的理论上界都小于9（中心3是8，中心5是7），整个搜索很快就能结束。<br>原本BFS需要逐一检查所有中心，现在只需要做中间的一次完整扩展。</p>
+<p>但是如果中间附近没有长回文，就仍然需要继续搜索较多中心，因此最坏时间复杂度还是O(n²)，只是实际计算量可能显著下降。</p>
+<p>这一版本优化后的代码如下：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line">    <span class="keyword">public</span> String <span class="title function_">longestPalindrome</span><span class="params">(String s)</span> &#123;</span><br><span class="line">        <span class="type">int</span> <span class="variable">n</span> <span class="operator">=</span> s.length();</span><br><span class="line">        <span class="keyword">if</span> (n &lt; <span class="number">2</span>) <span class="keyword">return</span> s;</span><br><span class="line"></span><br><span class="line">        Queue&lt;Integer&gt; queue = <span class="keyword">new</span> <span class="title class_">ArrayDeque</span>&lt;&gt;();</span><br><span class="line">        <span class="type">boolean</span>[] visited = <span class="keyword">new</span> <span class="title class_">boolean</span>[n];</span><br><span class="line"></span><br><span class="line">        <span class="type">int</span> <span class="variable">mid</span> <span class="operator">=</span> (n - <span class="number">1</span>) / <span class="number">2</span>;</span><br><span class="line">        queue.offer(mid);</span><br><span class="line">        visited[mid] = <span class="literal">true</span>;</span><br><span class="line"></span><br><span class="line">        <span class="type">int</span> <span class="variable">bestStart</span> <span class="operator">=</span> <span class="number">0</span>, maxLen = <span class="number">1</span>;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">while</span> (!queue.isEmpty()) &#123;</span><br><span class="line">            <span class="type">int</span> <span class="variable">center</span> <span class="operator">=</span> queue.poll();</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 上界剪枝：continue发生在邻居入队之前，</span></span><br><span class="line">            <span class="comment">// 所以同时放弃了这一侧更外面的所有中心</span></span><br><span class="line">            <span class="keyword">if</span> (upperBound(center, n) &lt;= maxLen) <span class="keyword">continue</span>;</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 分别检查奇数和偶数回文</span></span><br><span class="line">            <span class="type">int</span> <span class="variable">len</span> <span class="operator">=</span> Math.max(</span><br><span class="line">                expand(s, center, center),</span><br><span class="line">                expand(s, center, center + <span class="number">1</span>)</span><br><span class="line">            );</span><br><span class="line"></span><br><span class="line">            <span class="keyword">if</span> (len &gt; maxLen) &#123;</span><br><span class="line">                maxLen = len;</span><br><span class="line">                bestStart = center - (len - <span class="number">1</span>) / <span class="number">2</span>;</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 将相邻中心加入队列</span></span><br><span class="line">            <span class="type">int</span> <span class="variable">left</span> <span class="operator">=</span> center - <span class="number">1</span>;</span><br><span class="line">            <span class="type">int</span> <span class="variable">right</span> <span class="operator">=</span> center + <span class="number">1</span>;</span><br><span class="line"></span><br><span class="line">            <span class="keyword">if</span> (left &gt;= <span class="number">0</span> &amp;&amp; !visited[left]) &#123;</span><br><span class="line">                visited[left] = <span class="literal">true</span>;</span><br><span class="line">                queue.offer(left);</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            <span class="keyword">if</span> (right &lt; n &amp;&amp; !visited[right]) &#123;</span><br><span class="line">                visited[right] = <span class="literal">true</span>;</span><br><span class="line">                queue.offer(right);</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> s.substring(bestStart, bestStart + maxLen);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 当前中心能形成的最大回文长度</span></span><br><span class="line">    <span class="keyword">private</span> <span class="type">int</span> <span class="title function_">upperBound</span><span class="params">(<span class="type">int</span> c, <span class="type">int</span> n)</span> &#123;</span><br><span class="line">        <span class="type">int</span> <span class="variable">oddMax</span> <span class="operator">=</span> <span class="number">2</span> * Math.min(c, n - <span class="number">1</span> - c) + <span class="number">1</span>;</span><br><span class="line">        <span class="type">int</span> <span class="variable">evenMax</span> <span class="operator">=</span> <span class="number">2</span> * Math.min(c + <span class="number">1</span>, n - <span class="number">1</span> - c);</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> Math.max(oddMax, evenMax);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 中心扩展</span></span><br><span class="line">    <span class="keyword">private</span> <span class="type">int</span> <span class="title function_">expand</span><span class="params">(String s, <span class="type">int</span> left, <span class="type">int</span> right)</span> &#123;</span><br><span class="line">        <span class="keyword">while</span> (left &gt;= <span class="number">0</span> &amp;&amp; right &lt; s.length()</span><br><span class="line">                &amp;&amp; s.charAt(left) == s.charAt(right)) &#123;</span><br><span class="line">            left--;</span><br><span class="line">            right++;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> right - left - <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>这版本没有改变最坏时间复杂度和空间复杂度，但在有利的输入上（比如全相同字符），实际计算量可以从O(n²)降到O(n)。</p>
+<p>为什么实际性能可能提升巨大？<br>假设输入：<code>aaaaaaaaa</code>，未剪枝版本会检查9个中心，每个中心都要向两侧扩展，整体是O(n²)；<br>剪枝版本是：</p>
+<ol>
+<li>从最中间的center &#x3D; 4出发</li>
+<li>一次扩展就发现长度为9的回文。</li>
+<li>maxLen &#x3D; 9;</li>
+<li>接下来检查中心3和5，发现理论上界都小于9</li>
+<li>直接剪掉两侧分支，结束。</li>
+</ol>
+<p>那为什么最坏仍然是O(n²)？<br>假设一个字符串：<code>aaaaaaaabbbbbbbb</code>；<br>左右各自一大串相同字符，但整体不是回文。<br>此时：</p>
+<ol>
+<li>第一个中心（下标7）在a和b的分界处，找不到很长的回文。</li>
+<li>BFS向两边探索，会逐渐发现更长的回文。</li>
+<li>很多中心的理论上界仍然高于maxLen，无法提前剪枝。</li>
+<li>大量中心仍然需要扩展较长的距离。</li>
+</ol>
+<p>推广到前一半全是a、后一半全是b（各n&#x2F;2个），就能构造出剪枝之后仍然为Θ(n²)的情况。<br>我写了个小脚本，统计expand里成功扩展的次数：</p>
+<table>
+<thead>
+<tr>
+<th>输入</th>
+<th>n</th>
+<th>未剪枝</th>
+<th>剪枝后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>a…ab…b（各一半）</td>
+<td>2000</td>
+<td>1001000</td>
+<td>500500</td>
+</tr>
+<tr>
+<td>a…ab…b（各一半）</td>
+<td>16000</td>
+<td>64008000</td>
+<td>32004000</td>
+</tr>
+<tr>
+<td>全是a</td>
+<td>16000</td>
+<td>128008000</td>
+<td>16000</td>
+</tr>
+</tbody></table>
+<p>对半分的输入，剪枝后大约是n²&#x2F;8，只比未剪枝少了一半；全是a的输入，剪枝后只要n次。<br>所以剪枝并没有改变最坏情况的复杂度阶数。</p>
+<p>空间复杂度为啥没变？<br>因为当前BFS用了：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">boolean</span>[] visited = <span class="keyword">new</span> <span class="title class_">boolean</span>[n];</span><br><span class="line">Queue&lt;Integer&gt; queue = <span class="keyword">new</span> <span class="title class_">ArrayDeque</span>&lt;&gt;();</span><br></pre></td></tr></table></figure>
+
+<p>visited一开始就分配了n个位置，因此无论剪掉多少中心，辅助空间仍然是O(n)。<br>但是真正占用O(n)空间的是visited，而不是队列。因为一维相邻中心的BFS中，队列实际上只需要O(1)空间。</p>
+<h2 id="删掉-BFS：双指针-上界剪枝"><a href="#删掉-BFS：双指针-上界剪枝" class="headerlink" title="删掉 BFS：双指针 + 上界剪枝"></a>删掉 BFS：双指针 + 上界剪枝</h2><p>那么问题来了，既然中心从两边探索，那不如直接维护2个向外移动的中心指针，省去队列和visited，把辅助空间降到O(1)？</p>
+<p>嗯，于是第三种解法：双指针+上界剪枝就出炉了。<br>代码如下：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br><span class="line">68</span><br><span class="line">69</span><br><span class="line">70</span><br><span class="line">71</span><br><span class="line">72</span><br><span class="line">73</span><br><span class="line">74</span><br><span class="line">75</span><br><span class="line">76</span><br><span class="line">77</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line">    <span class="keyword">public</span> String <span class="title function_">longestPalindrome</span><span class="params">(String s)</span> &#123;</span><br><span class="line">        <span class="type">int</span> <span class="variable">n</span> <span class="operator">=</span> s.length();</span><br><span class="line">        <span class="keyword">if</span> (n &lt; <span class="number">2</span>) <span class="keyword">return</span> s;</span><br><span class="line"></span><br><span class="line">        <span class="type">int</span> <span class="variable">bestStart</span> <span class="operator">=</span> <span class="number">0</span>, maxLen = <span class="number">1</span>;</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 从字符串中间向两侧搜索</span></span><br><span class="line">        <span class="type">int</span> <span class="variable">leftCenter</span> <span class="operator">=</span> (n - <span class="number">1</span>) / <span class="number">2</span>;</span><br><span class="line">        <span class="type">int</span> <span class="variable">rightCenter</span> <span class="operator">=</span> leftCenter + <span class="number">1</span>;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">while</span> (leftCenter &gt;= <span class="number">0</span> || rightCenter &lt; n) &#123;</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 1. 搜索左侧中心</span></span><br><span class="line">            <span class="keyword">if</span> (leftCenter &gt;= <span class="number">0</span>) &#123;</span><br><span class="line"></span><br><span class="line">                <span class="comment">// 当前中心的理论上界已经无法刷新答案</span></span><br><span class="line">                <span class="keyword">if</span> (upperBound(leftCenter, n) &lt;= maxLen) &#123;</span><br><span class="line">                    leftCenter = -<span class="number">1</span>; <span class="comment">// 剪掉整个左侧剩余分支</span></span><br><span class="line">                &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">                    <span class="type">int</span> <span class="variable">len</span> <span class="operator">=</span> Math.max(</span><br><span class="line">                        expand(s, leftCenter, leftCenter),</span><br><span class="line">                        expand(s, leftCenter, leftCenter + <span class="number">1</span>)</span><br><span class="line">                    );</span><br><span class="line"></span><br><span class="line">                    <span class="keyword">if</span> (len &gt; maxLen) &#123;</span><br><span class="line">                        maxLen = len;</span><br><span class="line">                        bestStart = leftCenter - (len - <span class="number">1</span>) / <span class="number">2</span>;</span><br><span class="line">                    &#125;</span><br><span class="line"></span><br><span class="line">                    leftCenter--;</span><br><span class="line">                &#125;</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 2. 搜索右侧中心</span></span><br><span class="line">            <span class="keyword">if</span> (rightCenter &lt; n) &#123;</span><br><span class="line"></span><br><span class="line">                <span class="keyword">if</span> (upperBound(rightCenter, n) &lt;= maxLen) &#123;</span><br><span class="line">                    rightCenter = n; <span class="comment">// 剪掉整个右侧剩余分支</span></span><br><span class="line">                &#125; <span class="keyword">else</span> &#123;</span><br><span class="line">                    <span class="type">int</span> <span class="variable">len</span> <span class="operator">=</span> Math.max(</span><br><span class="line">                        expand(s, rightCenter, rightCenter),</span><br><span class="line">                        expand(s, rightCenter, rightCenter + <span class="number">1</span>)</span><br><span class="line">                    );</span><br><span class="line"></span><br><span class="line">                    <span class="keyword">if</span> (len &gt; maxLen) &#123;</span><br><span class="line">                        maxLen = len;</span><br><span class="line">                        bestStart = rightCenter - (len - <span class="number">1</span>) / <span class="number">2</span>;</span><br><span class="line">                    &#125;</span><br><span class="line"></span><br><span class="line">                    rightCenter++;</span><br><span class="line">                &#125;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> s.substring(bestStart, bestStart + maxLen);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 当前中心能形成的最大回文长度</span></span><br><span class="line">    <span class="keyword">private</span> <span class="type">int</span> <span class="title function_">upperBound</span><span class="params">(<span class="type">int</span> c, <span class="type">int</span> n)</span> &#123;</span><br><span class="line">        <span class="type">int</span> <span class="variable">oddMax</span> <span class="operator">=</span> <span class="number">2</span> * Math.min(c, n - <span class="number">1</span> - c) + <span class="number">1</span>;</span><br><span class="line">        <span class="type">int</span> <span class="variable">evenMax</span> <span class="operator">=</span> <span class="number">2</span> * Math.min(c + <span class="number">1</span>, n - <span class="number">1</span> - c);</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> Math.max(oddMax, evenMax);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="comment">// 中心扩展</span></span><br><span class="line">    <span class="keyword">private</span> <span class="type">int</span> <span class="title function_">expand</span><span class="params">(String s, <span class="type">int</span> left, <span class="type">int</span> right)</span> &#123;</span><br><span class="line">        <span class="keyword">while</span> (left &gt;= <span class="number">0</span> &amp;&amp; right &lt; s.length()</span><br><span class="line">                &amp;&amp; s.charAt(left) == s.charAt(right)) &#123;</span><br><span class="line">            left--;</span><br><span class="line">            right++;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> right - left - <span class="number">1</span>;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>改造之后的代码，最坏时间O(n²)，辅助空间O(1)，保留了整条分支剪枝。<br>本次最关键的变化是，以前BFS需要：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Queue&lt;Integer&gt; queue = <span class="keyword">new</span> <span class="title class_">ArrayDeque</span>&lt;&gt;();</span><br><span class="line"><span class="type">boolean</span>[] visited = <span class="keyword">new</span> <span class="title class_">boolean</span>[n];</span><br></pre></td></tr></table></figure>
+
+<p>现在只需要：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">leftCenter</span> <span class="operator">=</span> (n - <span class="number">1</span>) / <span class="number">2</span>;</span><br><span class="line"><span class="type">int</span> <span class="variable">rightCenter</span> <span class="operator">=</span> leftCenter + <span class="number">1</span>;</span><br></pre></td></tr></table></figure>
+
+<p>这里有个需要注意的点，就是：</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (upperBound(leftCenter, n) &lt;= maxLen) &#123;</span><br><span class="line">    leftCenter = -<span class="number">1</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>leftCenter可以直接设置为-1，而不是只写成<code>leftCenter--</code>。因为左侧越往外走，上界单调不增。<br>假设左侧中心上界依次是：8-&gt;6-&gt;4-&gt;2，如果当前maxLen &#x3D; 6，那么上界为6的中心不值得检查，后面上界为4，2的中心同样不值得检查。</p>
+<p>所以可以直接停止整个左侧搜索。<br>右侧同理。但左右两边需要独立判断，不能因为左侧剪枝就停止右侧。</p>
+<h2 id="和-Manacher（马拉车）算法对比"><a href="#和-Manacher（马拉车）算法对比" class="headerlink" title="和 Manacher（马拉车）算法对比"></a>和 Manacher（马拉车）算法对比</h2><p>这题还有一个经典的Manacher（马拉车）算法版本，它跟我们刚才的双指针剪枝有什么区别？<br>讲之前，先贴出来一版马拉车算法的代码。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br><span class="line">29</span><br><span class="line">30</span><br><span class="line">31</span><br><span class="line">32</span><br><span class="line">33</span><br><span class="line">34</span><br><span class="line">35</span><br><span class="line">36</span><br><span class="line">37</span><br><span class="line">38</span><br><span class="line">39</span><br><span class="line">40</span><br><span class="line">41</span><br><span class="line">42</span><br><span class="line">43</span><br><span class="line">44</span><br><span class="line">45</span><br><span class="line">46</span><br><span class="line">47</span><br><span class="line">48</span><br><span class="line">49</span><br><span class="line">50</span><br><span class="line">51</span><br><span class="line">52</span><br><span class="line">53</span><br><span class="line">54</span><br><span class="line">55</span><br><span class="line">56</span><br><span class="line">57</span><br><span class="line">58</span><br><span class="line">59</span><br><span class="line">60</span><br><span class="line">61</span><br><span class="line">62</span><br><span class="line">63</span><br><span class="line">64</span><br><span class="line">65</span><br><span class="line">66</span><br><span class="line">67</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line">    <span class="keyword">public</span> String <span class="title function_">longestPalindrome</span><span class="params">(String s)</span> &#123;</span><br><span class="line">        <span class="type">int</span> <span class="variable">n</span> <span class="operator">=</span> s.length();</span><br><span class="line">        <span class="keyword">if</span> (n &lt; <span class="number">2</span>) <span class="keyword">return</span> s;</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 1. 预处理：统一奇数、偶数回文</span></span><br><span class="line">        <span class="type">StringBuilder</span> <span class="variable">sb</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">StringBuilder</span>();</span><br><span class="line">        sb.append(<span class="string">&#x27;^&#x27;</span>).append(<span class="string">&#x27;#&#x27;</span>);</span><br><span class="line"></span><br><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> <span class="variable">i</span> <span class="operator">=</span> <span class="number">0</span>; i &lt; n; i++) &#123;</span><br><span class="line">            sb.append(s.charAt(i)).append(<span class="string">&#x27;#&#x27;</span>);</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        sb.append(<span class="string">&#x27;$&#x27;</span>);</span><br><span class="line"></span><br><span class="line">        <span class="type">String</span> <span class="variable">t</span> <span class="operator">=</span> sb.toString();</span><br><span class="line">        <span class="type">int</span> <span class="variable">m</span> <span class="operator">=</span> t.length();</span><br><span class="line"></span><br><span class="line">        <span class="comment">// p[i]：以 i 为中心的最长回文半径</span></span><br><span class="line">        <span class="type">int</span>[] p = <span class="keyword">new</span> <span class="title class_">int</span>[m];</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 当前已知最右侧回文的中心和右边界</span></span><br><span class="line">        <span class="type">int</span> <span class="variable">center</span> <span class="operator">=</span> <span class="number">0</span>;</span><br><span class="line">        <span class="type">int</span> <span class="variable">right</span> <span class="operator">=</span> <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">        <span class="type">int</span> <span class="variable">maxLen</span> <span class="operator">=</span> <span class="number">0</span>;</span><br><span class="line">        <span class="type">int</span> <span class="variable">bestCenter</span> <span class="operator">=</span> <span class="number">0</span>;</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 2. 遍历每个中心</span></span><br><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> <span class="variable">i</span> <span class="operator">=</span> <span class="number">1</span>; i &lt; m - <span class="number">1</span>; i++) &#123;</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 当前中心关于 center 的镜像位置</span></span><br><span class="line">            <span class="type">int</span> <span class="variable">mirror</span> <span class="operator">=</span> <span class="number">2</span> * center - i;</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 3. 信息复用：利用镜像位置已有的回文半径</span></span><br><span class="line">            <span class="keyword">if</span> (i &lt; right) &#123;</span><br><span class="line">                p[i] = Math.min(</span><br><span class="line">                    right - i,</span><br><span class="line">                    p[mirror]</span><br><span class="line">                );</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 4. 只扩展尚未确定的部分</span></span><br><span class="line">            <span class="keyword">while</span> (t.charAt(i + p[i] + <span class="number">1</span>)</span><br><span class="line">                    == t.charAt(i - p[i] - <span class="number">1</span>)) &#123;</span><br><span class="line">                p[i]++;</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 5. 更新最右侧回文区间</span></span><br><span class="line">            <span class="keyword">if</span> (i + p[i] &gt; right) &#123;</span><br><span class="line">                center = i;</span><br><span class="line">                right = i + p[i];</span><br><span class="line">            &#125;</span><br><span class="line"></span><br><span class="line">            <span class="comment">// 6. 更新最长回文</span></span><br><span class="line">            <span class="keyword">if</span> (p[i] &gt; maxLen) &#123;</span><br><span class="line">                maxLen = p[i];</span><br><span class="line">                bestCenter = i;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="comment">// 7. 转换回原字符串下标</span></span><br><span class="line">        <span class="type">int</span> <span class="variable">start</span> <span class="operator">=</span> (bestCenter - maxLen) / <span class="number">2</span>;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> s.substring(start, start + maxLen);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+<p>这版的最坏时间复杂度和最好时间复杂度都是O(n)，辅助空间是O(n)。中心遍历的方向是从左到右。<br>这次的优化核心是镜像半径复用。</p>
+<p>跟我们之前双指针+上界剪枝版本的代码区别是？<br>双指针+上界剪枝版是根据当前位置和字符串边界，计算这个中心可能形成的最大回文长度。如果这个长度都无法超越当前答案，就不再检查这个中心以及外侧中心。<br>这更近似一种典型的分支限界（Branch and Bound）。</p>
+<p>马拉车算法的核心是：不重新计算，直接借用之前的结果。<br>假设字符串 <code>abacaba</code> 中已经发现了一个很长的回文（已知回文区间 <code>[0, 6]</code>，中心 <code>C = 3</code>，右边界 <code>R = 6</code>）。因为马拉车是从左往右遍历的，现在走到位置 <code>i = 4</code>，它的镜像位置是 <code>j = 2C - i = 2 * 3 - 4 = 2</code>。<br>也就是说位置 4 和位置 2 关于中心 C 对称。位置 2 的回文半径之前已经算过，所以位置 4 的一部分回文半径就能直接从位置 2 借过来。（注：这里为了直观用原串下标举例，实际代码是在插入 <code>#</code> 后的字符串 <code>t</code> 上计算的。）</p>
+<p>马拉车利用这个性质：当 <code>i &lt; R</code> 时，可以先得到一个起步半径：</p>
+<p>$$<br>P[i] &#x3D; \min(P[2C - i], R - i)<br>$$</p>
+<p>这里 C 是当前已知最右侧回文的中心，R 是该回文的右边界，<code>2C - i</code> 是当前中心的镜像位置，$P[i]$ 是当前中心已经可以确定的起步回文半径（如果 <code>i &gt;= R</code>，就从 0 开始）。</p>
+<p>然后就可以在这个起步半径的基础上，只继续扩展尚未确定的部分。</p>
+<p>这跟我们之前的双指针算法区别在哪？<br>以全相同字符（整个字符串就是回文）为例，双指针算法：</p>
+<ol>
+<li>从中间开始。</li>
+<li>一次扩展，发现整个字符串就是回文。</li>
+<li>当前 maxLen &#x3D; n。</li>
+<li>其他中心的理论上界全部不超过 n。</li>
+<li>剪掉剩余搜索。</li>
+</ol>
+<p>马拉车算法是：</p>
+<ol>
+<li>从左向右遍历中心。</li>
+<li>第一次发现较大的回文。</li>
+<li>后续中心通过镜像位置复用已计算的半径。</li>
+<li>只扩展尚未确定的区域。</li>
+</ol>
+<p>双指针只在有利输入上能做到 O(n)；马拉车在任何输入上都是 O(n)，两者依赖的性质和适用范围都不同。</p>
+<p>举个例子，假设字符串前一半全是 <code>a</code>、后一半全是 <code>b</code>（各 n&#x2F;2 个）。我们的双指针算法需要逐步发现更长的局部回文，期间大量中心的上界仍然超过当前答案，导致反复扩展，这类输入就会退化到 O(n²)。</p>
+<p>而马拉车算法不会因为这种情况退化。它的右边界只会持续地向右推进，整个过程中重复比较的工作被摊还控制在 O(n) 级别。</p>
+<p>这是两种不同的搜索思路：</p>
+<ol>
+<li>证明某些状态不值得搜索，直接跳过；</li>
+<li>利用已经计算过的信息，降低后续状态的计算成本。</li>
+</ol>
+<p>双指针走的是第一条，马拉车走的是第二条。</p>
+<h2 id="再看-DP：为什么它其实是一条条状态链"><a href="#再看-DP：为什么它其实是一条条状态链" class="headerlink" title="再看 DP：为什么它其实是一条条状态链"></a>再看 DP：为什么它其实是一条条状态链</h2><p>当然，这题还有一个经典解法，就是DP，甚至被一些教程推荐成DP入门题。但是实际用DP跑完，效率并不高。为什么呢？<br>虽然 <code>dp[i][j]</code> 复用了 <code>dp[i+1][j-1]</code>，靠这个把暴力的 O(n³) 降到了 O(n²)，但每个状态只会被<strong>一个</strong>外层状态引用，形成一条条互不相交的链，并不像经典 DP 那样被多个状态反复复用。</p>
+<p>假设一个状态：</p>
+<p>$$<br>dp[3][6]<br>$$</p>
+<p>它作为内部子串，只会被下面这个状态直接引用：</p>
+<p>$$<br>dp[2][7]<br>$$</p>
+<p>不会被 <code>dp[1][8]</code> 直接引用，也不会被其他区间引用。因为一个区间的直接外层只有一个 <code>[i-1, j+1]</code>，所以每一个状态最多只有一个直接的父节点。省掉的那一维，其实中心扩展不建表也能省掉。</p>
+<p>这和很多经典DP不同，比如斐波那契数列：</p>
+<p>$$<br>f(n)&#x3D;f(n-1)+f(n-2)<br>$$</p>
+<p>同一个子问题会被多个状态反复引用，避免重复计算。<br>但这题不同。</p>
+<p>而且这题用DP建表比较浪费。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">boolean</span>[][] dp = <span class="keyword">new</span> <span class="title class_">boolean</span>[n][n];</span><br></pre></td></tr></table></figure>
+<p>需要计算的状态数量是：<br>$$<br>\frac{n(n-1)}{2} + n &#x3D; \frac{n(n+1)}{2}<br>$$</p>
+<p>其中：</p>
+<ul>
+<li>n 个单字符区间。</li>
+<li>n(n-1)&#x2F;2 个长度至少为 2 的区间。<br>时间复杂度 O(n²)，空间复杂度 O(n²)。</li>
+</ul>
+<p>而我们最终只需要知道最长回文的起点和长度。<br>大量中间状态计算完毕之后，实际上没有其他地方需要再次读取它们。<br>所以对于「最长回文子串」这个单一目标，二维表确实显得比较重。</p>
+<p>另外，标准DP会遍历所有可能的区间，所以即使内层区间已经不是回文，外层区间仍然要被算一遍。<br>但是中心扩展则不然，如果某个中心向外扩展，发现当前区间不是回文，那么更大的同中心区间也不可能是回文，直接停止即可。</p>
+<p>那么DP解法就此废了吗？非也非也。<br>DP实际上就是把中心扩展拆成了状态链。<br>以长度为 7 的字符串为例：</p>
+<ul>
+<li>奇数回文（以 3 为中心）：<code>dp[3][3] -&gt; dp[2][4] -&gt; dp[1][5] -&gt; dp[0][6]</code>；</li>
+<li>偶数回文（以 3、4 为中心）：<code>dp[3][4] -&gt; dp[2][5] -&gt; dp[1][6]</code>。</li>
+</ul>
+<p>每一条链都对应一个固定中心，状态逐渐朝外扩展。<br>而每一条链实际上就是：中心 -&gt; 向外扩展一层 -&gt; 再扩展一层 -&gt; 再扩展一层。</p>
+<p>跟中心扩展异曲同工～<br>区别只是DP把所有区间状态都计算出来，中心扩展则从中心开始，遇到第一个不成立的状态就停止。也就是后者利用了DP状态链的单调失败性质，省掉了后续无意义的计算。</p>
+<p>既然这样，DP写法能不能压缩空间？<br>答案是：能。</p>
+<p>只依赖上一行的一个位置，可以把DP压缩成一维数组。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br><span class="line">23</span><br><span class="line">24</span><br><span class="line">25</span><br><span class="line">26</span><br><span class="line">27</span><br><span class="line">28</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">class</span> <span class="title class_">Solution</span> &#123;</span><br><span class="line">    <span class="keyword">public</span> String <span class="title function_">longestPalindrome</span><span class="params">(String s)</span> &#123;</span><br><span class="line">        <span class="type">int</span> <span class="variable">n</span> <span class="operator">=</span> s.length();</span><br><span class="line">        <span class="keyword">if</span> (n &lt; <span class="number">2</span>) <span class="keyword">return</span> s;</span><br><span class="line"></span><br><span class="line">        <span class="type">boolean</span>[] dp = <span class="keyword">new</span> <span class="title class_">boolean</span>[n];</span><br><span class="line"></span><br><span class="line">        <span class="type">int</span> <span class="variable">start</span> <span class="operator">=</span> <span class="number">0</span>;</span><br><span class="line">        <span class="type">int</span> <span class="variable">maxLen</span> <span class="operator">=</span> <span class="number">1</span>;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">for</span> (<span class="type">int</span> <span class="variable">i</span> <span class="operator">=</span> n - <span class="number">1</span>; i &gt;= <span class="number">0</span>; i--) &#123;</span><br><span class="line">            dp[i] = <span class="literal">true</span>;</span><br><span class="line"></span><br><span class="line">            <span class="keyword">for</span> (<span class="type">int</span> <span class="variable">j</span> <span class="operator">=</span> n - <span class="number">1</span>; j &gt; i; j--) &#123;</span><br><span class="line"></span><br><span class="line">                dp[j] = s.charAt(i) == s.charAt(j)</span><br><span class="line">                        &amp;&amp; (j - i &lt; <span class="number">2</span> || dp[j - <span class="number">1</span>]);</span><br><span class="line"></span><br><span class="line">                <span class="keyword">if</span> (dp[j] &amp;&amp; j - i + <span class="number">1</span> &gt; maxLen) &#123;</span><br><span class="line">                    maxLen = j - i + <span class="number">1</span>;</span><br><span class="line">                    start = i;</span><br><span class="line">                &#125;</span><br><span class="line">            &#125;</span><br><span class="line">        &#125;</span><br><span class="line"></span><br><span class="line">        <span class="keyword">return</span> s.substring(start, start + maxLen);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这代码需要注意，必须从右往左遍历，因为 <code>dp[j-1]</code> 必须保留上一轮的值，也就是 <code>dp[i+1][j-1]</code>，如果从左到右更新，就会把它覆盖成当前行的数据。</p>
+<p>优化之后的DP时间复杂度 O(n²)，空间复杂度 O(n)。空间虽然压缩了，但仍然需要遍历所有区间。</p>
+<h2 id="总结对比"><a href="#总结对比" class="headerlink" title="总结对比"></a>总结对比</h2><p>最后把这篇里出现过的几种解法放在一起对比：</p>
+<table>
+<thead>
+<tr>
+<th>写法</th>
+<th>最坏时间</th>
+<th>辅助空间</th>
+<th>特点</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>普通中心扩展</td>
+<td>O(n²)</td>
+<td>O(1)</td>
+<td>顺序遍历，最简洁</td>
+</tr>
+<tr>
+<td>BFS 中心扩展</td>
+<td>O(n²)</td>
+<td>O(n)</td>
+<td>只改变了遍历顺序，没有实际收益</td>
+</tr>
+<tr>
+<td>BFS + 上界剪枝</td>
+<td>O(n²)</td>
+<td>O(n)</td>
+<td>有利输入可降到 O(n)，但 visited 仍占 O(n)</td>
+</tr>
+<tr>
+<td>双指针 + 上界剪枝</td>
+<td>O(n²)</td>
+<td>O(1)</td>
+<td>保留整侧剪枝，去掉队列和 visited</td>
+</tr>
+<tr>
+<td>二维 DP</td>
+<td>O(n²)</td>
+<td>O(n²)</td>
+<td>遍历全部区间，没有提前终止</td>
+</tr>
+<tr>
+<td>一维 DP</td>
+<td>O(n²)</td>
+<td>O(n)</td>
+<td>空间压缩，但仍然遍历全部区间</td>
+</tr>
+<tr>
+<td>Manacher（马拉车）</td>
+<td>O(n)</td>
+<td>O(n)</td>
+<td>镜像复用，任何输入都是线性</td>
+</tr>
+</tbody></table>
+<p>回头看，BFS 最后被我删掉了，但它不是白写的：它带来了「从中间往外」这个访问顺序。正是这个顺序让每一侧的上界单调不增，整侧剪枝才成立——如果按 <code>0-&gt;n-1</code> 顺序遍历，上界是先升后降的，就没法这么剪。</p>
+<p>再往大看，这道题的几种解法其实对应着不同的优化思路：DP 是把所有区间全算一遍；中心扩展利用了状态链「一旦失败、外层全失败」的提前终止；双指针上界剪枝是「证明剩下状态不值得搜，直接跳过」；而马拉车是「复用已经算过的镜像信息」，把时间真正压到 O(n)。</p>
+
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="followme">
+  <span>欢迎关注我的其它发布渠道</span>
+
+  <div class="social-list">
+
+      <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+      </div>
+  </div>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/%E6%9C%80%E9%95%BF%E5%9B%9E%E6%96%87%E5%AD%90%E4%B8%B2/" rel="tag"># 最长回文子串</a>
+              <a href="/tags/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3/" rel="tag"># 滑动窗口</a>
+              <a href="/tags/BFS/" rel="tag"># BFS</a>
+              <a href="/tags/%E4%B8%8A%E7%95%8C%E5%89%AA%E6%9E%9D/" rel="tag"># 上界剪枝</a>
+              <a href="/tags/%E5%8F%8C%E6%8C%87%E9%92%88/" rel="tag"># 双指针</a>
+              <a href="/tags/Manacher/" rel="tag"># Manacher</a>
+              <a href="/tags/DP/" rel="tag"># DP</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/" rel="prev" title="日常记录｜还没吃饭，顺手写写Agent的招聘风向">
+                  <i class="fa fa-angle-left"></i> 日常记录｜还没吃饭，顺手写写Agent的招聘风向
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">之瑞</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="christmas-tree-tools">
+  <button class="back-to-top christmas-back-to-top" type="button" aria-label="点亮圣诞树回到顶部" title="点亮圣诞树回到顶部">
+    
+    <span class="christmas-scroll-percent" aria-hidden="true">0%</span>
+    <i class="christmas-star-topper" aria-hidden="true">✦</i>
+    <i class="christmas-tree-face" aria-hidden="true">🎄</i>
+  </button>
+  <button class="christmas-gift-toggle" type="button" aria-label="打开圣诞彩蛋" aria-expanded="false" aria-controls="christmas-gift-panel">
+    <span aria-hidden="true">🎁</span>
+  </button>
+  <div class="christmas-gift-panel" id="christmas-gift-panel" hidden>
+    <p class="christmas-top-tip">点亮圣诞树回到顶部 ↑</p>
+    <p class="christmas-greeting">圣诞快乐，拆份冬夜签～</p>
+    <div class="christmas-gift-actions">
+      <button type="button" data-christmas-action="wish">🎁 拆圣诞签</button>
+      <button type="button" data-christmas-action="snow" aria-pressed="false">❄️ 暂停飘雪</button>
+    </div>
+    <p class="christmas-reply" role="status" aria-live="polite" aria-atomic="true">冬夜炉火 · 愿岁末常暖。</p>
+  </div>
+  <div class="christmas-sparkles" aria-hidden="true"></div>
+</div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<snow-fall count="38" mobile-count="16"></snow-fall>
+<div class="seasonal-edge-scene" aria-hidden="true">
+  <span class="christmas-edge-star">✦</span>
+  <span class="christmas-edge-flake">❄</span>
+</div>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script><script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script>
+</body>
+</html>

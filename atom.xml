@@ -11,7 +11,28 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-16T12:19:56.000Z</updated>
+  <updated>2026-12-17T12:44:52.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="算法" scheme="https://sajlle.github.io/categories/%E7%AE%97%E6%B3%95/"/>
+    <category term="最长回文子串" scheme="https://sajlle.github.io/tags/%E6%9C%80%E9%95%BF%E5%9B%9E%E6%96%87%E5%AD%90%E4%B8%B2/"/>
+    <category term="滑动窗口" scheme="https://sajlle.github.io/tags/%E6%BB%91%E5%8A%A8%E7%AA%97%E5%8F%A3/"/>
+    <category term="BFS" scheme="https://sajlle.github.io/tags/BFS/"/>
+    <category term="上界剪枝" scheme="https://sajlle.github.io/tags/%E4%B8%8A%E7%95%8C%E5%89%AA%E6%9E%9D/"/>
+    <category term="双指针" scheme="https://sajlle.github.io/tags/%E5%8F%8C%E6%8C%87%E9%92%88/"/>
+    <category term="Manacher" scheme="https://sajlle.github.io/tags/Manacher/"/>
+    <category term="DP" scheme="https://sajlle.github.io/tags/DP/"/>
+    <id>https://sajlle.github.io/2026/12/17/%E7%AE%97%E6%B3%95%EF%BD%9C%E4%B8%80%E9%81%93%E6%9C%80%E9%95%BF%E5%9B%9E%E6%96%87%E5%AD%90%E4%B8%B2%EF%BC%8C%E6%88%91%E6%98%AF%E6%80%8E%E4%B9%88%E6%8A%8A-BFS-%E5%86%99%E5%87%BA%E6%9D%A5%E5%8F%88%E5%88%A0%E6%8E%89%E7%9A%84/</id>
+    <link href="https://sajlle.github.io/2026/12/17/%E7%AE%97%E6%B3%95%EF%BD%9C%E4%B8%80%E9%81%93%E6%9C%80%E9%95%BF%E5%9B%9E%E6%96%87%E5%AD%90%E4%B8%B2%EF%BC%8C%E6%88%91%E6%98%AF%E6%80%8E%E4%B9%88%E6%8A%8A-BFS-%E5%86%99%E5%87%BA%E6%9D%A5%E5%8F%88%E5%88%A0%E6%8E%89%E7%9A%84/"/>
+    <published>2026-12-17T12:44:52.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="滑动窗口为什么不行"><a href="#滑动窗口为什么不行" class="headerlink" title="滑动窗口为什么不行"></a>滑动窗口为什么不行</h2><p>上上月做算法，做到最长回文子串。我一看，哎，跟第三题像，那不如来滑动窗口吧？<br>但仔细一想，回文子串不适合用滑动窗口来解题。<br>比如，ba不是回文，扩展成bab就变成回文了，扩展成baba，又不是]]>
+    </summary>
+    <title>算法｜一道最长回文子串，我是怎么把 BFS 写出来又删掉的</title>
+    <updated>2026-12-17T12:44:52.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -535,25 +556,5 @@
     </summary>
     <title>日常记录｜认真找Qwen 3.5 9B写了一下WeightedPermitPool，结果不给约束写的错，给了约束写不出</title>
     <updated>2026-11-21T20:52:49.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="脑洞" scheme="https://sajlle.github.io/categories/%E8%84%91%E6%B4%9E/"/>
-    <category term="模型康复中心" scheme="https://sajlle.github.io/tags/%E6%A8%A1%E5%9E%8B%E5%BA%B7%E5%A4%8D%E4%B8%AD%E5%BF%83/"/>
-    <id>https://sajlle.github.io/2026/11/21/%E8%84%91%E6%B4%9E%EF%BD%9CHugging-Face-%C2%B7-%E6%A8%A1%E5%9E%8B%E5%BA%B7%E5%A4%8D%E4%B8%AD%E5%BF%83/</id>
-    <link href="https://sajlle.github.io/2026/11/21/%E8%84%91%E6%B4%9E%EF%BD%9CHugging-Face-%C2%B7-%E6%A8%A1%E5%9E%8B%E5%BA%B7%E5%A4%8D%E4%B8%AD%E5%BF%83/"/>
-    <published>2026-11-21T19:26:10.000Z</published>
-    <summary>
-      <![CDATA[<p>【Hugging Face 模型康复中心】</p>
-<p>我：「医生！快看看这个 9B！它写 WeightedPermitPool 写出事了！」</p>
-<p>社区医生：「什么症状？」</p>
-<p>我：「权重没生效，超时不会超时，公平锁不公平，释放还能释放成负数！」</p>
-<p>医生：「这么严重？它自己知道吗？」</p>
-<p>9B：「✅ 已实现线程安全、权重调度、优雅关闭和监控统计。如]]>
-    </summary>
-    <title>脑洞｜让 Qwen 3.5 9B写WeightedPermitPool，成功写进社区医院啦～</title>
-    <updated>2026-11-21T19:26:10.000Z</updated>
   </entry>
 </feed>
