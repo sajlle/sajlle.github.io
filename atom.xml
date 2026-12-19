@@ -11,7 +11,26 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-17T19:28:58.000Z</updated>
+  <updated>2026-12-19T09:22:40.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
+    <category term="Redis" scheme="https://sajlle.github.io/tags/Redis/"/>
+    <category term="Java Long" scheme="https://sajlle.github.io/tags/Java-Long/"/>
+    <category term="Lua number" scheme="https://sajlle.github.io/tags/Lua-number/"/>
+    <category term="IEEE 754" scheme="https://sajlle.github.io/tags/IEEE-754/"/>
+    <id>https://sajlle.github.io/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/</id>
+    <link href="https://sajlle.github.io/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/"/>
+    <published>2026-12-19T09:22:40.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>预扣 Lua 先对预约 ID 做了 <code>tonumber</code>，再 <code>tostring</code> 写进 pending。两个只差 1 的 19 位 ID，最后写成了同一个 member：<cod]]>
+    </summary>
+    <title>BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）</title>
+    <updated>2026-12-19T09:22:40.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -541,24 +560,5 @@
     </summary>
     <title>脑洞｜当ChatGPT进入中国下沉市场：一场硅谷品牌本土化事故</title>
     <updated>2026-11-24T18:27:12.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="日常" scheme="https://sajlle.github.io/tags/%E6%97%A5%E5%B8%B8/"/>
-    <category term="投影仪" scheme="https://sajlle.github.io/tags/%E6%8A%95%E5%BD%B1%E4%BB%AA/"/>
-    <id>https://sajlle.github.io/2026/11/22/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E4%B9%85%E6%B2%A1%E7%9C%8B%E8%BF%87%E5%89%A7%E4%BA%86%EF%BC%8C%E4%BB%8A%E5%A4%A9%E8%A3%85%E5%A5%BD%E6%8A%95%E5%BD%B1%E4%BB%AA%E4%B9%8B%E5%90%8E%EF%BC%8C%E7%9C%8B%E4%BA%86%E4%B8%9C%E4%BA%AC%E6%95%99%E7%88%B6%EF%BC%8C%E6%BB%A1%E6%B8%A9%E9%A6%A8%E7%9A%84/</id>
-    <link href="https://sajlle.github.io/2026/11/22/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E4%B9%85%E6%B2%A1%E7%9C%8B%E8%BF%87%E5%89%A7%E4%BA%86%EF%BC%8C%E4%BB%8A%E5%A4%A9%E8%A3%85%E5%A5%BD%E6%8A%95%E5%BD%B1%E4%BB%AA%E4%B9%8B%E5%90%8E%EF%BC%8C%E7%9C%8B%E4%BA%86%E4%B8%9C%E4%BA%AC%E6%95%99%E7%88%B6%EF%BC%8C%E6%BB%A1%E6%B8%A9%E9%A6%A8%E7%9A%84/"/>
-    <published>2026-11-22T17:24:04.000Z</published>
-    <summary>
-      <![CDATA[<p>如题。</p>
-<p>好久没看过电视剧&#x2F;电影了，差不多有一年多了吧。<br>今儿在帘子里放投影仪，放来放去，哎，东京教父吧～</p>
-<p>挺温馨的，一年多都是生活里冲突也好，算法训练也好，都是蛮紧张的生活。<br>选片子，选一个轻松点的吧～</p>
-<p>试了试60寸，普通的投影布+入门的投影仪，能用。<br>亮度还行。<br>后续接了电脑或者手柄，还能投屏打游戏。反正空间分区就]]>
-    </summary>
-    <title>日常记录｜好久没看过剧了，今天装好投影仪之后，新片放东京教父</title>
-    <updated>2026-11-22T17:24:04.000Z</updated>
   </entry>
 </feed>

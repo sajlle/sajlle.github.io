@@ -1,0 +1,1184 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
+
+<link rel="stylesheet" href="/css/main.css?v=9b274de13378">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="TL;DR 预扣 Lua 先对预约 ID 做了 tonumber，再 tostring 写进 pending。两个只差 1 的 19 位 ID，最后写成了同一个 member：7.5819805086497e+18。 新写入的修法：ID 当字符串原样传到底，不转数字。 旧数据已经无法判断归属，Baseline V2 只支持全新初始化（CLEAN INITIALIZATION ONLY），阻断带存量">
+<meta property="og:type" content="article">
+<meta property="og:title" content="BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）">
+<meta property="og:url" content="https://sajlle.github.io/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/">
+<meta property="og:site_name" content="节点人生">
+<meta property="og:description" content="TL;DR 预扣 Lua 先对预约 ID 做了 tonumber，再 tostring 写进 pending。两个只差 1 的 19 位 ID，最后写成了同一个 member：7.5819805086497e+18。 新写入的修法：ID 当字符串原样传到底，不转数字。 旧数据已经无法判断归属，Baseline V2 只支持全新初始化（CLEAN INITIALIZATION ONLY），阻断带存量">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-19T09:22:40.000Z">
+<meta property="article:author" content="之瑞">
+<meta property="article:tag" content="IEEE 754">
+<meta property="article:tag" content="Java Long">
+<meta property="article:tag" content="Lua number">
+<meta property="article:tag" content="Redis">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://sajlle.github.io/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/","path":"2026/12/19/我本来在测-RabbitMQ-死信，结果发现-Redis-把两个订单预约-ID-变成了同一个（笑）/","title":"BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑） | 节点人生</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lozad.js/1.16.0/lozad.min.js" integrity="sha256-mOFREFhqmHeQbXpK2lp4nA3qooVgACfh88fpJftLBbc=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/"},"headline":"BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）","description":"TL;DR 预扣 Lua 先对预约 ID 做了 tonumber，再 tostring 写进 pending。两个只差 1 的 19 位 ID，最后写成了同一个 member：7.5819805086497e+18。 新写入的修法：ID 当字符串原样传到底，不转数字。 旧数据已经无法判断归属，Baseline V2 只支持全新初始化（CLEAN INITIALIZATION ONLY），阻断带存…","datePublished":"2026-12-19T09:22:40.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["Redis","Java Long","Lua number","IEEE 754"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="节点人生" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+<div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">节点人生<span class="seasonal-brand-icon" aria-hidden="true">🎄</span></p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">之瑞的技术复盘、AI Agent 实践与生活观察</p>
+    <p class="seasonal-tagline">冬夜炉火 · 愿岁末常暖</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-精选"><a href="/featured/" rel="section"><i class="fa fa-star fa-fw"></i>精选</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-系列"><a href="/series/" rel="section"><i class="fa fa-book-open fa-fw"></i>系列</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-github"><a href="https://github.com/sajlle" rel="section" target="_blank"><i class="fa fa-github fa-fw"></i>github</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="christmas-visuals" aria-hidden="true">
+  <span class="christmas-stars"></span>
+  <ul class="christmas-lightrope">
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+  <span class="christmas-north-star">✦</span>
+</div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#TL-DR"><span class="nav-number">1.</span> <span class="nav-text">TL;DR</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E6%9D%A1%E6%80%8E%E4%B9%88%E9%83%BD%E8%83%BD%E8%BF%87%E7%9A%84%E6%96%AD%E8%A8%80"><span class="nav-number">2.</span> <span class="nav-text">一条怎么都能过的断言</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%97%87%E7%8A%B6"><span class="nav-number">3.</span> <span class="nav-text">症状</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%88%E4%B8%8D%E5%9B%9E%E8%A1%A5%EF%BC%8C%E5%85%89%E9%A2%84%E6%89%A3%E8%A1%8C%E4%B8%8D%E8%A1%8C%EF%BC%9F"><span class="nav-number">4.</span> <span class="nav-text">先不回补，光预扣行不行？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%BA%E5%95%A5-MySQL%E3%80%81Outbox%EF%BC%8C%E7%94%9A%E8%87%B3-Redis-%E7%9A%84-key-%E9%83%BD%E6%98%AF%E5%AF%B9%E7%9A%84%EF%BC%9F"><span class="nav-number">5.</span> <span class="nav-text">为啥 MySQL、Outbox，甚至 Redis 的 key 都是对的？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#tonumber-%E5%AE%8C%E4%BA%86%E5%86%8D-tostring%EF%BC%8C%E4%B8%8D%E5%B0%B1%E8%BD%AC%E5%9B%9E%E6%9D%A5%E4%BA%86%E5%90%97%EF%BC%9F"><span class="nav-number">6.</span> <span class="nav-text">tonumber 完了再 tostring，不就转回来了吗？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%80%8E%E4%B9%88%E5%8F%88%E5%86%92%E5%87%BA%E6%9D%A5%E4%B8%80%E4%B8%AA-5000%EF%BC%9F"><span class="nav-number">6.1.</span> <span class="nav-text">怎么又冒出来一个 5000？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%80%E5%90%8E%E5%8F%AA%E6%9C%89%E4%B8%80%E6%9D%A1%EF%BC%9F"><span class="nav-number">6.2.</span> <span class="nav-text">那为什么最后只有一条？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%82%A3%E6%B6%88%E8%B4%B9%E8%80%85%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD-ACK%EF%BC%9F"><span class="nav-number">7.</span> <span class="nav-text">那消费者怎么还能 ACK？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BF%AE%E6%B3%95"><span class="nav-number">8.</span> <span class="nav-text">修法</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%8D%E8%BD%AC%E6%88%90%E6%95%B0%E5%AD%97%EF%BC%8C%E6%80%8E%E4%B9%88%E5%88%A4%E6%96%AD%E5%AE%83%E6%9C%89%E6%B2%A1%E6%9C%89%E8%B6%85%E8%BF%87-Long-MAX-VALUE%EF%BC%9F"><span class="nav-number">8.1.</span> <span class="nav-text">不转成数字，怎么判断它有没有超过 Long.MAX_VALUE？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%B5%8B%E8%AF%95%E6%80%8E%E4%B9%88%E6%94%B9%EF%BC%9F"><span class="nav-number">8.2.</span> <span class="nav-text">测试怎么改？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%97%A7%E7%9A%84-pending-%E6%80%8E%E4%B9%88%E5%8A%9E%EF%BC%9F"><span class="nav-number">9.</span> <span class="nav-text">旧的 pending 怎么办？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%9B%B4%E5%B7%A7%E7%9A%84%E6%98%AF%EF%BC%8C%E9%82%A3%E4%B8%AA%E9%94%99%E7%9A%84-ID%EF%BC%8C%E5%90%8E%E6%9D%A5%E8%BF%98%E7%9C%9F%E7%BB%99%E6%88%91%E9%80%A0%E5%87%BA%E6%9D%A5%E4%BA%86"><span class="nav-number">9.1.</span> <span class="nav-text">更巧的是，那个错的 ID，后来还真给我造出来了</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#MySQL-%E9%87%8C%E6%9C%89%E4%B8%A4%E7%AC%94%EF%BC%8C%E7%85%A7%E7%9D%80%E8%A1%A5%E4%B8%A4%E7%AC%94%E4%B8%8D%E5%B0%B1%E8%A1%8C%E4%BA%86%EF%BC%9F"><span class="nav-number">9.2.</span> <span class="nav-text">MySQL 里有两笔，照着补两笔不就行了？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%8D%E6%98%AF%E8%BF%98%E6%9C%89-Hash-%E5%92%8C%E5%9B%9E%E8%A1%A5%E5%AE%8C%E6%88%90%E6%A0%87%E8%AE%B0%E5%90%97%EF%BC%9F"><span class="nav-number">9.3.</span> <span class="nav-text">不是还有 Hash 和回补完成标记吗？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3-R01-%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%93%E9%97%A8%E6%B5%8B%E8%BF%87-Hash-%E8%BF%87%E6%9C%9F%E4%B9%9F%E8%83%BD%E5%9B%9E%E8%A1%A5%EF%BC%9F"><span class="nav-number">9.4.</span> <span class="nav-text">那 R01 为什么专门测过 Hash 过期也能回补？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%AF%B9%E8%B4%A6%E6%94%B9%E6%88%90%E8%B7%B3%E8%BF%87%E5%BC%82%E5%B8%B8-member%EF%BC%8C%E8%BF%98%E5%BE%97%E5%81%9C%E5%86%99%E5%90%97%EF%BC%9F"><span class="nav-number">10.</span> <span class="nav-text">对账改成跳过异常 member，还得停写吗？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E4%B8%BA%E5%95%A5%E8%BF%98%E8%A6%81%E5%81%9C%E5%86%99%EF%BC%9F"><span class="nav-number">10.1.</span> <span class="nav-text">那为啥还要停写？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%A1%A5%E4%B8%AA%E5%90%8E%E7%BB%AD%EF%BC%8CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8CMySQL-%E8%BF%98%E6%B2%A1%E6%9D%A5%E5%BE%97%E5%8F%8A%E5%86%99%EF%BC%8C%E8%BF%9B%E7%A8%8B%E7%9C%9F%E6%8C%82%E4%BA%86%E6%80%8E%E4%B9%88%E5%8A%9E%EF%BC%9F"><span class="nav-number">11.</span> <span class="nav-text">补个后续，Redis 扣了库存，MySQL 还没来得及写，进程真挂了怎么办？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%85%B3%E4%BA%8E%E8%BF%99%E6%AC%A1%E5%AE%9E%E9%AA%8C%E7%9A%84%E8%AF%81%E6%8D%AE%E8%8C%83%E5%9B%B4"><span class="nav-number">12.</span> <span class="nav-text">关于这次实验的证据范围</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%94%B6%E6%9D%9F"><span class="nav-number">13.</span> <span class="nav-text">收束</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="之瑞"
+      src="/images/avatar-code-illustration-2026.webp">
+  <p class="site-author-name" itemprop="name">之瑞</p>
+  <div class="site-description" itemprop="description">之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">275</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">49</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">331</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑） | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-19 09:22:40" itemprop="dateCreated datePublished" datetime="2026-12-19T09:22:40+00:00">2026-12-19 09:22:40</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>预扣 Lua 先对预约 ID 做了 <code>tonumber</code>，再 <code>tostring</code> 写进 pending。两个只差 1 的 19 位 ID，最后写成了同一个 member：<code>7.5819805086497e+18</code>。</li>
+<li>新写入的修法：ID 当字符串原样传到底，不转数字。</li>
+<li>旧数据已经无法判断归属，Baseline V2 只支持全新初始化（<code>CLEAN INITIALIZATION ONLY</code>），阻断带存量的直接升级。</li>
+</ul>
+<h2 id="一条怎么都能过的断言"><a href="#一条怎么都能过的断言" class="headerlink" title="一条怎么都能过的断言"></a>一条怎么都能过的断言</h2><p>我在验证一笔秒杀预约失败之后，库存有没有回补。</p>
+<p>其中有一个判断，简化成断言大概长这样。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(redis.opsForZSet().score(pendingKey, reservationId.toString())).isNull();</span><br></pre></td></tr></table></figure>
+
+<p>这条断言能过。</p>
+<p>但库存断言没过。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">expected: &quot;10&quot;</span><br><span class="line">but was: &quot;9&quot;</span><br></pre></td></tr></table></figure>
+
+<p>我就纳闷了。pending 都没了，库存怎么还没加回来？</p>
+<p>于是我把观察点往前挪了一下。回补先别动，预扣刚结束的时候，拿原来的预约 ID 查一下。</p>
+<p>还是 nil。</p>
+<p>好家伙。</p>
+<p>合着我这个断言，回不回补都能过。</p>
+<p>为啥？因为预扣的时候，Lua 对预约 ID 做了一次 <code>tonumber</code>，写 pending 的时候又做了一次 <code>tostring</code>。我拿着 Java 生成的原始 ID，从头到尾都查不到它。</p>
+<p>而且拿两笔不同的预约去预扣，最后写进 ZSet 的 member 居然一模一样。</p>
+<p>新预约好修，把这几个 ID 当字符串传到底就行了。</p>
+<p>旧预约怎么办？</p>
+<p>最后我决定阻断带存量的直接升级。</p>
+<p>下面说说为啥。</p>
+<h2 id="症状"><a href="#症状" class="headerlink" title="症状"></a>症状</h2><p>我这边秒杀是先在 Redis 预扣库存、占用户配额，再异步建单。</p>
+<p>预扣成功的预约会登记在一个叫 pending 的 ZSet 里，member 是预约 ID，score 是通过 Redis <code>TIME</code> 取得的毫秒时间戳。</p>
+<p>建单最终失败了，就得把这笔预约占的库存和配额退回去。</p>
+<p>最近我在给自己的交易系统做 Baseline V2 冻结前的整改，把不同的整改事项编了号。后文出现的 R01、R06、R08 这类 Rxx 都是这次整改里的内部编号，FA05 是最终验收里的实验编号。</p>
+<p>发现这个问题的时候，我正在做 R08，验证 RabbitMQ 的毒消息、重试、死信队列和失败收口。</p>
+<p>先看当时在隔离环境里造出来的两笔预约。为了方便看，后面把它俩叫 A 和 B。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">MySQL</span><br><span class="line">A    7581980508649684995</span><br><span class="line">B    7581980508649684996</span><br><span class="line"></span><br><span class="line">Redis Hash key</span><br><span class="line">A    seckill:reservation:7581980508649684995</span><br><span class="line">B    seckill:reservation:7581980508649684996</span><br><span class="line"></span><br><span class="line">Redis Hash 里面存的预约 ID</span><br><span class="line">A    7581980508649685000</span><br><span class="line">B    7581980508649685000</span><br></pre></td></tr></table></figure>
+
+<p>看到这里已经挺奇怪了。</p>
+<p>同一个 Hash，key 上写着我叫 4995，点进去一看，我叫 5000。</p>
+<p>再把 pending 这个 ZSet 整个捞出来，所有的 member 如下。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">7.5819805086497e+18</span><br></pre></td></tr></table></figure>
+
+<p>没了。</p>
+<p>就这一条。</p>
+<p>再看看这两笔预约最后怎么样了。</p>
+<p>为了测试不同的消费失败场景，我给 A 和 B 分别注入了一次和三次临时读取故障。两笔预约对应不同的用户和券，各自的初始库存都是 10。</p>
+<p>A 第一次消费失败，第二次成功，订单建出来了。</p>
+<p>B 连续失败三次，进了死信队列，DLQ 消费者也正常返回了。</p>
+<p>然后我把数据库和 Redis 的状态拉出来一看。</p>
+<table>
+<thead>
+<tr>
+<th>查什么</th>
+<th>A（4995）</th>
+<th>B（4996）</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MySQL 预约状态</td>
+<td><code>ORDER_CREATED</code></td>
+<td><code>FAILED</code></td>
+</tr>
+<tr>
+<td>主队列消费次数</td>
+<td>2</td>
+<td>3</td>
+</tr>
+<tr>
+<td>死信队列消费次数</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>有没有建出订单</td>
+<td>有</td>
+<td>没有</td>
+</tr>
+<tr>
+<td>Redis 库存</td>
+<td>9</td>
+<td>9</td>
+</tr>
+<tr>
+<td>用户已占用配额</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>回补完成标记</td>
+<td>没有</td>
+<td>没有</td>
+</tr>
+<tr>
+<td>拿原始预约 ID 去查 pending</td>
+<td>查不到</td>
+<td>查不到</td>
+</tr>
+</tbody></table>
+<p>你说巧不巧，两边的 Redis 状态看起来一模一样。</p>
+<p>可 A 的库存本来就应该占着，B 的库存应该已经退回去了。</p>
+<p>尤其是 B，数据库预约已经失败了，订单也没建出来，库存还占着，配额也还占着。</p>
+<p>按预约 ID 去查，pending 倒是没了。</p>
+<p>它是什么时候没的？</p>
+<h2 id="先不回补，光预扣行不行？"><a href="#先不回补，光预扣行不行？" class="headerlink" title="先不回补，光预扣行不行？"></a>先不回补，光预扣行不行？</h2><p>这里有两个假设。</p>
+<ul>
+<li>假设 1，预扣写进去了，回补的时候把 pending 删了，但是没把库存加回去。</li>
+<li>假设 2，预扣的时候写进去的就已经是另一个东西了。</li>
+</ul>
+<p>怎么区分？</p>
+<p>把观察点挪到消息发布之前。只看预扣刚结束的时候，拿什么 ID 来查，能查到什么。</p>
+<p>当时的读回记录换成 Redis 命令来表示，大概是这样。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">ZSCORE pending 7581980508649684995    → nil</span><br><span class="line">ZSCORE pending 7581980508649684996    → nil</span><br><span class="line">ZRANGE pending 0 -1                   → 7.5819805086497e+18</span><br></pre></td></tr></table></figure>
+
+<p>这里用 <code>pending</code> 代指实际的 Redis Key <code>seckill:reservation:pending:zset</code>。</p>
+<p>这时候两笔预约在 MySQL 里都是 <code>RESERVED</code>，Outbox 都是 <code>PENDING</code>，消费者还没收到消息。</p>
+<p>所以开头那条断言到底验证了啥？</p>
+<p>它验证了集合里没有 <code>&quot;7581980508649684995&quot;</code> 这个字符串。</p>
+<p>至于这个字符串之前来过没有，它没问。</p>
+<p>正好，回补 Lua 也拿着原始 ID 对应的字符串去查。</p>
+<h2 id="为啥-MySQL、Outbox，甚至-Redis-的-key-都是对的？"><a href="#为啥-MySQL、Outbox，甚至-Redis-的-key-都是对的？" class="headerlink" title="为啥 MySQL、Outbox，甚至 Redis 的 key 都是对的？"></a>为啥 MySQL、Outbox，甚至 Redis 的 key 都是对的？</h2><p>我这边预约 ID 是 <code>RedisIdWorker.nextId</code> 生成的，Java 侧拿到一个 <code>Long</code>。</p>
+<p>假如 ID 生成器撞了，那在 Java 这里就应该拿到两个一样的 ID。</p>
+<p>但现在连 Redis 里两个 Hash 的 key 都能区分开，怎么进了 Hash 就区分不开了？</p>
+<p>顺着这一个 ID 往下追，先看 Redis 预扣。</p>
+<p>下面的代码只保留和 ID 有关的部分，变量名做了简化。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">String</span> <span class="variable">id</span> <span class="operator">=</span> reservationId.toString();</span><br><span class="line"><span class="type">String</span> <span class="variable">reservationKey</span> <span class="operator">=</span> <span class="string">&quot;seckill:reservation:&quot;</span> + id;</span><br></pre></td></tr></table></figure>
+
+<p>实际的 key 由 <code>VoucherKeyBuilder</code> 拼好。</p>
+<p>Lua 拿到这个 key 的时候，后面那串数字已经在上面了。</p>
+<p>同一串数字还会作为参数传给 Lua。</p>
+<p>R06 的旧版预扣脚本 <code>seckillVoucherQuality.lua</code> 第 35–37 行做了这么一件事。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> reservationId = <span class="built_in">tonumber</span>(ARGV[<span class="number">1</span>])</span><br><span class="line"><span class="keyword">local</span> userId        = <span class="built_in">tonumber</span>(ARGV[<span class="number">2</span>])</span><br><span class="line"><span class="keyword">local</span> voucherId     = <span class="built_in">tonumber</span>(ARGV[<span class="number">3</span>])</span><br></pre></td></tr></table></figure>
+
+<p>然后第 127 行起写 Hash，第 140 行写 pending，展开看大概是这样。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">redis.call(<span class="string">&#x27;HSET&#x27;</span>, reservationKey,</span><br><span class="line">    <span class="string">&#x27;reservationId&#x27;</span>, reservationId,</span><br><span class="line">    <span class="string">&#x27;userId&#x27;</span>, userId,</span><br><span class="line">    <span class="string">&#x27;voucherId&#x27;</span>, voucherId)</span><br><span class="line"></span><br><span class="line">redis.call(<span class="string">&#x27;ZADD&#x27;</span>, pendingKey, nowMs, <span class="built_in">tostring</span>(reservationId))</span><br></pre></td></tr></table></figure>
+
+<p>破案了。</p>
+<p>同一条 <code>HSET</code> 命令，key 是 Java 拼好的，value 是 Lua 转过的。</p>
+<p>你拿着完全正确的 key，可以精准地查到一份写错了自己 ID 的快照。</p>
+<p>那 MySQL 为啥没受影响？</p>
+<p><code>VoucherServiceImpl</code> 先调 Redis 做预扣，成功以后再调 <code>SeckillReservationOutboxPersistenceService.persist</code>，在同一个 MySQL 事务里写预约和 Outbox。</p>
+<p>这里写预约主键、写 Outbox 的 <code>aggregate_id</code>，用的都是 Java 手里那个 ID。</p>
+<p>中间没有一步跑去 Redis 里 <code>HGET</code> 一下，问问 Lua 刚刚把我存成几号了。</p>
+<p>所以一路查 MySQL 预约、Outbox、RabbitMQ 建单消息里的业务 ID，全对。</p>
+<p>再回头看 Redis，连 key 都对。</p>
+<p>漏查一个 Hash 字段，再少做一次 <code>ZRANGE</code>，这个 bug 就很容易漏过去。</p>
+<h2 id="tonumber-完了再-tostring，不就转回来了吗？"><a href="#tonumber-完了再-tostring，不就转回来了吗？" class="headerlink" title="tonumber 完了再 tostring，不就转回来了吗？"></a><code>tonumber</code> 完了再 <code>tostring</code>，不就转回来了吗？</h2><p>拿上面两个 ID，直接用 Java 试一下。</p>
+<p>这里用 <code>double</code> 模拟这版 Redis Lua 里 <code>number</code> 的精度。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">long</span> <span class="variable">a</span> <span class="operator">=</span> <span class="number">7581980508649684995L</span>;</span><br><span class="line"><span class="type">long</span> <span class="variable">b</span> <span class="operator">=</span> <span class="number">7581980508649684996L</span>;</span><br><span class="line"></span><br><span class="line">System.out.println(a == b);                   <span class="comment">// false</span></span><br><span class="line">System.out.println((<span class="type">double</span>) a == (<span class="type">double</span>) b); <span class="comment">// true</span></span><br><span class="line">System.out.println((<span class="type">long</span>) (<span class="type">double</span>) a);        <span class="comment">// 7581980508649684992</span></span><br><span class="line">System.out.println((<span class="type">long</span>) (<span class="type">double</span>) b);        <span class="comment">// 7581980508649684992</span></span><br><span class="line">System.out.println(Math.ulp((<span class="type">double</span>) a));      <span class="comment">// 1024.0</span></span><br></pre></td></tr></table></figure>
+
+<p>最后一行是啥意思？</p>
+<p>平时说 <code>double</code> 有 53 位二进制有效精度，整数到 2 的 53 次方都能精确表示。</p>
+<p>再往上就得跳着表示了。</p>
+<p>跳多远呢？</p>
+<p>在这两个 ID 附近，两个相邻的 <code>double</code> 差了 1024。</p>
+<p>A 离 <code>…4992</code> 差 3，B 离它差 4。</p>
+<p>转完都落在了 <code>…4992</code> 上。</p>
+<p>到这里还没调 <code>tostring</code> 呢。</p>
+<p>现在只给你一个 <code>7581980508649684992</code>，让你写个函数判断它原来是 A 还是 B。</p>
+<p>怎么写？</p>
+<h3 id="怎么又冒出来一个-5000？"><a href="#怎么又冒出来一个-5000？" class="headerlink" title="怎么又冒出来一个 5000？"></a>怎么又冒出来一个 5000？</h3><p>再看一个容易把人绕晕的地方。</p>
+<p>上面 Java 明明打出来的是 <code>…4992</code>，为啥 Hash 里面是 <code>…5000</code>，ZSet 里又是另外一串？</p>
+<p>把这几行放在一起看。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">double 实际表示的整数       7581980508649684992</span><br><span class="line">样本里 HSET 写入的文本      7581980508649685000</span><br><span class="line">样本里 tostring 的结果      7.5819805086497e+18</span><br><span class="line">把上一行按十进制展开         7581980508649700000</span><br></pre></td></tr></table></figure>
+
+<p>前两行的区别在于怎么把浮点数写成文本。</p>
+<p><code>HSET</code> 这边直接把 Lua 数值交给了 <code>redis.call</code>，<code>ZADD</code> 这边自己先调了一遍 <code>tostring</code>。</p>
+<p>我这次用的是 Redis 7.2.13。</p>
+<p>翻了一下它的 <a target="_blank" rel="noopener" href="https://github.com/redis/redis/blob/7.2.13/src/script_lua.c#L756-L773">script_lua.c</a>，Redis 对传给 <code>redis.call</code> 的数值参数有专门的文本转换逻辑。</p>
+<p>而 <a target="_blank" rel="noopener" href="https://www.lua.org/source/5.1/luaconf.h.html">Lua 5.1 默认的数字文本格式</a> 是 <code>%.14g</code>。</p>
+<p>这里 <code>tostring</code> 又少保留了几位有效数字。</p>
+<p>再用 Java 试两行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">System.out.println(</span><br><span class="line">    (<span class="type">double</span>) a == Double.parseDouble(<span class="string">&quot;7581980508649685000&quot;</span>)</span><br><span class="line">); <span class="comment">// true</span></span><br><span class="line"></span><br><span class="line">System.out.println(</span><br><span class="line">    (<span class="type">double</span>) a == Double.parseDouble(<span class="string">&quot;7.5819805086497e+18&quot;</span>)</span><br><span class="line">); <span class="comment">// false</span></span><br></pre></td></tr></table></figure>
+
+<p>好家伙。</p>
+<p>第一次丢精度，发生在整数转浮点数的时候。A 和 B 已经分不开了。</p>
+<p>第二次丢精度，发生在 Lua 把这个浮点数格式化为字符串的时候。</p>
+<p>这次连刚才那个浮点数本身都还原不回来了。</p>
+<p>所以拿到 ZSet 里那串字符，想用 <code>BigDecimal</code> 把科学计数法展开，能救回来吗？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">System.out.println(</span><br><span class="line">    <span class="keyword">new</span> <span class="title class_">BigDecimal</span>(<span class="string">&quot;7.5819805086497e+18&quot;</span>).toPlainString()</span><br><span class="line">);</span><br><span class="line"></span><br><span class="line"><span class="comment">// 7581980508649700000</span></span><br></pre></td></tr></table></figure>
+
+<p>现在确实是一个规规矩矩的十进制整数了。</p>
+<p>它是 A 吗？</p>
+<p>是 B 吗？</p>
+<h3 id="那为什么最后只有一条？"><a href="#那为什么最后只有一条？" class="headerlink" title="那为什么最后只有一条？"></a>那为什么最后只有一条？</h3><p><code>ZADD</code> 用 member 区分成员。</p>
+<p>A 进来，登记一条 <code>&quot;7.5819805086497e+18&quot;</code>。</p>
+<p>B 进来，Redis 一看，这个 member 我有啊，更新一下 score。</p>
+<p>这里 score 存的是毫秒时间。</p>
+<p>假设两次登记时间分别是 t1 和 t2，过程大致如下。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">预扣 A</span><br><span class="line"></span><br><span class="line">7.5819805086497e+18    t1</span><br><span class="line"></span><br><span class="line">预扣 B</span><br><span class="line"></span><br><span class="line">7.5819805086497e+18    t2</span><br></pre></td></tr></table></figure>
+
+<p>哪怕两次时间不一样，最后也只能看到后一次登记的分值。</p>
+<p>你没法对着这个时间戳问 Redis，刚才这样的预约一共来了几笔。</p>
+<h2 id="那消费者怎么还能-ACK？"><a href="#那消费者怎么还能-ACK？" class="headerlink" title="那消费者怎么还能 ACK？"></a>那消费者怎么还能 ACK？</h2><p>再回来看失败的那笔预约 B。</p>
+<p>建单消息连续消费失败，经过 RabbitMQ 的死信路由进入 DLQ。</p>
+<p>DLQ 消费者会拿着 <code>messageId</code> 回查持久化的建单 Outbox，核对聚合类型、事件类型和版本，再从中取得预约 ID，交给失败处理服务。</p>
+<p>光凭一个消息 Header 不能决定给谁加库存。</p>
+<p>这些都对上了，拿到的当然还是精确的预约 ID。</p>
+<p>接下来有个事务边界。</p>
+<p>我这边会先把预约从 <code>RESERVED</code> 条件更新为 <code>FAILED</code>，等数据库事务提交，再通过 <code>afterCommit</code> 执行 Redis 回补。</p>
+<p>所以数据库里能看到 <code>FAILED</code> 的时候，Redis 回补可能还没开始。</p>
+<p>然后进入 <code>rollbackSeckillReservationHold.lua</code>。</p>
+<p>里面有这么个判断，简化一下。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> reservationId = <span class="built_in">tostring</span>(ARGV[<span class="number">1</span>])</span><br><span class="line"></span><br><span class="line"><span class="keyword">local</span> pending = redis.call(</span><br><span class="line">    <span class="string">&#x27;ZSCORE&#x27;</span>,</span><br><span class="line">    pendingKey,</span><br><span class="line">    reservationId</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> ARGV[<span class="number">4</span>] == <span class="string">&#x27;1&#x27;</span> <span class="keyword">and</span> <span class="keyword">not</span> pending <span class="keyword">then</span></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span></span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p>这里的 <code>ARGV[4]</code> 是一个叫 <code>requirePending</code> 的开关。</p>
+<p>为啥还要有个开关？</p>
+<p>因为不同阶段的回补，前提不一样。</p>
+<table>
+<thead>
+<tr>
+<th>回补场景</th>
+<th>是否要求 pending 存在</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>建单失败收口</td>
+<td>是</td>
+</tr>
+<tr>
+<td>DLQ 建单失败回补</td>
+<td>是</td>
+</tr>
+<tr>
+<td>后台对账处理失败预约</td>
+<td>是</td>
+</tr>
+<tr>
+<td>已建单后的订单超时关闭</td>
+<td>否</td>
+</tr>
+</tbody></table>
+<p>正常建单成功之后，建单阶段的 pending 就会被移除。</p>
+<p>要是订单超时关闭的时候还要求它存在，那正常订单也别想退库存了。</p>
+<p>现在回到 B。</p>
+<p>DLQ 走的是受限回补，<code>requirePending</code> 为 <code>1</code>。</p>
+<p>查一下 <code>&quot;7581980508649684996&quot;</code>。</p>
+<p>查不到。</p>
+<p>按这个分支，返回 0。</p>
+<p>后面加库存、退配额的代码压根没走到。</p>
+<p>那 Java 这边怎么处理这个 0 呢？</p>
+<p><code>SeckillReservationFailureService</code> 里有这么一段，省略部分入参和异常信息。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">voucherUtils.afterCommit(() -&gt; &#123;</span><br><span class="line">    <span class="type">Long</span> <span class="variable">result</span> <span class="operator">=</span> redisRepair.rollbackPendingHold(...);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (result == <span class="literal">null</span> || (result != <span class="number">0L</span> &amp;&amp; result != <span class="number">1L</span>)) &#123;</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">UnresolvableSeckillDeadLetterException</span>(...);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;);</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>Lua 返回值</th>
+<th>Java 怎么处理</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td>接受，本次完成回补</td>
+</tr>
+<tr>
+<td>0</td>
+<td>接受，可能已经回补过，也可能不满足本次回补条件</td>
+</tr>
+<tr>
+<td>-2</td>
+<td>预约身份不一致，进入异常处理</td>
+</tr>
+<tr>
+<td>null</td>
+<td>进入异常处理</td>
+</tr>
+</tbody></table>
+<p>把这几步串起来看。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line">DLQ Listener 收到消息</span><br><span class="line">        ↓</span><br><span class="line">依据 messageId 回查 Outbox</span><br><span class="line">        ↓</span><br><span class="line">MySQL 将预约更新为 FAILED</span><br><span class="line">        ↓</span><br><span class="line">数据库事务提交</span><br><span class="line">        ↓</span><br><span class="line">afterCommit 执行 Redis 回补</span><br><span class="line">        ↓</span><br><span class="line">精确 pending 查不到</span><br><span class="line">        ↓</span><br><span class="line">Lua 返回 0</span><br><span class="line">        ↓</span><br><span class="line">Java 接受这个 0</span><br><span class="line">        ↓</span><br><span class="line">Listener 正常返回</span><br><span class="line">        ↓</span><br><span class="line">容器可以 ACK</span><br></pre></td></tr></table></figure>
+
+<p>所以这次挺巧的。</p>
+<p>回补代码跟开头那个测试，查的是同一个 key、同一个 member，拿到了同一个 <code>nil</code>。</p>
+<ul>
+<li>回补代码看了一眼，没这笔，算了。</li>
+<li>测试里那条 pending 断言看了一眼，没这笔，过了。</li>
+</ul>
+<p>俩都挺满意。</p>
+<p>库存还是 9。</p>
+<p>幸好后面还有一条库存断言。</p>
+<h2 id="修法"><a href="#修法" class="headerlink" title="修法"></a>修法</h2><p>R08 改的是写入这头。</p>
+<p>三个 ID 都保留原始十进制字符串。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> <span class="function"><span class="keyword">function</span> <span class="title">decimalId</span><span class="params">(value)</span></span></span><br><span class="line">    <span class="keyword">if</span> value <span class="keyword">and</span> <span class="built_in">string</span>.<span class="built_in">match</span>(value, <span class="string">&#x27;^[1-9]%d*$&#x27;</span>) <span class="keyword">and</span></span><br><span class="line">            (#value &lt; <span class="number">19</span> <span class="keyword">or</span></span><br><span class="line">            (#value == <span class="number">19</span> <span class="keyword">and</span> value &lt;= <span class="string">&#x27;9223372036854775807&#x27;</span>)) <span class="keyword">then</span></span><br><span class="line">        <span class="keyword">return</span> value</span><br><span class="line">    <span class="keyword">end</span></span><br><span class="line"><span class="keyword">end</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">local</span> reservationId = decimalId(ARGV[<span class="number">1</span>])</span><br><span class="line"><span class="keyword">local</span> userId = decimalId(ARGV[<span class="number">2</span>])</span><br><span class="line"><span class="keyword">local</span> voucherId = decimalId(ARGV[<span class="number">3</span>])</span><br></pre></td></tr></table></figure>
+
+<p>任意一个校验不过，脚本直接返回参数错误，不往下写。</p>
+<p>校验通过之后，写 Hash 和 pending 的时候直接使用这些字符串。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">redis.call(<span class="string">&#x27;HSET&#x27;</span>, reservationKey,</span><br><span class="line">    <span class="string">&#x27;reservationId&#x27;</span>, reservationId,</span><br><span class="line">    <span class="string">&#x27;userId&#x27;</span>, userId,</span><br><span class="line">    <span class="string">&#x27;voucherId&#x27;</span>, voucherId)</span><br><span class="line"></span><br><span class="line">redis.call(<span class="string">&#x27;ZADD&#x27;</span>, pendingKey, nowMs, reservationId)</span><br></pre></td></tr></table></figure>
+
+<p>为什么连 <code>userId</code>、<code>voucherId</code> 一起改？</p>
+<p>因为它俩在前面也各过了一遍 <code>tonumber</code>。</p>
+<p>就算这次造出来的用户 ID 足够小，没丢精度，难道我要靠用户 ID 永远足够小来保证这个脚本写对吗？</p>
+<p>库存要减，配额要比较，时间要排序。</p>
+<p>预约 ID 在这段代码里要干啥？</p>
+<p>原样存进去，等另一个人拿着同一串字符来查。</p>
+<p>那我转它干嘛？</p>
+<h3 id="不转成数字，怎么判断它有没有超过-Long-MAX-VALUE？"><a href="#不转成数字，怎么判断它有没有超过-Long-MAX-VALUE？" class="headerlink" title="不转成数字，怎么判断它有没有超过 Long.MAX_VALUE？"></a>不转成数字，怎么判断它有没有超过 Long.MAX_VALUE？</h3><p>还挺简单的。</p>
+<p>我这里的业务 ID 要求是正整数，先用正则限制成规范的十进制字符串。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">string</span>.<span class="built_in">match</span>(value, <span class="string">&#x27;^[1-9]%d*$&#x27;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>然后看长度。</p>
+<ul>
+<li>小于 19 位，肯定没超过 <code>Long.MAX_VALUE</code>。</li>
+<li>大于 19 位，肯定超过了。</li>
+<li>等于 19 位，跟 <code>&quot;9223372036854775807&quot;</code> 按字符串比较就行。</li>
+</ul>
+<p>两个长度相同、只由 ASCII 数字组成的正十进制字符串，直接从高位往低位比，大小关系就能确定下来。</p>
+<blockquote>
+<p>较真一点说，Lua 5.1 的字符串比较底层走的是 <code>strcoll</code>，Redis 启动时又执行了 <code>setlocale(LC_COLLATE, &quot;&quot;)</code>。不过等长的纯 ASCII 数字串在常见 locale 下和逐字节比较的结果一致，这里不受影响。</p>
+</blockquote>
+<p>当然，如果我为了判断这个 ID 有没有超过 <code>Long.MAX_VALUE</code>，又顺手写了一次 <code>tonumber</code>……</p>
+<p>那这篇博客就可以从头再读一遍了。</p>
+<h3 id="测试怎么改？"><a href="#测试怎么改？" class="headerlink" title="测试怎么改？"></a>测试怎么改？</h3><p>开头那条断言可以留着。</p>
+<p>要补的是它前面那半截。</p>
+<p>实际回归里，我增加了相邻长整型 ID 的预扣验证。后续又在 R13 里覆盖了下面这些边界。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">long</span>[] ids = &#123;</span><br><span class="line">    <span class="number">1</span>,</span><br><span class="line">    (<span class="number">1L</span> &lt;&lt; <span class="number">53</span>) - <span class="number">1</span>,</span><br><span class="line">    <span class="number">1L</span> &lt;&lt; <span class="number">53</span>,</span><br><span class="line">    (<span class="number">1L</span> &lt;&lt; <span class="number">53</span>) + <span class="number">1</span>,</span><br><span class="line">    Long.MAX_VALUE - <span class="number">1</span>,</span><br><span class="line">    Long.MAX_VALUE</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<p>除了检查 Hash 里的三个 ID，还要读取 pending 的完整成员集合，再走真实的 Broker 和消费逻辑。</p>
+<p>如果单独给这个 bug 写一个方便说明问题的回归测试，我会挑开头那两个只差 1 的 ID，放到一个独立、初始为空的 pending 集合里。</p>
+<p>让两笔都能合法预扣，先不启动消费者。</p>
+<p>伪代码大概是这样。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line">reserve(a);</span><br><span class="line">reserve(b);</span><br><span class="line"></span><br><span class="line">assertThat(allPendingMembers())</span><br><span class="line">        .containsExactlyInAnyOrder(a, b);</span><br><span class="line"></span><br><span class="line">assertThat(reservationIdInHash(a)).isEqualTo(a);</span><br><span class="line">assertThat(reservationIdInHash(b)).isEqualTo(b);</span><br><span class="line"></span><br><span class="line">failAndRollback(a);</span><br><span class="line"></span><br><span class="line">assertThat(allPendingMembers())</span><br><span class="line">        .containsExactly(b);</span><br><span class="line"></span><br><span class="line">failAndRollback(a);</span><br><span class="line"></span><br><span class="line">assertThat(allPendingMembers())</span><br><span class="line">        .containsExactly(b);</span><br></pre></td></tr></table></figure>
+
+<p>这里的 <code>a</code>、<code>b</code> 都是原始十进制字符串。</p>
+<p><code>allPendingMembers()</code> 直接读完整的原始 member，别先转 <code>Long</code>，也别把解析失败的过滤掉。</p>
+<p>为啥费劲造两笔？</p>
+<p>只造一笔也能抓到精度丢失。</p>
+<p>造两笔还能问一句，<strong>你把 A 退了，B 还在吗？</strong></p>
+<p>再把库存和配额也带上。</p>
+<p>这里换一组测试条件，假设 A、B 是两个不同的用户，抢同一张券，共享一份初始库存 10。</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>pending 全集</th>
+<th align="right">库存</th>
+<th align="right">A 用户已占配额</th>
+<th align="right">B 用户已占配额</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>预扣 A、B</td>
+<td>A、B</td>
+<td align="right">8</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>回补 A</td>
+<td>B</td>
+<td align="right">9</td>
+<td align="right">0</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>再回补一次 A</td>
+<td>B</td>
+<td align="right">9</td>
+<td align="right">0</td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+<p>第一次回补还要查 A 的完成标记。</p>
+<p>再把 Hash 里的用户、券 ID 和输入逐个比一下。</p>
+<p>这样预扣写错、回补没做、误删了 B、重复退库存，分别有地方能红。</p>
+<p>到这里，要是 Redis 是空的，这篇博客差不多就可以结束了。</p>
+<h2 id="旧的-pending-怎么办？"><a href="#旧的-pending-怎么办？" class="headerlink" title="旧的 pending 怎么办？"></a>旧的 pending 怎么办？</h2><p>R08 修了新写入。</p>
+<p>发个版，Redis 里那条 <code>&quot;7.5819805086497e+18&quot;</code> 还在。</p>
+<p>我这边恰好还有个后台对账任务 <code>SeckillRedisReconcileTask</code>。</p>
+<p>它会扫 pending，把 member 读成 <code>Long</code>，再去查数据库。</p>
+<p>那它读到这串东西会怎么样？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Long.valueOf(<span class="string">&quot;7.5819805086497e+18&quot;</span>);</span><br><span class="line"></span><br><span class="line"><span class="comment">// NumberFormatException</span></span><br></pre></td></tr></table></figure>
+
+<p>R08 当时的处理是，解析失败，直接把这个原始 member 移除。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">    reservationId = Long.valueOf(reservationIdText);</span><br><span class="line">&#125; <span class="keyword">catch</span> (NumberFormatException e) &#123;</span><br><span class="line">    stringRedisTemplate.opsForZSet().remove(</span><br><span class="line">            SECKILL_RESERVATION_PENDING_ZSET_KEY,</span><br><span class="line">            reservationIdText</span><br><span class="line">    );</span><br><span class="line">    <span class="keyword">return</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>即使能解析，查不到数据库预约，快照又缺字段，也有分支会把精确 member 删掉。</p>
+<p>后面做 R13 的时候，我专门拿 R08 版本的对账任务测了一下。</p>
+<p>单独放进去一条科学计数法的 member，score 为 17。</p>
+<p>对账扫完，再跑一遍 <code>ZRANGE</code>。</p>
+<p>这回集合真的空了。</p>
+<p>库存呢？</p>
+<p>解析都没过，连要回补的是谁都不知道。</p>
+<p>原本还能拿着这个奇怪的 member 和它的 score 去查点东西。</p>
+<p>现在连这个也没了。</p>
+<h3 id="更巧的是，那个错的-ID，后来还真给我造出来了"><a href="#更巧的是，那个错的-ID，后来还真给我造出来了" class="headerlink" title="更巧的是，那个错的 ID，后来还真给我造出来了"></a>更巧的是，那个错的 ID，后来还真给我造出来了</h3><p>看到这里可能有人会说，你不是还有 Hash 吗？里面不是还有个数字吗？</p>
+<p>好。</p>
+<p>我又造了一笔新预约。</p>
+<p>它的真实 ID 就叫：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">7581980508649685000</span><br></pre></td></tr></table></figure>
+
+<p>对，就是前面 A 和 B 被舍入之后，写进 Hash 里的那个数字。</p>
+<p>这次叫它 C。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">旧预约 A 的真实 ID     7581980508649684995</span><br><span class="line">旧预约 B 的真实 ID     7581980508649684996</span><br><span class="line"></span><br><span class="line">旧 Hash 里存的错误 ID  7581980508649685000</span><br><span class="line"></span><br><span class="line">新预约 C 的真实 ID     7581980508649685000</span><br></pre></td></tr></table></figure>
+
+<p>现在你拿着旧 Hash 里面那个数字去查数据库。</p>
+<p>恭喜你，查到了。</p>
+<p>然后呢？</p>
+<p>查到的是谁？</p>
+<p>这个场景后来真的让我加进 R13 的回归测试里了。</p>
+<p>为了控制 ID 的输入边界，测试里指定了预约 ID，旧预约走旧版预扣 Lua，新预约走修复后的预扣 Lua。建单、消息投递、死信处理、数据库和 Redis 都走实际的测试环境。</p>
+<p>实际夹具里还放了其他几笔成功和失败的预约，这里只拎出和这个问题有关的几笔来说。</p>
+<p>我让 C 也走一次建单失败，又故意把它的配额临时改成非法值，让这笔预约在 DLQ 处理时暂时无法回补，留给后面的对账任务。</p>
+<p>为什么还要多折腾这一步？</p>
+<p>我要让对账任务在同一轮扫描里，同时碰到那条旧的异常 member 和 C 的合法 member。</p>
+<p>等 DLQ 处理结束，我撤销刚才注入的配额故障，把配额恢复为原来的 1。</p>
+<p>这时候去看 pending。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">7.5819805086497e+18</span><br><span class="line">7581980508649685000</span><br></pre></td></tr></table></figure>
+
+<p>再看看 C。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">MySQL 预约状态     FAILED</span><br><span class="line">订单数量           0</span><br><span class="line">Redis 库存         9</span><br><span class="line">已占用配额         1</span><br><span class="line">回补完成标记       无</span><br></pre></td></tr></table></figure>
+
+<p>然后让修复后的对账任务跑两次。</p>
+<table>
+<thead>
+<tr>
+<th>观察项</th>
+<th>对账前</th>
+<th>第一次对账后</th>
+<th>第二次对账后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>C 的库存</td>
+<td>9</td>
+<td>10</td>
+<td>10</td>
+</tr>
+<tr>
+<td>C 的已占配额</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>C 的精确 pending</td>
+<td>存在</td>
+<td>不存在</td>
+<td>不存在</td>
+</tr>
+<tr>
+<td>C 的回补完成标记</td>
+<td>无</td>
+<td>有</td>
+<td>有</td>
+</tr>
+<tr>
+<td>旧异常 member</td>
+<td>存在</td>
+<td>存在</td>
+<td>存在</td>
+</tr>
+<tr>
+<td>旧异常 member 的 score</td>
+<td>原值</td>
+<td>不变</td>
+<td>不变</td>
+</tr>
+</tbody></table>
+<p>最后再查一次 pending。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">7.5819805086497e+18</span><br></pre></td></tr></table></figure>
+
+<p>又剩一条了。</p>
+<p>不过这次是我希望看到的结果。</p>
+<p>C 的库存退了，配额退了，重复执行也没有再加一次库存。原来那条无法确认归属的 member 和它的分值都还在。</p>
+<p>这次实验里让我觉得最有意思的地方是，旧数据里那个错误的 ID，长得非常合法。</p>
+<p>能转 <code>Long</code>，没有越界，数据库里甚至真有对应的预约。</p>
+<p>你写个存在性校验，它还能给你过了。</p>
+<p>顺手再算一下，C 的 <code>…5000</code> 转成 <code>double</code>，落点也是 <code>…4992</code>。</p>
+<p>要是 C 当初也走的旧脚本，它会成为第三个挤进那条 member 里的预约。</p>
+<h3 id="MySQL-里有两笔，照着补两笔不就行了？"><a href="#MySQL-里有两笔，照着补两笔不就行了？" class="headerlink" title="MySQL 里有两笔，照着补两笔不就行了？"></a>MySQL 里有两笔，照着补两笔不就行了？</h3><p>先得知道每一笔到底还欠不欠一次回补。</p>
+<p>数据库里的 <code>FAILED</code> 说的是预约失败了。</p>
+<p>想确认有没有建出订单，还要顺着 <code>reservation.order_id</code> 去查，再核对订单业务类型、<code>biz_id</code> 和用户归属。</p>
+<p>几边对不上就得把冲突留下来。</p>
+<p>好，假设这些我都查完了。</p>
+<p>两笔确实都失败了，都没订单。</p>
+<p>能加库存了吗？</p>
+<p>举个算账的例子。</p>
+<p>下面是为了说明问题假设的两段历史，跟前面隔离测试的实测数据分开看。</p>
+<p>假设同一个用户有两笔同一张券的失败预约，仍然叫 A 和 B。</p>
+<p>现在只能查到两次预扣、一次返还，返还记录上偏偏没写预约 ID。</p>
+<p>快照和完成标记也都过期了。</p>
+<table>
+<thead>
+<tr>
+<th>历史</th>
+<th>A</th>
+<th>B</th>
+<th align="right">还占几份库存</th>
+<th align="right">用户已占配额</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>caseA</td>
+<td>退过了</td>
+<td>没退</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>caseB</td>
+<td>没退</td>
+<td>退过了</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+<p>现在失败消息 A 又投了一次。</p>
+<p>caseA 要跳过，caseB 要回补。</p>
+<p>你能查到的库存、配额、预约状态和订单结果，全一样。</p>
+<p>再给你一条 A、B 都能写出来的旧 member，能选出来吗？</p>
+<p>而且我这里还白送了一个条件，明确告诉你一共退过一次。</p>
+<p>实际那条旧 member 连一共预扣过几次都没记。</p>
+<h3 id="不是还有-Hash-和回补完成标记吗？"><a href="#不是还有-Hash-和回补完成标记吗？" class="headerlink" title="不是还有 Hash 和回补完成标记吗？"></a>不是还有 Hash 和回补完成标记吗？</h3><p>有。</p>
+<p>这俩都值得查。</p>
+<p>Hash 的 key 是精确的，没过期就能按原 ID 找回来。</p>
+<p>但里面三个 ID 得各自核一遍，成功处理流程也可能改写状态等字段。</p>
+<p>能找到这张快照，和这笔库存今天还占着，是两回事。</p>
+<p>我原来的回补机制里，还给每笔预约单独做了回补完成标记，用精确 ID 拼 key。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">seckill:reservation:rollback:&lt;reservationId&gt;</span><br></pre></td></tr></table></figure>
+
+<p>TTL 是 <code>604800000 ms</code>，也就是 7 天。</p>
+<p>标记还在，或者原快照里有可信的 <code>rollback_done</code>，都能帮忙判断这笔已经处理过。</p>
+<p>反过来呢？</p>
+<p>我今天成功退了一笔库存，过了 8 天你来查，发现没有 marker。</p>
+<p>然后你就打算再给我退一笔了？</p>
+<h3 id="那-R01-为什么专门测过-Hash-过期也能回补？"><a href="#那-R01-为什么专门测过-Hash-过期也能回补？" class="headerlink" title="那 R01 为什么专门测过 Hash 过期也能回补？"></a>那 R01 为什么专门测过 Hash 过期也能回补？</h3><p>R01 是前面做库存回补幂等性整改的那一轮。</p>
+<p>这条测试确实过了。</p>
+<p>它的前半段特别重要。</p>
+<ol>
+<li>在隔离 Redis 里构造一笔已知只预扣过一次、尚未回补的持有状态。</li>
+<li>主动删除预约 Hash，模拟它已经自然过期，保留精确 pending。</li>
+<li>调用真实回补 Lua，验证首次回补成功，重复执行不会再增加库存。</li>
+</ol>
+<p>测试里的代码大致是这样。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">redis.template.opsForValue().set(stockKey, <span class="string">&quot;9&quot;</span>);</span><br><span class="line">redis.template.opsForValue().set(quotaKey, <span class="string">&quot;1&quot;</span>);</span><br><span class="line"></span><br><span class="line">redis.template.opsForHash().putAll(reservationKey, Map.of(</span><br><span class="line">        <span class="string">&quot;reservationId&quot;</span>, <span class="string">&quot;7&quot;</span>,</span><br><span class="line">        <span class="string">&quot;status&quot;</span>, <span class="string">&quot;RESERVED&quot;</span>,</span><br><span class="line">        <span class="string">&quot;stock_held&quot;</span>, <span class="string">&quot;1&quot;</span>,</span><br><span class="line">        <span class="string">&quot;user_acquired_held&quot;</span>, <span class="string">&quot;1&quot;</span></span><br><span class="line">));</span><br><span class="line"></span><br><span class="line">redis.template.opsForZSet().add(pendingKey, <span class="string">&quot;7&quot;</span>, <span class="number">1</span>);</span><br></pre></td></tr></table></figure>
+
+<p>然后把 Hash 删掉。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">redis.template.delete(reservationKey);</span><br><span class="line"></span><br><span class="line">assertThat(release()).isEqualTo(<span class="number">1L</span>);</span><br><span class="line">assertThat(release()).isZero();</span><br><span class="line"></span><br><span class="line">assertReleased();</span><br></pre></td></tr></table></figure>
+
+<p>这里没有坐在电脑前等 Hash 自己过期，直接构造了它过期之后的状态。</p>
+<p>第一步是测试自己做的。</p>
+<p>所以第三步执行的时候，我知道这笔 pending 是怎么来的，也知道这笔库存之前有没有退过。</p>
+<p>换成一份历史快照，打开 Redis 一看，Hash 没了，pending 里躺着一个格式正确的 ID。</p>
+<p>现在请把第一步证明一下。</p>
+<p>这就是我最后没法直接放行存量升级的原因。</p>
+<h2 id="对账改成跳过异常-member，还得停写吗？"><a href="#对账改成跳过异常-member，还得停写吗？" class="headerlink" title="对账改成跳过异常 member，还得停写吗？"></a>对账改成跳过异常 member，还得停写吗？</h2><p>得。</p>
+<p>不过先看 R13 改完以后，对账任务大致怎么处理。</p>
+<table>
+<thead>
+<tr>
+<th>扫到什么</th>
+<th>怎么办</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>7.5819805086497e+18</code>，解析失败</td>
+<td>保留原文和 score，跳过</td>
+</tr>
+<tr>
+<td><code>+123</code>、<code>00123</code>，能转成 <code>Long</code>，但不是规范的正十进制 ID</td>
+<td>同样保留，跳过</td>
+</tr>
+<tr>
+<td>格式正确，查不到数据库预约</td>
+<td>同样保留，跳过</td>
+</tr>
+<tr>
+<td>精确 ID，能关联到 <code>FAILED</code> 或 <code>CLOSED</code> 的预约</td>
+<td>继续调原来的受限回补 Lua</td>
+</tr>
+</tbody></table>
+<p>第二行很容易漏。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Long.valueOf(<span class="string">&quot;00123&quot;</span>); <span class="comment">// 123</span></span><br><span class="line">Long.valueOf(<span class="string">&quot;+123&quot;</span>);  <span class="comment">// 123</span></span><br><span class="line">Long.valueOf(<span class="string">&quot;123&quot;</span>);   <span class="comment">// 123</span></span><br></pre></td></tr></table></figure>
+
+<p>可在 ZSet 里，你删一个 <code>&quot;123&quot;</code> 试试，<code>&quot;00123&quot;</code> 还好好地待在那儿。</p>
+<p>所以这里还要检查一下，转成 <code>Long</code> 之后再转回来，和原始 member 是不是同一个字符串。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (reservationId &lt;= <span class="number">0</span></span><br><span class="line">        || !reservationId.toString().equals(reservationIdText)) &#123;</span><br><span class="line">    <span class="keyword">return</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>第三行也挺纠结。</p>
+<p>前面说过，先 Redis 预扣，再 MySQL 提交。</p>
+<p>刚好扫在这两步中间，当然查不到预约。</p>
+<p>等事务提交完，下次扫还能接着处理。</p>
+<p>要是事务失败了，应用会尝试补偿。</p>
+<p>但万一进程中断了，或者补偿也失败了，就真有可能只剩一笔 Redis 预扣。</p>
+<p>现在后台也不会自动释放这种无法确认归属的孤立持有了。</p>
+<p>代价是这份库存可能一直占着，得把证据留下来另行核定。</p>
+<p>当时还留下了另一个问题。</p>
+<p>异常记录一直占着扫描结果的第一页，后面的合法预约怎么办？</p>
+<p>这个问题后来在 R11 单独处理了，默认批次容量仍然是 200。最终版本还增加了 Hash 身份冲突检查，执行前重新核对 pending 和到期资格等保护。</p>
+<p>这个坑也挺有意思，留到下一篇讲。</p>
+<h3 id="那为啥还要停写？"><a href="#那为啥还要停写？" class="headerlink" title="那为啥还要停写？"></a>那为啥还要停写？</h3><p>看最后一行。</p>
+<p>假设迁移脚本很热心，从 MySQL 里捞出 A 和 B，把那条科学计数法的 member 删掉，往 pending 里补上两个精确 ID。</p>
+<p>这下格式校验能过了，数据库能查到了，状态也是 <code>FAILED</code>。</p>
+<p>对账任务终于可以正常工作了。</p>
+<p>原来的回补 Lua 会查精确 pending、完成标记，Hash 还在的话也会核对预约 ID 和完成状态，再验证配额。</p>
+<p>可如果 Hash 和 marker 恰好都过期了，配额又还有一份呢？</p>
+<p>回到上面的 caseA。</p>
+<table>
+<thead>
+<tr>
+<th>预约</th>
+<th>真实情况</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td>已经回补过</td>
+</tr>
+<tr>
+<td>B</td>
+<td>还没有回补</td>
+</tr>
+</tbody></table>
+<p>现在占着配额的是 B。</p>
+<p>我亲手给已经退过的 A 补了一条精确 pending，A 先被扫到，就有可能拿着 B 的那一份配额把库存又退了。</p>
+<p>再翻一下回补 Lua。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> stockHeld = <span class="string">&#x27;1&#x27;</span></span><br><span class="line"><span class="keyword">local</span> userAcquiredHeld = <span class="string">&#x27;1&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> reservationExists <span class="keyword">then</span></span><br><span class="line">    <span class="comment">-- 省略身份和完成状态检查</span></span><br><span class="line"></span><br><span class="line">    stockHeld = <span class="built_in">tostring</span>(</span><br><span class="line">        redis.call(<span class="string">&#x27;HGET&#x27;</span>, reservationKey, <span class="string">&#x27;stock_held&#x27;</span>) <span class="keyword">or</span> <span class="string">&#x27;0&#x27;</span></span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line">    userAcquiredHeld = <span class="built_in">tostring</span>(</span><br><span class="line">        redis.call(<span class="string">&#x27;HGET&#x27;</span>, reservationKey, <span class="string">&#x27;user_acquired_held&#x27;</span>) <span class="keyword">or</span> <span class="string">&#x27;0&#x27;</span></span><br><span class="line">    )</span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p>注意这两个变量的默认值。</p>
+<p>当整个 Hash 已经不存在的时候，下面这个 <code>if</code> 根本不会进去。</p>
+<p>两个变量还是 <code>&#39;1&#39;</code>。</p>
+<p>再往下看。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> decrementQuota =</span><br><span class="line">    userAcquiredHeld == <span class="string">&#x27;1&#x27;</span></span><br><span class="line">    <span class="keyword">and</span> hasPositiveQuota(redis.call(<span class="string">&#x27;GET&#x27;</span>, userAcquiredKey))</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> stockHeld == <span class="string">&#x27;1&#x27;</span> <span class="keyword">then</span></span><br><span class="line">    redis.call(<span class="string">&#x27;INCR&#x27;</span>, stockKey)</span><br><span class="line"><span class="keyword">end</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> decrementQuota <span class="keyword">then</span></span><br><span class="line">    redis.call(<span class="string">&#x27;DECR&#x27;</span>, userAcquiredKey)</span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p>配额是否为正，控制的是配额要不要减一。</p>
+<p>库存要不要加一，看的是 <code>stockHeld</code>。</p>
+<p>所以还有一个更麻烦的问题。</p>
+<p>假设刚才 A 已经错误地回补了一次，配额现在变成 0 了。</p>
+<p>轮到 B 的时候，B 的 Hash 也没了，完成标记也没有，精确 pending 却被我补上了。</p>
+<p>其他条件都满足，配额为 0，库存还能加吗？</p>
+<p>能。</p>
+<p>把这个假设继续算下去。</p>
+<p>假设初始库存是 10，A 和 B 各预扣一份，A 曾经正常回补过一次。</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th align="right">库存</th>
+<th align="right">用户已占配额</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>预扣 A、B</td>
+<td align="right">8</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>A 正常回补</td>
+<td align="right">9</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>历史证据过期，迁移脚本补造 A、B 的 pending</td>
+<td align="right">9</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>A 再次被回补</td>
+<td align="right">10</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>B 被回补</td>
+<td align="right">11</td>
+<td align="right">0</td>
+</tr>
+</tbody></table>
+<p>这张表是根据脚本执行条件推演的假设场景，不是实际历史库存读数。</p>
+<p>现在库存 11，配额 0。</p>
+<p>你要是只检查用户配额，甚至还挺正常的（笑）。</p>
+<p><strong>迁移脚本补上的这条记录，恰好是回补脚本用来判断能不能动库存的依据。</strong></p>
+<p>停写也是为了这个。旧版本还在写，新的碰撞 member 就会继续产生；新版本的对账和回补一上线，又可能对还没核验的数据动手。得先冻住，拿到一份不再变化的快照，才谈得上核查。</p>
+<p>最后我决定，遇到历史库存归属歧义，整批阻断存量升级。</p>
+<p>先停掉旧版本相关写入，保留可追溯的数据快照。在启动新版本的消费者、对账任务及其他写入端之前，对整批存量做只读核查。</p>
+<p>能追到逐笔预扣、建单和回补历史的，按证据核定。</p>
+<p>归属冲突、无法确认有没有退过的，保留原始线索，另行核查。</p>
+<p>整批达不到放行条件，就阻断这次带存量的直接升级。</p>
+<p>这里还有一个限制。</p>
+<p>目前应用本身没有自动强制执行这套存量升级准入流程。要是有人绕过检查，直接拿着一份未经核验的历史数据库和 Redis 启动应用，现有的对账及回补入口仍然可能被触发。</p>
+<p>所以我最终冻结下来的 Baseline V2，支持范围限定为：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">CLEAN INITIALIZATION ONLY</span><br></pre></td></tr></table></figure>
+
+<p>全新初始化 MySQL、Redis 和 RabbitMQ，不继承未经核验的历史业务数据、库存、配额、pending 和历史消息。</p>
+<p>历史存量升级以后要做，再单独验收。</p>
+<p>我当前的目标是建立一套可信、可重复初始化的交易系统和 Agent Runtime 基线，后面还要拿它做 Agent Eval。</p>
+<p>暂时没有打算为了这个问题，再给自己造一个完整的历史数据治理平台（笑）。</p>
+<h2 id="补个后续，Redis-扣了库存，MySQL-还没来得及写，进程真挂了怎么办？"><a href="#补个后续，Redis-扣了库存，MySQL-还没来得及写，进程真挂了怎么办？" class="headerlink" title="补个后续，Redis 扣了库存，MySQL 还没来得及写，进程真挂了怎么办？"></a>补个后续，Redis 扣了库存，MySQL 还没来得及写，进程真挂了怎么办？</h2><p>前面提到这个窗口的时候，我是顺着源码看到的。</p>
+<p>后来做 R11 和最终工程验收的时候，还真让我测出来了。</p>
+<p>在最终验收的 FA05 实验里，我在全新隔离环境中，通过真实的普通用户注册入口建立测试用户，准备合法的券模板，再通过实际 HTTP 业务入口发起秒杀预扣。</p>
+<p>然后在 Redis 预扣完成、MySQL 第一次预约写入之前，直接终止测试进程。</p>
+<p>HTTP 客户端那边观察到连接断开。</p>
+<p>再去独立查 MySQL 和 Redis。</p>
+<table>
+<thead>
+<tr>
+<th>观察项</th>
+<th>进程中断后</th>
+<th>四个多小时后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Redis 库存</td>
+<td>9</td>
+<td>9</td>
+</tr>
+<tr>
+<td>用户已占配额</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>pending</td>
+<td>存在</td>
+<td>存在</td>
+</tr>
+<tr>
+<td>预约 Hash</td>
+<td>存在</td>
+<td>已过期</td>
+</tr>
+<tr>
+<td>回补完成标记</td>
+<td>没有</td>
+<td>没有</td>
+</tr>
+<tr>
+<td>MySQL 库存</td>
+<td>10</td>
+<td>10</td>
+</tr>
+<tr>
+<td>MySQL 预约</td>
+<td>0 条</td>
+<td>0 条</td>
+</tr>
+<tr>
+<td>建单 Outbox</td>
+<td>0 条</td>
+<td>0 条</td>
+</tr>
+<tr>
+<td>订单</td>
+<td>0 条</td>
+<td>0 条</td>
+</tr>
+</tbody></table>
+<p>这次我还赶在 Hash 过期之前留下了原始快照，两个持有标志都是 1。</p>
+<p>第一次后台告警是在进程中断大约 31 秒之后。</p>
+<p>然后把证据交给只读诊断脚本。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">INDETERMINATE</span><br><span class="line">BLOCKED</span><br><span class="line">automatic_write = false</span><br></pre></td></tr></table></figure>
+
+<p>四个多小时以后，Hash 已经没了。</p>
+<p>库存还是 9，配额还是 1，pending 那条记录和它原来的 score 都还在。</p>
+<p>这笔孤立持有最终登记的状态也很老实。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">OPEN / HELD</span><br></pre></td></tr></table></figure>
+
+<p>它还占着库存。</p>
+<p>目前预约 Hash 的生命周期大约是 15 分钟，后台告警又有限频和抽样机制。这次实验赶得及留下证据，不代表每一笔异常都能赶得及。</p>
+<p>人工核查要多久，也没有经过验证。</p>
+<p>这些限制最后都保留在了冻结记录里。</p>
+<p>至于为什么我明明亲手制造了这次进程中断，知道它是怎么来的，最后还要让系统给我返回一个 <code>INDETERMINATE</code>……</p>
+<p>这个我也想单独写一篇。</p>
+<h2 id="关于这次实验的证据范围"><a href="#关于这次实验的证据范围" class="headerlink" title="关于这次实验的证据范围"></a>关于这次实验的证据范围</h2><p>最后交代一下版本。</p>
+<p>这次 R13 从 R08 的提交往回查。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">R08</span><br><span class="line">bd8cf5839c8009e32fbfb6ec4d769ba8b0e3f726</span><br><span class="line"></span><br><span class="line">R06，也就是 R08 的直接父提交</span><br><span class="line">7cff30d02e3aa7c230778f596a585ec769c1bb85</span><br></pre></td></tr></table></figure>
+
+<p>旧版预扣脚本取自 R06，R08 修复新预约的 ID 写入，R13 继续处理历史身份碰撞、证据保护和升级限制。</p>
+<p>两个不同的预约 ID 撞成一个 member，是隔离环境实测到的。</p>
+<p>旧 Hash 里的错误 ID 恰好对应另一笔合法新预约，也是专门构造并实际跑过回归的。</p>
+<p>Redis 已扣、MySQL 还没写入就发生进程中断的窗口，后续也通过独立进程实验验证了。</p>
+<p>前面 caseA、caseB 和人为补造 pending 之后库存可能变成 11 的例子，是为了说明信息不足时的业务风险推演。</p>
+<p>至于真实历史生产环境到底有没有、还有多少这样的预约，没有拿到授权的历史生产快照。</p>
+<p>结论仍然是 <code>UNVERIFIED</code>。</p>
+<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>回头看，开头那条断言跟最后那个升级决定，问的其实是同一个问题。</p>
+<p>测试跑完，我指着 <code>ZSCORE</code> 返回的 <code>nil</code> 说，B 已经退了。</p>
+<p>那你先让我看看，退之前 B 在不在？</p>
+<p>准备升级，我指着 pending 里的 B 说，B 还没退。</p>
+<p>那你先让我看看，这条 B 是当初预扣写进去的，还是刚才迁移脚本补进去的？</p>
+<p>写测试的时候，把断言往前挪几行就能看见。</p>
+<p>查历史数据的时候，能回答这个问题的那份记录，可能已经过期了。</p>
+
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="followme">
+  <span>欢迎关注我的其它发布渠道</span>
+
+  <div class="social-list">
+
+      <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+      </div>
+  </div>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/Redis/" rel="tag"># Redis</a>
+              <a href="/tags/Java-Long/" rel="tag"># Java Long</a>
+              <a href="/tags/Lua-number/" rel="tag"># Lua number</a>
+              <a href="/tags/IEEE-754/" rel="tag"># IEEE 754</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/17/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9CBaseline-V2-%E6%AD%A3%E5%BC%8F%E5%86%BB%E7%BB%93%E5%AE%8C%E6%88%90%EF%BD%9E%E4%BB%8E11%E6%9C%8827%E6%97%A5%E5%88%B012%E6%9C%8817%E6%97%A5%EF%BC%8C%E6%80%BB%E7%AE%97%E5%AE%8C%E5%B7%A5%E5%95%A6/" rel="prev" title="日常记录｜Baseline V2 正式冻结完成～从11月27日到12月16日，总算完工啦">
+                  <i class="fa fa-angle-left"></i> 日常记录｜Baseline V2 正式冻结完成～从11月27日到12月16日，总算完工啦
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">之瑞</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="christmas-tree-tools">
+  <button class="back-to-top christmas-back-to-top" type="button" aria-label="点亮圣诞树回到顶部" title="点亮圣诞树回到顶部">
+    
+    <span class="christmas-scroll-percent" aria-hidden="true">0%</span>
+    <i class="christmas-star-topper" aria-hidden="true">✦</i>
+    <i class="christmas-tree-face" aria-hidden="true">🎄</i>
+  </button>
+  <button class="christmas-gift-toggle" type="button" aria-label="打开圣诞彩蛋" aria-expanded="false" aria-controls="christmas-gift-panel">
+    <span aria-hidden="true">🎁</span>
+  </button>
+  <div class="christmas-gift-panel" id="christmas-gift-panel" hidden>
+    <p class="christmas-top-tip">点亮圣诞树回到顶部 ↑</p>
+    <p class="christmas-greeting">圣诞快乐，拆份冬夜签～</p>
+    <div class="christmas-gift-actions">
+      <button type="button" data-christmas-action="wish">🎁 拆圣诞签</button>
+      <button type="button" data-christmas-action="snow" aria-pressed="false">❄️ 暂停飘雪</button>
+    </div>
+    <p class="christmas-reply" role="status" aria-live="polite" aria-atomic="true">冬夜炉火 · 愿岁末常暖。</p>
+  </div>
+  <div class="christmas-sparkles" aria-hidden="true"></div>
+</div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script><snow-fall count="38" mobile-count="16"></snow-fall>
+<div class="seasonal-edge-scene" aria-hidden="true">
+  <span class="christmas-edge-star">✦</span>
+  <span class="christmas-edge-flake">❄</span>
+</div>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script>
+</body>
+</html>
