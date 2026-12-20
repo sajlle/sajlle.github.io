@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
+
+<link rel="stylesheet" href="/css/main.css?v=4b9d450da8e7">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="TL;DR 同一笔秒杀预约，回补两次，两次都报错，库存从 9 变成了 10，又变成了 11。这个完整过程是在隔离的 Redis 8.10.2 上测到的。 旧脚本先 INCR 库存，再读用户配额。这次配额转不成数字，Lua 拿 nil 跟 0 比大小，报错退出。前面加的库存留了下来，后面那句「这笔已经退过了」没来得及写。 最后我还是先 INCR，再 DECR。改的是执行 INCR 之前，我得先知道后">
+<meta property="og:type" content="article">
+<meta property="og:title" content="BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？">
+<meta property="og:url" content="https://sajlle.github.io/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/">
+<meta property="og:site_name" content="节点人生">
+<meta property="og:description" content="TL;DR 同一笔秒杀预约，回补两次，两次都报错，库存从 9 变成了 10，又变成了 11。这个完整过程是在隔离的 Redis 8.10.2 上测到的。 旧脚本先 INCR 库存，再读用户配额。这次配额转不成数字，Lua 拿 nil 跟 0 比大小，报错退出。前面加的库存留了下来，后面那句「这笔已经退过了」没来得及写。 最后我还是先 INCR，再 DECR。改的是执行 INCR 之前，我得先知道后">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-20T14:08:10.000Z">
+<meta property="article:author" content="之瑞">
+<meta property="article:tag" content="Lua">
+<meta property="article:tag" content="Redis">
+<meta property="article:tag" content="幂等">
+<meta property="article:tag" content="集成测试">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://sajlle.github.io/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/","path":"2026/12/20/BugFix｜Redis-Lua-明明是原子执行的，为什么我的库存越回补越多？/","title":"BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？ | 节点人生</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lozad.js/1.16.0/lozad.min.js" integrity="sha256-mOFREFhqmHeQbXpK2lp4nA3qooVgACfh88fpJftLBbc=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/"},"headline":"BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？","description":"TL;DR 同一笔秒杀预约，回补两次，两次都报错，库存从 9 变成了 10，又变成了 11。这个完整过程是在隔离的 Redis 8.10.2 上测到的。 旧脚本先 INCR 库存，再读用户配额。这次配额转不成数字，Lua 拿 nil 跟 0 比大小，报错退出。前面加的库存留了下来，后面那句「这笔已经退过了」没来得及写。 最后我还是先 INCR，再 DECR。改的是执行 INCR 之前，我得先知道…","datePublished":"2026-12-20T14:08:10.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","Redis","Lua","幂等"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="节点人生" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+<div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">节点人生<span class="seasonal-brand-icon" aria-hidden="true">🎄</span></p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">之瑞的技术复盘、AI Agent 实践与生活观察</p>
+    <p class="seasonal-tagline">冬夜炉火 · 愿岁末常暖</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-精选"><a href="/featured/" rel="section"><i class="fa fa-star fa-fw"></i>精选</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-系列"><a href="/series/" rel="section"><i class="fa fa-book-open fa-fw"></i>系列</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-github"><a href="https://github.com/sajlle" rel="section" target="_blank"><i class="fa fa-github fa-fw"></i>github</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="christmas-visuals" aria-hidden="true">
+  <span class="christmas-stars"></span>
+  <ul class="christmas-lightrope">
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+  <span class="christmas-north-star">✦</span>
+</div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#TL-DR"><span class="nav-number">1.</span> <span class="nav-text">TL;DR</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%8A%E4%B8%80%E7%AF%87%E6%9C%89%E5%8F%A5%E8%AF%9D%EF%BC%8C%E6%88%91%E5%86%99%E5%BE%97%E8%BF%98%E6%8C%BA%E8%BD%BB%E6%9D%BE%E7%9A%84"><span class="nav-number">2.</span> <span class="nav-text">上一篇有句话，我写得还挺轻松的</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%A0%E4%B8%BA%E6%88%91%E5%88%9A%E5%88%9A%E6%96%AD%E8%A8%80%E8%BF%87%EF%BC%8C%E8%BF%99%E6%AC%A1%E5%9B%9E%E8%A1%A5%E5%BE%97%E5%A4%B1%E8%B4%A5"><span class="nav-number">3.</span> <span class="nav-text">因为我刚刚断言过，这次回补得失败</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%AC%AC-66-%E8%A1%8C%E5%92%8C%E7%AC%AC-71-%E8%A1%8C"><span class="nav-number">4.</span> <span class="nav-text">第 66 行和第 71 行</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%82%A3-Redis-Lua-%E7%9A%84%E5%8E%9F%E5%AD%90%E6%80%A7%E5%91%A2%EF%BC%9F"><span class="nav-number">5.</span> <span class="nav-text">那 Redis Lua 的原子性呢？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E6%98%8E%E6%98%8E%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%E5%91%80"><span class="nav-number">6.</span> <span class="nav-text">我明明做了幂等呀</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%8A%8A%E8%AF%BB%E9%85%8D%E9%A2%9D%E7%9A%84%E4%BB%A3%E7%A0%81%E5%BE%80%E5%89%8D%E6%8C%AA%E4%B8%80%E4%B8%8B%E4%B8%8D%E5%B0%B1%E5%A5%BD%E4%BA%86%EF%BC%9F"><span class="nav-number">7.</span> <span class="nav-text">把读配额的代码往前挪一下不就好了？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%86%8D%E7%9C%8B%E6%9C%80%E5%90%8E%E4%B8%80%E8%A1%8C%EF%BC%8Cnan-%E6%80%8E%E4%B9%88%E8%BF%98%E6%88%90%E5%8A%9F%E4%BA%86%EF%BC%9F"><span class="nav-number">7.1.</span> <span class="nav-text">再看最后一行，nan 怎么还成功了？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%82%A3%E6%88%91%E5%85%88%E5%87%8F%E9%85%8D%E9%A2%9D%EF%BC%8C%E5%86%8D%E5%8A%A0%E5%BA%93%E5%AD%98%E5%91%A2%EF%BC%9F"><span class="nav-number">8.</span> <span class="nav-text">那我先减配额，再加库存呢？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%9C%80%E5%90%8E%E6%80%8E%E4%B9%88%E6%94%B9%E7%9A%84%EF%BC%9F"><span class="nav-number">9.</span> <span class="nav-text">最后怎么改的？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%80%8E%E4%B9%88%E5%8F%88%E5%9C%A8%E6%AF%94%E5%AD%97%E7%AC%A6%E4%B8%B2%EF%BC%9F"><span class="nav-number">9.1.</span> <span class="nav-text">怎么又在比字符串？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%BA%E5%95%A5%E4%B8%8D%E9%A1%BA%E4%BE%BF%E6%8A%8A%E5%BA%93%E5%AD%98%E4%B9%9F-GET-%E5%87%BA%E6%9D%A5%E6%A0%A1%E9%AA%8C%E4%B8%80%E9%81%8D%EF%BC%9F"><span class="nav-number">9.2.</span> <span class="nav-text">为啥不顺便把库存也 GET 出来校验一遍？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%98%E6%9C%89%E4%B8%AA%E8%B7%9F%E9%85%8D%E9%A2%9D%E6%B2%A1%E5%85%B3%E7%B3%BB%E7%9A%84%E6%94%B9%E5%8A%A8"><span class="nav-number">9.3.</span> <span class="nav-text">还有个跟配额没关系的改动</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E5%90%8E%E9%9D%A2%E5%87%A0%E8%A1%8C%E5%91%A2%EF%BC%9F"><span class="nav-number">9.4.</span> <span class="nav-text">那后面几行呢？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%BF%AE%E6%94%B9%E4%B9%8B%E5%90%8E%E5%86%8D%E8%B7%91%E4%B8%80%E9%81%8D%EF%BC%8C%E8%BF%98%E6%98%AF%E6%8A%A5%E9%94%99"><span class="nav-number">10.</span> <span class="nav-text">修改之后再跑一遍，还是报错</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%B0%81%E8%BF%99%E4%B9%88%E9%97%B2%EF%BC%8C%E5%90%8C%E4%B8%80%E7%AC%94%E5%A4%B1%E8%B4%A5%E7%9A%84%E9%A2%84%E7%BA%A6%E8%BF%98%E7%BB%99%E6%88%91%E9%80%80%E4%B8%A4%E6%AC%A1%EF%BC%9F"><span class="nav-number">11.</span> <span class="nav-text">谁这么闲，同一笔失败的预约还给我退两次？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%93%8E%EF%BC%8C%E6%9C%80%E5%90%8E%E9%82%A3%E4%B8%AA-true-%E6%98%AF%E5%95%A5%E6%84%8F%E6%80%9D%EF%BC%9F"><span class="nav-number">11.1.</span> <span class="nav-text">哎，最后那个 true 是啥意思？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B9%8B%E5%89%8D%E4%B8%8D%E6%98%AF%E8%BF%98%E6%B5%8B%E8%BF%87%E5%B9%B6%E5%8F%91%E5%9B%9E%E8%A1%A5%E5%90%97%EF%BC%9F"><span class="nav-number">12.</span> <span class="nav-text">之前不是还测过并发回补吗？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%99%E6%AC%A1%E5%AE%9E%E9%99%85%E6%B5%8B%E5%88%B0%E4%BA%86%E5%93%AA%E5%84%BF"><span class="nav-number">13.</span> <span class="nav-text">这次实际测到了哪儿</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%94%B6%E6%9D%9F"><span class="nav-number">14.</span> <span class="nav-text">收束</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="之瑞"
+      src="/images/avatar-code-illustration-2026.webp">
+  <p class="site-author-name" itemprop="name">之瑞</p>
+  <div class="site-description" itemprop="description">之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">276</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">49</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">333</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？ | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-20 14:08:10" itemprop="dateCreated datePublished" datetime="2026-12-20T14:08:10+00:00">2026-12-20 14:08:10</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/BugFix/" itemprop="url" rel="index"><span itemprop="name">BugFix</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>同一笔秒杀预约，回补两次，两次都报错，库存从 9 变成了 10，又变成了 11。这个完整过程是在隔离的 Redis 8.10.2 上测到的。</li>
+<li>旧脚本先 <code>INCR</code> 库存，再读用户配额。这次配额转不成数字，Lua 拿 <code>nil</code> 跟 0 比大小，报错退出。前面加的库存留了下来，后面那句「这笔已经退过了」没来得及写。</li>
+<li>最后我还是先 <code>INCR</code>，再 <code>DECR</code>。改的是执行 <code>INCR</code> 之前，我得先知道后面那个 <code>DECR</code> 到底能不能做。</li>
+</ul>
+<h2 id="上一篇有句话，我写得还挺轻松的"><a href="#上一篇有句话，我写得还挺轻松的" class="headerlink" title="上一篇有句话，我写得还挺轻松的"></a>上一篇有句话，我写得还挺轻松的</h2><p>上一篇讲两个预约 ID 怎么在 Redis 里撞成了同一个。写到后来，我又造了笔新预约，管它叫 C。</p>
+<p>中间有这么一句。</p>
+<blockquote>
+<p>我让 C 也走一次建单失败，又故意把它的配额临时改成非法值，让这笔预约在 DLQ 处理时暂时无法回补，留给后面的对账任务。</p>
+</blockquote>
+<p>这段当时一行就写过去了。</p>
+<p>现在把它拎出来看一下。</p>
+<p>我想让库存暂时别加回来。</p>
+<p>于是我把用户配额改坏了。</p>
+<p>哎？</p>
+<p><strong>我改的是配额，我凭啥觉得库存就不会动了？</strong></p>
+<p>这个我还真测过。</p>
+<p>上篇那笔 C 做实验的时候，回补脚本已经改好了。今天往前倒一倒，看一下改之前的版本。</p>
+<p>上篇结尾那个 200 条的坑，这篇先不填，让更早的 R01 插个队。</p>
+<p>这回不用上篇那两个差 1 的 19 位 ID 了。为了测这一个问题，集成测试里的预约 ID 就叫这么个数。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">7</span><br></pre></td></tr></table></figure>
+
+<p>我把预扣成功、还在等建单的预约 ID 放在一个 ZSet 里，叫 pending。建单失败走回补入口，会先拿着预约 ID 去 pending 里找。</p>
+<p>上篇拿着原始 ID 去查，查不到。</p>
+<p>这回 7 在里面待得好好的。</p>
+<p>然后库存断言又挂了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">[stock after rejection 1]</span><br><span class="line">expected: &quot;9&quot;</span><br><span class="line"> but was: &quot;10&quot;</span><br></pre></td></tr></table></figure>
+
+<p>哎，等一下。</p>
+<p>上一篇费半天劲，想让这个 9 变成 10。</p>
+<p>现在好不容易给你加到 10 了，怎么又不乐意了？</p>
+<h2 id="因为我刚刚断言过，这次回补得失败"><a href="#因为我刚刚断言过，这次回补得失败" class="headerlink" title="因为我刚刚断言过，这次回补得失败"></a>因为我刚刚断言过，这次回补得失败</h2><p>我这边秒杀是先在 Redis 里扣掉一份库存，给这个用户记一份已占用的配额，再异步建单。</p>
+<p>假设这张券一共 10 份，用户抢了一份。建单最后失败了，我要把这一份退回去。</p>
+<table>
+<thead>
+<tr>
+<th>什么时候</th>
+<th align="right">剩余库存</th>
+<th align="right">这个用户已占用的配额</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>抢之前</td>
+<td align="right">10</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>预扣成功</td>
+<td align="right">9</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>建单失败，回补完成</td>
+<td align="right">10</td>
+<td align="right">0</td>
+</tr>
+</tbody></table>
+<p>这里的配额记的是<strong>已经占了几份</strong>，所以退的时候要减一。</p>
+<p>给这条链路补集成测试的时候，我在隔离 Redis 里准备了一笔预扣快照。预约 ID 是 <code>7</code>，库存是 <code>9</code>，配额是 <code>1</code>，<code>stock_held</code> 和 <code>user_acquired_held</code> 都是 <code>1</code>，表示这份库存和配额还占着。pending 里也有它。</p>
+<p>然后我就改了一个地方。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">redis.template.opsForValue().set(keys.get(<span class="number">2</span>), <span class="string">&quot;invalid&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p><code>keys.get(2)</code> 就是这个用户在这张券上的配额 key。</p>
+<p>我想看一下，万一配额坏了，等我把这个数据修好，原来的预约还能不能接着退。</p>
+<p>测试里的 <code>release()</code> 会调项目实际的回补 Lua。下面是 <code>SeckillPendingHoldRollbackIT</code> 里的几行，先把循环拿掉。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">error</span> <span class="operator">=</span> assertThrows(DataAccessException.class, <span class="built_in">this</span>::release);</span><br><span class="line"></span><br><span class="line">assertThat(error.getMostSpecificCause())</span><br><span class="line">        .isInstanceOf(RedisCommandExecutionException.class);</span><br><span class="line"></span><br><span class="line">recordState(<span class="string">&quot;rejection-1&quot;</span>);</span><br><span class="line"></span><br><span class="line">assertThat(redis.template.opsForValue().get(keys.get(<span class="number">1</span>)))</span><br><span class="line">        .as(<span class="string">&quot;stock after rejection 1&quot;</span>)</span><br><span class="line">        .isEqualTo(<span class="string">&quot;9&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>前两个断言都过了。</p>
+<p>确实抛了异常，往下翻也确实是 Redis 执行命令时报的错。</p>
+<p>再单独发一条 <code>GET</code> 去看库存。</p>
+<p>10。</p>
+<p>我顺手把旁边几个 key 也查了一遍。这是修复前在 Redis 7.2.13 上跑出来的结果。</p>
+<table>
+<thead>
+<tr>
+<th>查什么</th>
+<th>调用前</th>
+<th>报错回来以后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET</code> 库存</td>
+<td><code>9</code></td>
+<td><code>10</code></td>
+</tr>
+<tr>
+<td><code>GET</code> 已占用配额</td>
+<td><code>invalid</code></td>
+<td><code>invalid</code></td>
+</tr>
+<tr>
+<td><code>ZSCORE pending 7</code></td>
+<td><code>1.0</code></td>
+<td><code>1.0</code></td>
+</tr>
+<tr>
+<td><code>GET</code> 这笔预约的回补完成标记</td>
+<td>没有</td>
+<td>没有</td>
+</tr>
+</tbody></table>
+<p>这里的 <code>1.0</code> 是我给测试数据填的 score。实际预扣写的是毫秒时间戳。</p>
+<p>我就想问问这笔预约。</p>
+<p>你到底退过没有？</p>
+<p>看库存，退了。</p>
+<p>看回补完成标记，没记。</p>
+<p>再看 pending，还在那儿排着队等我退。</p>
+<h2 id="第-66-行和第-71-行"><a href="#第-66-行和第-71-行" class="headerlink" title="第 66 行和第 71 行"></a>第 66 行和第 71 行</h2><p>翻一下当时的 <code>rollbackSeckillReservationHold.lua</code>。</p>
+<p>名字还挺应景的（笑）。</p>
+<p>旧版第 65 到 74 行原样贴出来。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> stockHeld == <span class="string">&#x27;1&#x27;</span> <span class="keyword">then</span></span><br><span class="line">    redis.call(<span class="string">&#x27;INCR&#x27;</span>, stockKey)</span><br><span class="line"><span class="keyword">end</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> userAcquiredHeld == <span class="string">&#x27;1&#x27;</span> <span class="keyword">then</span></span><br><span class="line">    <span class="keyword">local</span> current = <span class="built_in">tonumber</span>(redis.call(<span class="string">&#x27;GET&#x27;</span>, userAcquiredKey) <span class="keyword">or</span> <span class="string">&#x27;0&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> current &gt; <span class="number">0</span> <span class="keyword">then</span></span><br><span class="line">        redis.call(<span class="string">&#x27;DECR&#x27;</span>, userAcquiredKey)</span><br><span class="line">    <span class="keyword">end</span></span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p>第 66 行，<code>stockHeld</code> 是 <code>&#39;1&#39;</code>，加库存。</p>
+<p>第 70 行，取配额。</p>
+<p>这里我还挺贴心，怕这个 key 不存在，给它加了个 <code>or &#39;0&#39;</code>。</p>
+<p>拿刚才那笔数据代进去看看。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> current = <span class="built_in">tonumber</span>(<span class="string">&#x27;invalid&#x27;</span> <span class="keyword">or</span> <span class="string">&#x27;0&#x27;</span>)</span><br></pre></td></tr></table></figure>
+
+<p><code>&#39;invalid&#39;</code> 在 Lua 里是真值，<code>or</code> 后面那个 <code>&#39;0&#39;</code> 根本用不上。</p>
+<p>再算一步。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> current = <span class="built_in">tonumber</span>(<span class="string">&#x27;invalid&#x27;</span>)  <span class="comment">-- nil</span></span><br></pre></td></tr></table></figure>
+
+<p>然后第 71 行。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> current &gt; <span class="number">0</span> <span class="keyword">then</span></span><br></pre></td></tr></table></figure>
+
+<p>拿 <code>nil</code> 跟 0 比大小。</p>
+<p>预验收那次，Redis 把行号都给我指出来了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ERR user_script:71: attempt to compare number with nil</span><br></pre></td></tr></table></figure>
+
+<p>那我标记回补完成的代码写在哪儿？</p>
+<p>紧挨着，在它下面。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> reservationExists <span class="keyword">then</span></span><br><span class="line">    redis.call(<span class="string">&#x27;HSET&#x27;</span>, reservationKey,</span><br><span class="line">        <span class="string">&#x27;status&#x27;</span>, finalStatus,</span><br><span class="line">        <span class="string">&#x27;failReason&#x27;</span>, failReason,</span><br><span class="line">        <span class="string">&#x27;stock_held&#x27;</span>, <span class="string">&#x27;0&#x27;</span>,</span><br><span class="line">        <span class="string">&#x27;user_acquired_held&#x27;</span>, <span class="string">&#x27;0&#x27;</span>,</span><br><span class="line">        <span class="string">&#x27;rollback_done&#x27;</span>, <span class="string">&#x27;1&#x27;</span></span><br><span class="line">    )</span><br><span class="line"><span class="keyword">end</span></span><br><span class="line">redis.call(<span class="string">&#x27;SET&#x27;</span>, rollbackMarkerKey, <span class="string">&#x27;1&#x27;</span>, <span class="string">&#x27;PX&#x27;</span>, markerTtlMs)</span><br><span class="line">redis.call(<span class="string">&#x27;ZREM&#x27;</span>, reservationPendingZsetKey, reservationId)</span><br><span class="line">redis.call(<span class="string">&#x27;DEL&#x27;</span>, requestIdKey)</span><br><span class="line"></span><br><span class="line"><span class="keyword">return</span> <span class="number">1</span></span><br></pre></td></tr></table></figure>
+
+<p>得先从第 71 行活着出来，才能执行到这里。</p>
+<h2 id="那-Redis-Lua-的原子性呢？"><a href="#那-Redis-Lua-的原子性呢？" class="headerlink" title="那 Redis Lua 的原子性呢？"></a>那 Redis Lua 的原子性呢？</h2><p>顺便交代一下版本。项目正式回归用的是 Redis 7.2.13，最早那次预验收和这篇里另外做的几个小实验用的是 Redis 8.10.2。</p>
+<p>旧脚本报错回来，库存已经从 9 加到了 10，这个现象两个版本上都看到了。后面那几个特殊的字符串能不能转成数字，咱们跟着各自的实验看。</p>
+<p>为了写这篇，我把预约、用户配额、消息队列这些东西全拿掉，单独起了一个空的 Redis 8.10.2，跑了下面几行。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">&gt; SET demo:stock 9</span><br><span class="line">OK</span><br><span class="line"></span><br><span class="line">&gt; EVAL &quot;redis.call(&#x27;INCR&#x27;, KEYS[1]); error(&#x27;oops&#x27;, 0)&quot; 1 demo:stock</span><br><span class="line">ERR oops script: bec01d4b02a42449aeffc5cdf53f1eb427024236, on @user_script:1.</span><br><span class="line"></span><br><span class="line">&gt; GET demo:stock</span><br><span class="line">10</span><br></pre></td></tr></table></figure>
+
+<p>就两句。加一，然后故意报错。</p>
+<p>看一下 <a target="_blank" rel="noopener" href="https://redis.io/docs/latest/develop/programmability/eval-intro/">Redis 对 Lua 原子执行的说明</a>。假如有个别的请求也要来买这张券，它能不能刚好插进我加库存和退配额的两行代码中间？</p>
+<p>不能。</p>
+<p>现在换个问法。</p>
+<p>我自己在第二句把自己弄挂了。等我执行结束，刚才那个买券的请求终于可以进来了。</p>
+<p><strong>它能看到几份库存？</strong></p>
+<p>10。</p>
+<p>这次连第二个客户端都不用开。等 <code>EVAL</code> 把错误返回给我，我自己再发一条 <code>GET</code>，就能看见第一个命令写进去的值。</p>
+<p>Redis 没有撤销那次成功的 <code>INCR</code>。</p>
+<p>我给项目里的脚本起名叫 <code>rollbackSeckillReservationHold</code>，是因为我要把秒杀预扣给回滚了。</p>
+<p>至于 rollback 自己执行到一半挂了，谁来给它 rollback？</p>
+<p>好问题。</p>
+<h2 id="我明明做了幂等呀"><a href="#我明明做了幂等呀" class="headerlink" title="我明明做了幂等呀"></a>我明明做了幂等呀</h2><p>我还做了好几层呢。</p>
+<p>假设现在马上用 7 号预约重试。把旧脚本从头再读一遍，看看走到 <code>INCR</code> 之前，有没有哪一步能拦住它。</p>
+<table>
+<thead>
+<tr>
+<th>第二次过来要查什么</th>
+<th>第一次在第 71 行报错后，按代码走一遍</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>这笔预约还在 pending 吗？</td>
+<td>在，<code>ZREM</code> 还没执行</td>
+</tr>
+<tr>
+<td>独立的回补完成标记写了吗？</td>
+<td>没有，<code>SET</code> 还没执行</td>
+</tr>
+<tr>
+<td>Hash 里的预约 ID 对得上吗？</td>
+<td>对得上，还是 <code>7</code></td>
+</tr>
+<tr>
+<td>Hash 里的 <code>rollback_done</code> 是 <code>1</code> 吗？</td>
+<td>没有，<code>HSET</code> 还没执行</td>
+</tr>
+<tr>
+<td><code>stock_held</code> 还是 <code>1</code> 吗？</td>
+<td>是，也在那条 <code>HSET</code> 里改</td>
+</tr>
+</tbody></table>
+<p>一路走下来。</p>
+<p>该拦的地方一个都没有拦。</p>
+<p>倒是上次唯一改成功的那个值，库存从 9 加到了 10，怎么没人查一下呢？</p>
+<p>假如这张券有一百个人在抢，我现在读到剩余库存有 10 份，你能告诉我其中有一份是刚才给 7 号预约加回来的吗？</p>
+<p><code>INCR</code> 的时候只传了个 <code>stockKey</code>。</p>
+<p>连 7 这个字都没提。</p>
+<p>再来看一下最早预验收那次的隔离实验。同一笔预扣，连续调两次，中间没修配额，也没重新预扣。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">第一次    INCR    9 → 10    第 71 行报错</span><br><span class="line">第二次    INCR   10 → 11    第 71 行报错</span><br></pre></td></tr></table></figure>
+
+<p>这两行在最早预验收的隔离 Redis 8.10.2 里有实际记录。两次报错之后，<code>marker_exists</code> 都是 0，<code>pending_score</code> 都是 1。</p>
+<p>顺便交代一下，为什么前面 Redis 7.2.13 的表只写了第一次。</p>
+<p>正式回归用的测试里其实写了个循环。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">for</span> (<span class="type">int</span> <span class="variable">attempt</span> <span class="operator">=</span> <span class="number">1</span>; attempt &lt;= <span class="number">2</span>; attempt++) &#123;</span><br><span class="line">    <span class="type">var</span> <span class="variable">error</span> <span class="operator">=</span> assertThrows(DataAccessException.class, <span class="built_in">this</span>::release);</span><br><span class="line">    assertThat(error.getMostSpecificCause())</span><br><span class="line">            .isInstanceOf(RedisCommandExecutionException.class);</span><br><span class="line">    recordState(<span class="string">&quot;rejection-&quot;</span> + attempt);</span><br><span class="line">    assertThat(redis.template.opsForValue().get(keys.get(<span class="number">1</span>)))</span><br><span class="line">            .as(<span class="string">&quot;stock after rejection %s&quot;</span>, attempt)</span><br><span class="line">            .isEqualTo(<span class="string">&quot;9&quot;</span>);</span><br><span class="line">    <span class="comment">// 后面还要查配额和预扣快照</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>看见最后这个库存断言没？</p>
+<p>跑第一轮的时候，它就很尽职地把测试给我打断了。</p>
+<p>所以旧脚本在 7.2.13 上的第二次读数，我没有。不能从 Redis 8.10.2 的实验里把那个 11 搬过来填上。</p>
+<p>不过要定位这个 bug，第一次就够了。</p>
+<p>因为只要我能让它报着错把库存加上去，还把这次回补需要的所有条件原封不动地留给下一次，就已经出问题了。</p>
+<h2 id="把读配额的代码往前挪一下不就好了？"><a href="#把读配额的代码往前挪一下不就好了？" class="headerlink" title="把读配额的代码往前挪一下不就好了？"></a>把读配额的代码往前挪一下不就好了？</h2><p>第一眼看，这还不好改吗？</p>
+<p>先 <code>GET</code>，再 <code>tonumber</code>，转不出来就报错。反正只要报错的时候还没加库存，这条测试就能过。</p>
+<p>为了方便看，我把两个持有标志都当成 <code>1</code>，单拎出这几行写了个小脚本。</p>
+<p>下面是我写博客时试的一种改法，项目里最后没这么改。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> n = <span class="built_in">tonumber</span>(redis.call(<span class="string">&#x27;GET&#x27;</span>, KEYS[<span class="number">2</span>]))</span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> n <span class="keyword">then</span> <span class="built_in">error</span>(<span class="string">&#x27;bad quota&#x27;</span>, <span class="number">0</span>) <span class="keyword">end</span></span><br><span class="line">redis.call(<span class="string">&#x27;INCR&#x27;</span>, KEYS[<span class="number">1</span>])</span><br><span class="line"><span class="keyword">if</span> n &gt; <span class="number">0</span> <span class="keyword">then</span> redis.call(<span class="string">&#x27;DECR&#x27;</span>, KEYS[<span class="number">2</span>]) <span class="keyword">end</span></span><br><span class="line"><span class="keyword">return</span> <span class="number">1</span></span><br></pre></td></tr></table></figure>
+
+<p><code>KEYS[1]</code> 是库存，<code>KEYS[2]</code> 是已占用配额。为了只看解析这一步，这里每次都给配额 key 填一个值。</p>
+<p>还是在本机单独起的 Redis 8.10.2 上跑。每一行都先把库存设回 9，写好这行的配额，再跑一次上面的小脚本，最后用 <code>MGET</code> 把这两个值读出来。</p>
+<table>
+<thead>
+<tr>
+<th>填进去的配额</th>
+<th><code>tonumber</code> 转得出来吗</th>
+<th>脚本结果</th>
+<th align="right">库存</th>
+<th>配额原文</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>1</code></td>
+<td>能</td>
+<td>返回 1</td>
+<td align="right">10</td>
+<td><code>0</code></td>
+</tr>
+<tr>
+<td><code>invalid</code></td>
+<td>不能</td>
+<td>第 2 行报错</td>
+<td align="right">9</td>
+<td><code>invalid</code></td>
+</tr>
+<tr>
+<td><code>01</code></td>
+<td>能</td>
+<td>第 4 行报错</td>
+<td align="right">10</td>
+<td><code>01</code></td>
+</tr>
+<tr>
+<td><code>1.5</code></td>
+<td>能</td>
+<td>第 4 行报错</td>
+<td align="right">10</td>
+<td><code>1.5</code></td>
+</tr>
+<tr>
+<td><code>1e2</code></td>
+<td>能</td>
+<td>第 4 行报错</td>
+<td align="right">10</td>
+<td><code>1e2</code></td>
+</tr>
+<tr>
+<td><code>nan</code></td>
+<td>能，得到 NaN</td>
+<td>返回 1</td>
+<td align="right">10</td>
+<td><code>nan</code></td>
+</tr>
+</tbody></table>
+<p>哎？</p>
+<p><code>1.5</code> 也就算了，<code>01</code> 怎么了？</p>
+<p>看一下第 4 行报的错，省略脚本摘要。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ERR value is not an integer or out of range</span><br></pre></td></tr></table></figure>
+
+<p>把 <code>01</code> 代回去就知道了。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> n = <span class="built_in">tonumber</span>(<span class="string">&#x27;01&#x27;</span>)  <span class="comment">-- 1</span></span><br></pre></td></tr></table></figure>
+
+<p>好，拿到 1 了。</p>
+<p>下一步我把这个 1 传给 Redis 了吗？</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">redis.call(<span class="string">&#x27;DECR&#x27;</span>, KEYS[<span class="number">2</span>])</span><br></pre></td></tr></table></figure>
+
+<p>我传了个 key。</p>
+<p>哈哈哈哈。</p>
+<p>Lua 里那个叫 <code>n</code> 的局部变量已经是数字 1 了，Redis 里那个 key 对应的值还好好地存着字符串 <code>&quot;01&quot;</code>。</p>
+<p><a target="_blank" rel="noopener" href="https://www.lua.org/manual/5.1/manual.html#pdf-tonumber">Lua 的 <code>tonumber</code></a> 读得懂它。<a target="_blank" rel="noopener" href="https://redis.io/docs/latest/commands/decr/">Redis 的 <code>DECR</code></a> 要自己从 key 里取值做整数运算，这个写法它不收。</p>
+<p>我在前面费了半天劲，替 Lua 检查了一遍它能不能读懂这个数。</p>
+<p>后面真正干活的那个，没问。</p>
+<p>更巧的是，如果回归测试里只有 <code>invalid</code> 和正常的 <code>1</code>，上面这个改法两条都能给我跑绿。</p>
+<h3 id="再看最后一行，nan-怎么还成功了？"><a href="#再看最后一行，nan-怎么还成功了？" class="headerlink" title="再看最后一行，nan 怎么还成功了？"></a>再看最后一行，nan 怎么还成功了？</h3><p>刚才光顾着看 <code>01</code> 了。</p>
+<p>把表里第一行和最后一行单拎出来，先把调用前后的配额都挡住。</p>
+<table>
+<thead>
+<tr>
+<th>测试</th>
+<th align="right">脚本返回值</th>
+<th align="right">库存</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一组</td>
+<td align="right">1</td>
+<td align="right">10</td>
+</tr>
+<tr>
+<td>第二组</td>
+<td align="right">1</td>
+<td align="right">10</td>
+</tr>
+</tbody></table>
+<p>光看我拿回来的这个 1，再查一次库存。</p>
+<p>能分出来哪笔没退配额吗？</p>
+<p>第一组填的是 <code>1</code>，跑完剩 <code>0</code>。</p>
+<p>第二组填的是 <code>nan</code>，跑完还是 <code>nan</code>。</p>
+<p>我又在本机这个 Redis 8.10.2 里，单独看了一下 <code>tonumber(&quot;nan&quot;)</code> 到底给了我个啥。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> n = <span class="built_in">tonumber</span>(<span class="string">&quot;nan&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>下面几个表达式的结果是实际读出来的。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">type(n)       number</span><br><span class="line">tostring(n)   nan</span><br><span class="line">not n         false</span><br><span class="line">n &gt; 0         false</span><br><span class="line">n ~= n        true</span><br></pre></td></tr></table></figure>
+
+<p>好家伙。</p>
+<p>这个数连它自己都觉得跟自己不相等。</p>
+<p>但它能过我的参数校验（笑）。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> n <span class="keyword">then</span> <span class="built_in">error</span>(<span class="string">&#x27;bad quota&#x27;</span>, <span class="number">0</span>) <span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://www.lua.org/manual/5.1/manual.html#2.2">Lua 里只有 <code>nil</code> 和 <code>false</code> 在条件判断里算假</a>。这次拿到了一个 NaN，<code>not n</code> 是 <code>false</code>，顺利往下走，库存加一。</p>
+<p>再看下一句。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> n &gt; <span class="number">0</span> <span class="keyword">then</span> redis.call(<span class="string">&#x27;DECR&#x27;</span>, KEYS[<span class="number">2</span>]) <span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p><code>n &gt; 0</code> 也是 <code>false</code>。</p>
+<p>刚才 <code>01</code> 好歹还走到了 <code>DECR</code>，Redis 说这个数我减不了。</p>
+<p>到了 <code>nan</code> 这儿，连 <code>DECR</code> 都没调。</p>
+<p>下一行就是 <code>return 1</code>。</p>
+<p>那要是换成项目里原来那份完整的回补 Lua 呢？</p>
+<p>前面那个五行的小脚本里，压根就没写 pending 和回补完成标记。我想看一下，换回完整的，最后那几行到底会不会走完。</p>
+<p>于是我在同一个隔离环境里，给修复前后两份脚本各准备了一笔预扣。库存都是 9，配额都是字符串 <code>&quot;nan&quot;</code>，两个持有标志都是 1，pending 里有这笔预约，还没写过完成标记。</p>
+<p>各自调一次，再去查 Redis。</p>
+<table>
+<thead>
+<tr>
+<th>查什么</th>
+<th>修复前</th>
+<th>修复后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>脚本结果</td>
+<td>返回 1</td>
+<td>报错，<code>invalid reservation quota</code></td>
+</tr>
+<tr>
+<td>库存</td>
+<td>10</td>
+<td>9</td>
+</tr>
+<tr>
+<td>已占用配额</td>
+<td><code>nan</code></td>
+<td><code>nan</code></td>
+</tr>
+<tr>
+<td>pending 里的预约</td>
+<td>没了</td>
+<td>还在</td>
+</tr>
+<tr>
+<td>Hash 里的 <code>rollback_done</code></td>
+<td><code>1</code></td>
+<td>没写</td>
+</tr>
+<tr>
+<td>独立回补完成标记</td>
+<td>有</td>
+<td>没有</td>
+</tr>
+<tr>
+<td>请求映射</td>
+<td>没了</td>
+<td>还在</td>
+</tr>
+</tbody></table>
+<p>我本来担心的是，配额坏了，这笔预约一直待在 pending 里，对账任务每来一次就给我加一份库存。</p>
+<p>这回倒好。</p>
+<p>配额还坏着，它把「退完了」写了两遍。</p>
+<p>一遍写在 Hash 里，一遍单独写了个 key。</p>
+<p>再去 pending 里找它。</p>
+<p>没了。</p>
+<h2 id="那我先减配额，再加库存呢？"><a href="#那我先减配额，再加库存呢？" class="headerlink" title="那我先减配额，再加库存呢？"></a>那我先减配额，再加库存呢？</h2><p>换一下顺序。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">redis.call(<span class="string">&#x27;DECR&#x27;</span>, userAcquiredKey)</span><br><span class="line">redis.call(<span class="string">&#x27;INCR&#x27;</span>, stockKey)</span><br></pre></td></tr></table></figure>
+
+<p>这回就算配额是 <code>01</code>，第一行就报错了，库存肯定没动。</p>
+<p>好。换一组数据。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">库存    9223372036854775807</span><br><span class="line">配额    1</span><br></pre></td></tr></table></figure>
+
+<p><code>Long.MAX_VALUE</code>。</p>
+<p>先别管我上哪儿找这么多张券（笑），拿它就是为了让第二条命令执行失败。</p>
+<p>按上面两行推一下，配额从 1 减到 0，接下来库存加一，溢出了。</p>
+<p>刚才是库存退了，配额没退。</p>
+<p>现在是配额退了，库存没退。</p>
+<p>所以实际回归里还专门加了条 <code>overflowingStockMustNotConsumeQuota</code>。让库存加一确实会溢出，再看脚本报错以后，用户这份配额还在不在。</p>
+<p>那先把回补完成标记写上呢？</p>
+<p>这个更省事。</p>
+<p>假设还是上面那个会溢出的库存。第一次进来，先写「7 号预约已经退完了」，然后加库存的时候报错。</p>
+<p>等把库存数据修好，第二次进来看到完成标记。</p>
+<p>退过了，走吧。</p>
+<p>这倒是绝对不会多退了。</p>
+<p>我那一份呢？</p>
+<h2 id="最后怎么改的？"><a href="#最后怎么改的？" class="headerlink" title="最后怎么改的？"></a>最后怎么改的？</h2><p>再贴一下最终提交里实际执行加减的部分。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> decrementQuota = userAcquiredHeld == <span class="string">&#x27;1&#x27;</span> <span class="keyword">and</span> hasPositiveQuota(redis.call(<span class="string">&#x27;GET&#x27;</span>, userAcquiredKey))</span><br><span class="line"><span class="keyword">if</span> stockHeld == <span class="string">&#x27;1&#x27;</span> <span class="keyword">then</span></span><br><span class="line">    redis.call(<span class="string">&#x27;INCR&#x27;</span>, stockKey)</span><br><span class="line"><span class="keyword">end</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> decrementQuota <span class="keyword">then</span></span><br><span class="line">    redis.call(<span class="string">&#x27;DECR&#x27;</span>, userAcquiredKey)</span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p>顺序没变。先加库存，再减配额。</p>
+<p>前面多算了一个布尔值，<code>decrementQuota</code>。</p>
+<p>如果这笔预约没占配额，<code>and</code> 后面都不用走。</p>
+<p>占了，再去看一下配额原文。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> <span class="function"><span class="keyword">function</span> <span class="title">hasPositiveQuota</span><span class="params">(raw)</span></span></span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> raw <span class="keyword">or</span> raw == <span class="string">&#x27;0&#x27;</span> <span class="keyword">then</span></span><br><span class="line">        <span class="keyword">return</span> <span class="literal">false</span></span><br><span class="line">    <span class="keyword">end</span></span><br><span class="line">    <span class="keyword">local</span> negative = raw:<span class="built_in">sub</span>(<span class="number">1</span>, <span class="number">1</span>) == <span class="string">&#x27;-&#x27;</span></span><br><span class="line">    <span class="keyword">local</span> limit = negative <span class="keyword">and</span> <span class="string">&#x27;9223372036854775808&#x27;</span> <span class="keyword">or</span> <span class="string">&#x27;9223372036854775807&#x27;</span></span><br><span class="line">    <span class="keyword">local</span> digits = #raw &lt;= <span class="number">20</span> <span class="keyword">and</span> raw:<span class="built_in">match</span>(<span class="string">&#x27;^%-?([1-9][0-9]*)$&#x27;</span>)</span><br><span class="line">    <span class="keyword">if</span> <span class="keyword">not</span> digits <span class="keyword">or</span> #digits &gt; <span class="number">19</span> <span class="keyword">or</span> (#digits == <span class="number">19</span> <span class="keyword">and</span> digits &gt; limit) <span class="keyword">then</span></span><br><span class="line">        <span class="built_in">error</span>(<span class="string">&#x27;invalid reservation quota: expected a Redis signed 64-bit integer&#x27;</span>, <span class="number">0</span>)</span><br><span class="line">    <span class="keyword">end</span></span><br><span class="line">    <span class="keyword">return</span> <span class="keyword">not</span> negative</span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p>一个叫 <code>hasPositiveQuota</code> 的函数，干嘛写这么长？</p>
+<p>因为我想要三个结果。</p>
+<table>
+<thead>
+<tr>
+<th>读到什么</th>
+<th>接下来怎么办</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>合法的正整数</td>
+<td>等会儿要 <code>DECR</code></td>
+</tr>
+<tr>
+<td>key 不存在、<code>0</code>、合法的负整数</td>
+<td>沿用原来的处理，不减配额</td>
+</tr>
+<tr>
+<td><code>invalid</code>、<code>01</code>、<code>nan</code>、<code>+1</code>、<code>-0</code>、小数、越界值等</td>
+<td>直接报错，这次回补先别往下走</td>
+</tr>
+</tbody></table>
+<p>刚才那个 <code>nan</code>，到 <code>raw:match</code> 这儿就过不去了。</p>
+<p>我把修复后那笔预约的配额从 <code>nan</code> 改回 <code>1</code>，别的都没动，又调了两次。第一次返回 1，库存回到 10，配额归零。第二次返回 0，库存还是 10，配额还是 0。</p>
+<p>那我能不能省掉这个 <code>error</code>，表里非法值那一行也返回 <code>false</code>？</p>
+<p>回头看一下调用方。</p>
+<p><code>decrementQuota</code> 是 <code>false</code>，只能让后面那个 <code>DECR</code> 不执行。</p>
+<p>只要 <code>stockHeld</code> 还是 <code>&#39;1&#39;</code>，库存照加。再往下，完成标记照写，pending 照删。</p>
+<p>到时候我把配额修好，想让对账任务把刚才没退完的那半截接着退。</p>
+<p>它上哪儿找这笔预约去？</p>
+<p>所以配额坏了得明确报错。这里顺便保留了原来对于缺失和非正计数的处理规则，至于一笔业务为什么会出现负配额，得另外查。</p>
+<h3 id="怎么又在比字符串？"><a href="#怎么又在比字符串？" class="headerlink" title="怎么又在比字符串？"></a>怎么又在比字符串？</h3><p>上篇的预约 ID 转了一次 <code>tonumber</code>，俩 ID 变成了一个。</p>
+<p>这篇好歹是在处理一个真的要拿来加减的数了，怎么还不肯转？</p>
+<p>看两个相邻的数。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">9223372036854775807</span><br><span class="line">9223372036854775808</span><br></pre></td></tr></table></figure>
+
+<p>上面这个可以交给 Redis 做 <code>DECR</code>。</p>
+<p>下面这个作为正整数，已经超过有符号 64 位整数的上限了。哪怕减掉 1 以后刚好能装下，也得先能读进来。</p>
+<p>拿 Lua number 去分这俩数，又要碰到上篇那个精度问题了。</p>
+<p>所以这里先把单独的 <code>0</code> 处理掉，再看有没有负号、剩下的数字有没有前导零、长度是多少。正好 19 位才需要跟上限做字符串比较。</p>
+<p>负数那边多出来的一个数留给 <code>-9223372036854775808</code>，所以代码里有两个 limit。</p>
+<p>最后我只留了个「等会儿要不要减」的判断。</p>
+<p>真要减的时候，让 Redis 拿着原来的整数自己减。</p>
+<p>回归里有一组数我挺喜欢的。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">原始配额    9007199254740993</span><br><span class="line">回补之后    9007199254740992</span><br></pre></td></tr></table></figure>
+
+<p><code>2^53 + 1</code>。</p>
+<p>这要是先转成 Lua number，光读进去，局部变量里的数看着就已经替我减完了（笑）。</p>
+<p>当然，跟刚才的 <code>01</code> 一样，这时候 Redis 里存的原文还没动。</p>
+<h3 id="为啥不顺便把库存也-GET-出来校验一遍？"><a href="#为啥不顺便把库存也-GET-出来校验一遍？" class="headerlink" title="为啥不顺便把库存也 GET 出来校验一遍？"></a>为啥不顺便把库存也 GET 出来校验一遍？</h3><p>拿两边都持有的正常回补分支来说，<code>INCR</code> 是第一条写命令。</p>
+<p>库存类型不对、整数格式不对、加一会溢出，<code>INCR</code> 自己就会拒绝。这时候配额还没减，完成标记也没写。</p>
+<p>还有个容易漏掉的情况。库存 key 要是压根不存在，<a target="_blank" rel="noopener" href="https://redis.io/docs/latest/commands/incr/"><code>INCR</code> 会把它当成 0，直接加到 1</a>。</p>
+<p>至于这张券原来到底还剩多少份，<code>INCR</code> 可不知道。</p>
+<p>等 <code>INCR</code> 成功，接下来要减的那个值，前面已经查过了。一个能表示的正整数减一，最小减到 0。</p>
+<p>可万一刚检查完配额，还没来得及 <code>DECR</code>，有人把它改了呢？</p>
+<p>哎，这时候终于轮到开头那个原子性上场了。</p>
+<p>我这里库存和配额各用各的 key，检查和加减又都在同一次 Lua 调用里。其他客户端没法在这几行中间插进来改配额。</p>
+<p>要是我先在 Java 里 <code>GET</code> 出来检查一遍，再单独调 Lua，就得重新回答这个问题了。</p>
+<h3 id="还有个跟配额没关系的改动"><a href="#还有个跟配额没关系的改动" class="headerlink" title="还有个跟配额没关系的改动"></a>还有个跟配额没关系的改动</h3><p>原来检查 pending 的代码长这样。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> ARGV[<span class="number">4</span>] == <span class="string">&#x27;1&#x27;</span> <span class="keyword">and</span> <span class="keyword">not</span> redis.call(<span class="string">&#x27;ZSCORE&#x27;</span>, reservationPendingZsetKey, reservationId) <span class="keyword">then</span></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span></span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p>订单已经建出来了，后来又超时关闭，建单阶段的 pending 早就移除了。所以有些调用不要求这笔预约还在 pending 里，<code>ARGV[4]</code> 会传 <code>&#39;0&#39;</code>。</p>
+<p>那上面这句话还会去查 <code>ZSCORE</code> 吗？</p>
+<p>不会。</p>
+<p>最后清理的时候呢？</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">redis.call(<span class="string">&#x27;ZREM&#x27;</span>, reservationPendingZsetKey, reservationId)</span><br></pre></td></tr></table></figure>
+
+<p>这句照样执行。</p>
+<p>假如这个 key 被写成了一个普通字符串，前面能一路加库存、减配额、写标记，到这儿才发现，哎，这东西怎么连个 ZSet 都不是？</p>
+<p>还有条分支更短。Hash 里已经有 <code>rollback_done=1</code>，那就补写一个独立的 marker，再 <code>ZREM</code>。一样能写到一半才报错。</p>
+<p>所以最后把前面那句拆开了。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> pending = redis.call(<span class="string">&#x27;ZSCORE&#x27;</span>, reservationPendingZsetKey, reservationId)</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> ARGV[<span class="number">4</span>] == <span class="string">&#x27;1&#x27;</span> <span class="keyword">and</span> <span class="keyword">not</span> pending <span class="keyword">then</span></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span></span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p>这个 member 可以不存在。</p>
+<p>但你待会儿要让我对这个 key 执行 <code>ZREM</code>，那我得趁现在还没写东西，先看看这个 key 能不能当 ZSet 用。</p>
+<p>这两条路径我都把 pending 故意设成了字符串测了一遍。报错以后，库存还是 9，配额还是 1，原来的请求映射还在，独立 marker 也没有被补写。</p>
+<h3 id="那后面几行呢？"><a href="#那后面几行呢？" class="headerlink" title="那后面几行呢？"></a>那后面几行呢？</h3><p>顺着 <code>ZREM</code> 往上翻，我还看到这么一句。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">redis.call(<span class="string">&#x27;SET&#x27;</span>, rollbackMarkerKey, <span class="string">&#x27;1&#x27;</span>, <span class="string">&#x27;PX&#x27;</span>, markerTtlMs)</span><br></pre></td></tr></table></figure>
+
+<p>哎，<code>markerTtlMs</code> 从哪儿来的？</p>
+<p>我要是从 Java 那边传了个不合法的过期时间进来，库存加了，配额减了，等写完成标记的时候再给我报个错……</p>
+<p>那这篇博客就可以从头写一遍了（笑）。</p>
+<p>翻回脚本第 29 行。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> markerTtlMs = <span class="number">604800000</span></span><br></pre></td></tr></table></figure>
+
+<p>哦，7 天。我自己写死在 Lua 里的，没走 <code>ARGV</code>。</p>
+<p>顺手把剩下的也看了一遍。</p>
+<p>要写 <code>HSET</code> 的那条路径，前面已经用 <code>HGET</code> 读过这个预约 Hash 了。要是 key 类型不对，读的时候就会报错。脚本入口也检查了 6 个 key 和至少 3 个参数，<code>HSET</code> 要用的 <code>finalStatus</code> 和 <code>failReason</code> 都在里面。</p>
+<p>最后那句 <code>DEL</code> 删的是请求映射。这个 key 是什么类型，甚至还在不在，都不耽误我调 <code>DEL</code>。</p>
+<p>这么一行一行往回翻，其实就想找一件事。</p>
+<p><strong>有没有哪个值，我得等库存都加完了，才头一回知道它能不能用？</strong></p>
+<h2 id="修改之后再跑一遍，还是报错"><a href="#修改之后再跑一遍，还是报错" class="headerlink" title="修改之后再跑一遍，还是报错"></a>修改之后再跑一遍，还是报错</h2><p>这次报错的内容还变长了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ERR invalid reservation quota: expected a Redis signed 64-bit integer</span><br></pre></td></tr></table></figure>
+
+<p>挺好，这回是我自己让它报的。</p>
+<p>再回到开头那个有两次循环的测试。用同一个预约 ID，连着调两次，中间不重置数据。</p>
+<p>两次都失败以后，<strong>只把测试里改坏的配额从 <code>invalid</code> 恢复成原来的 <code>1</code></strong>。库存、Hash、pending、完成标记，一个都不碰。</p>
+<p>然后再调两次。</p>
+<p>这是修复后 Redis 7.2.13 的实际读数。</p>
+<table>
+<thead>
+<tr>
+<th>操作</th>
+<th>Lua 结果</th>
+<th align="right">库存</th>
+<th>已占用配额</th>
+<th>pending 里 7 的 score</th>
+<th>独立完成标记</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>准备好数据</td>
+<td>—</td>
+<td align="right">9</td>
+<td><code>invalid</code></td>
+<td>1.0</td>
+<td>无</td>
+</tr>
+<tr>
+<td>第一次回补</td>
+<td>报错</td>
+<td align="right">9</td>
+<td><code>invalid</code></td>
+<td>1.0</td>
+<td>无</td>
+</tr>
+<tr>
+<td>第二次回补</td>
+<td>报错</td>
+<td align="right">9</td>
+<td><code>invalid</code></td>
+<td>1.0</td>
+<td>无</td>
+</tr>
+<tr>
+<td>只修正配额，再回补</td>
+<td>1</td>
+<td align="right">10</td>
+<td><code>0</code></td>
+<td>查不到</td>
+<td><code>1</code></td>
+</tr>
+<tr>
+<td>原样再来一次</td>
+<td>0</td>
+<td align="right">10</td>
+<td><code>0</code></td>
+<td>查不到</td>
+<td><code>1</code></td>
+</tr>
+</tbody></table>
+<p>前两次还断言了请求映射、Hash 里的预约 ID、预约状态和两个持有标志都没变。</p>
+<p>第三次成功之后，顺手查了一下完成标记还剩多久。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">PTTL    604799998</span><br></pre></td></tr></table></figure>
+
+<p>7 天差 2 毫秒。</p>
+<p>第四次为什么能拦住，靠的就是这 7 天吗？</p>
+<p>看一下前面那句 <code>if</code>。我这里用的是要求 pending 存在的入口。第三次已经把 7 移出去了，第四次连查这个 marker 的地方都没走到。</p>
+<p>所以测试里还有一条，成功退完以后，主动把这个预约的 Hash 和 marker 都删掉，模拟它俩过期。再往原来的请求 key 上放一个新值，重放旧的失败回补。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">assertThat(release()).isZero();</span><br><span class="line"></span><br><span class="line">assertThat(redis.template.opsForValue().get(keys.get(<span class="number">1</span>))).isEqualTo(<span class="string">&quot;10&quot;</span>);</span><br><span class="line">assertThat(redis.template.opsForValue().get(keys.get(<span class="number">2</span>))).isEqualTo(<span class="string">&quot;0&quot;</span>);</span><br><span class="line">assertThat(redis.template.opsForValue().get(keys.get(<span class="number">3</span>)))</span><br><span class="line">        .isEqualTo(<span class="string">&quot;new-reservation-request&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>库存没多加，配额没多减，连后来那条请求记录也没被顺手删掉。</p>
+<p>这个结论有个前提，走的是刚才那个要查 pending 的入口。不能拿它去证明所有入口在任意时间重放都安全。</p>
+<h2 id="谁这么闲，同一笔失败的预约还给我退两次？"><a href="#谁这么闲，同一笔失败的预约还给我退两次？" class="headerlink" title="谁这么闲，同一笔失败的预约还给我退两次？"></a>谁这么闲，同一笔失败的预约还给我退两次？</h2><p>我有。</p>
+<p>我专门写了个定时任务干这个事。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">SeckillRedisReconcileTask</span><br></pre></td></tr></table></figure>
+
+<p>我这边建单消息进了死信队列以后，失败处理服务会拿着消息 ID 回查建单 Outbox，找到对应的预约。</p>
+<p>假设现在还没建出订单，这次失败处理也确实抢到了这笔预约的状态更新权，接下来大致这么走。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">MySQL 预约 RESERVED → FAILED</span><br><span class="line">            ↓</span><br><span class="line">        事务提交</span><br><span class="line">            ↓</span><br><span class="line">        afterCommit</span><br><span class="line">            ↓</span><br><span class="line">  rollbackPendingHold(...)</span><br><span class="line">            ↓</span><br><span class="line">     Redis 回补 Lua</span><br></pre></td></tr></table></figure>
+
+<p>注意 <code>afterCommit</code> 的位置。</p>
+<p>这里我又用 MySQL 8.0.46 和 Redis 7.2.13 做了一组联合测试。前面测 7 号预约的时候，我直接准备好了预扣快照。这次另起一笔，从库存 10 开始，先跑项目实际的预扣 Lua，再走预约和 Outbox 的落库逻辑。</p>
+<p>然后把配额改坏，从 <code>SeckillReservationFailureService.closeDeadLetter</code> 进来。下面摘几行断言。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">assertThatThrownBy(() -&gt; failure.closeDeadLetter(hold.message()))</span><br><span class="line">        .isInstanceOf(DataAccessException.class)</span><br><span class="line">        .hasRootCauseInstanceOf(RedisCommandExecutionException.class);</span><br><span class="line"></span><br><span class="line"><span class="type">var</span> <span class="variable">committed</span> <span class="operator">=</span> reservations.getByReservationId(hold.id());</span><br><span class="line">assertThat(committed.getStatus()).isEqualTo(ReservationStatusEnum.FAILED);</span><br><span class="line">assertThat(committed.getOrderId()).isNull();</span><br><span class="line">assertThat(committed.getInstanceId()).isNull();</span><br><span class="line">assertUnreleased(hold);</span><br></pre></td></tr></table></figure>
+
+<p>你看，调用方拿到了异常。</p>
+<p>我再去查数据库，预约已经是 <code>FAILED</code> 了。</p>
+<p>这俩断言就挨着写，而且都能过。</p>
+<p>因为失败状态已经提交了，后面执行 Redis 回补才出的错。这时候 MySQL 里能查到建单失败，Redis 里还能查到这笔预扣。</p>
+<p>当初留着 pending，就是想让后台扫到这种预约，再试一次。</p>
+<p>于是测试继续。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">reconcile.reconcileOrphanReservations();</span><br><span class="line">assertUnreleased(hold);</span><br><span class="line"></span><br><span class="line">redis.opsForValue().set(hold.quota(), <span class="string">&quot;1&quot;</span>);</span><br><span class="line"></span><br><span class="line">reconcile.reconcileOrphanReservations();</span><br><span class="line">assertRecovered(hold);</span><br><span class="line"></span><br><span class="line">reconcile.reconcileOrphanReservations();</span><br><span class="line">assertThat(failure.closeDeadLetter(hold.message())).isTrue();</span><br><span class="line">assertRecovered(hold);</span><br></pre></td></tr></table></figure>
+
+<p>这里为了控制顺序，测试把扫描门槛设成了 0，直接调用实际的对账方法。最后一次也是重新进入死信处理服务。这条用例没有等 RabbitMQ 自己重投。</p>
+<p>第一遍对账的时候配额还坏着，日志里能看到错误，库存还是 9。</p>
+<p>只还原配额，第二遍对账，库存回到 10，配额归零，Hash 里 <code>rollback_done=1</code>，独立 marker 也有了，pending 移除。</p>
+<p>再扫一遍，再把原来的失败事件送到服务里。</p>
+<p>库存还是 10。</p>
+<h3 id="哎，最后那个-true-是啥意思？"><a href="#哎，最后那个-true-是啥意思？" class="headerlink" title="哎，最后那个 true 是啥意思？"></a>哎，最后那个 true 是啥意思？</h3><p>把最后两行再拿出来看一眼。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">assertThat(failure.closeDeadLetter(hold.message())).isTrue();</span><br><span class="line">assertRecovered(hold);</span><br></pre></td></tr></table></figure>
+
+<p>明明第二遍对账就已经退完了，怎么这回处理死信还给我返回了个 <code>true</code>？</p>
+<p>我顺着 <code>closeDeadLetter</code> 往下翻，它最后调的是 <code>closeReserved</code>。</p>
+<p>预约还在 <code>RESERVED</code> 的时候，得先抢到把它改成 <code>FAILED</code> 的机会。可要是查出来已经是 <code>FAILED</code> 或者 <code>CLOSED</code> 呢？</p>
+<p>也允许接着走。</p>
+<p>想想第一次抛异常的时候，MySQL 里留下来的是什么状态？</p>
+<p><code>FAILED</code>。</p>
+<p>我要是一看见 <code>FAILED</code> 就直接走人，刚才那笔 Redis 还没退成功的预约，等死信再来的时候就没机会接着退了。</p>
+<p>再看 <code>closeReserved</code> 的最后几行，省略一下入参和异常信息。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">voucherUtils.afterCommit(() -&gt; &#123;</span><br><span class="line">    <span class="type">Long</span> <span class="variable">result</span> <span class="operator">=</span> redisRepair.rollbackPendingHold(...);</span><br><span class="line">    <span class="keyword">if</span> (result == <span class="literal">null</span> || (result != <span class="number">0L</span> &amp;&amp; result != <span class="number">1L</span>)) &#123;</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">UnresolvableSeckillDeadLetterException</span>(...);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;);</span><br><span class="line"><span class="keyword">return</span> <span class="literal">true</span>;</span><br></pre></td></tr></table></figure>
+
+<p>注意这个 <code>true</code> 写在哪儿。</p>
+<p>它在回调外面。这里的 <code>true</code> 表示这笔预约符合失败处理条件，已经登记了事务提交后要做的回补。回调里拿到 Lua 返回的 0 或者 1，Java 都接受。</p>
+<p>那要是回调里抛异常呢？</p>
+<p>往上翻一下，第一次调用写的就是 <code>assertThatThrownBy</code>。在这个测试里，异常照样传出来了。</p>
+<p>这次重放之前，我已经查过了，pending 里没它了。按前面那个 <code>requirePending</code> 分支走，Lua 到这儿就会返回 0。这条联合测试没有单独打印这一次的 Lua 返回值。</p>
+<p>所以我在 Java 这边拿到一个 <code>true</code>，能知道这次失败处理正常返回了。</p>
+<p>至于这回到底又给我加了几份库存？</p>
+<p>还得看下一行的 <code>assertRecovered(hold)</code>。</p>
+<p>MySQL 呢？</p>
+<p>第一次提交的时候是 <code>FAILED</code>，等库存都退好了，预约还是 <code>FAILED</code>。</p>
+<p>所以我要是写个集成测试，处理完死信以后去数据库查一下，预约失败了没？</p>
+<p>失败了。</p>
+<p>好，测试通过。</p>
+<p>那前面从库存 9 到库存 10 的这一整段，我又给漏过去了。</p>
+<h2 id="之前不是还测过并发回补吗？"><a href="#之前不是还测过并发回补吗？" class="headerlink" title="之前不是还测过并发回补吗？"></a>之前不是还测过并发回补吗？</h2><p>测过，而且这条测试在修复前就有了。</p>
+<p>8 个线程，一共提交 24 次回补。拿一个 <code>CountDownLatch</code> 让它们一起起跑，最后把每个 <code>Future</code> 的结果取回来相加。</p>
+<p>正常情况下，只有一次返回 1，其他调用返回 0。加起来等于 1，最后再去查库存和配额。</p>
+<p>这个测试挺有用的。</p>
+<p>但先看一下它准备的配额是多少。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">redis.template.opsForValue().set(keys.get(<span class="number">2</span>), <span class="string">&quot;1&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>1。</p>
+<p>那就算 24 个请求都到了 Redis，第一个进去的也能顺顺当当地加库存、减配额、写完成标记、移出 pending。</p>
+<p>第二个进去的时候，第一个早就把活儿干完了。</p>
+<p>这次能把旧代码跑红的条件反而简单得多。</p>
+<p>一个线程，一笔预约，一个 <code>invalid</code>。</p>
+<p>连第二次都没调，测试已经挂了。</p>
+<p>后来我又加了一条两个线程同时回补异常预约的用例。两个调用都得拿到预期异常，主线程也得把两个结果都收回来。最后去查 Redis，库存还是 9，原始异常配额、请求映射、pending 和预扣快照都还在。</p>
+<h2 id="这次实际测到了哪儿"><a href="#这次实际测到了哪儿" class="headerlink" title="这次实际测到了哪儿"></a>这次实际测到了哪儿</h2><p>这次是我给 CouponFlow 做 Baseline V2 冻结前整改里的 R01。时间上比上一篇查 ID 碰撞还早。</p>
+<p>生产代码只改了 <code>rollbackSeckillReservationHold.lua</code>。另外扩了 <code>SeckillPendingHoldRollbackIT</code>，加了 MySQL 和 Redis 联合测试 <code>SeckillReservationRollbackRecoveryIT</code>。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">修复前    f0d156a2533952456654df5318544ee7a4e1bb5f</span><br><span class="line">修复后    8831f3cd4a0ee191168ef83462e88e7cc5890292</span><br></pre></td></tr></table></figure>
+
+<p>R01 当时的专项回归是 91&#x2F;91，完整 <code>mvn clean verify</code> 是 554&#x2F;554。<code>nan</code> 那组是写博客时在本机 Redis 8.10.2 上补做的，没算进当时的回归，也没在 7.2.13 上单独测过这个值。</p>
+<p>配额是我在隔离环境里故意改坏的。这次能回答的是，给旧脚本这么一份数据，它会干什么。至于真实业务环境里有没有出现过这样的数据、有没有因此多退过库存，我没有这方面的证据。</p>
+<p>修完以后，能提前识别的这几类输入错误会在写库存之前报出来。假如 Redis 本身在执行过程中出了故障，或者要查一份连原始预扣和释放历史都说不清的旧数据，那还得另外分析。</p>
+<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>再看一眼开头那条断言。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">expected: &quot;9&quot;</span><br><span class="line"> but was: &quot;10&quot;</span><br></pre></td></tr></table></figure>
+
+<p>假设我只把第一次调用前后的库存记下来，贴到博客里。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">调用前    9</span><br><span class="line">调用后   10</span><br></pre></td></tr></table></figure>
+
+<p>多漂亮。</p>
+<p>只看这两个数，旧脚本第一次报错，跟新脚本修好配额以后第一次成功，给我交了份一模一样的作业。</p>
+<p>以前我会想，再补一条断言。再回补一次，看看还是不是 10。</p>
+<p>现在我得在捕获异常的那一行下面，先查一次。</p>
+<p><strong>刚才那次说自己没退成功的，退了多少？</strong></p>
+<p>再回到上一篇那笔 C。</p>
+<p>我当时敢把配额改坏，然后放心地去测对账任务，是因为在那之前，我已经把这件事单独测过了。配额坏着的时候，回补两次，库存两次都是 9。</p>
+<p>所以等我把配额改回 1，看到对账把库存从 9 加到 10，我才知道这一份到底是谁退的。</p>
+<p>上篇欠的那个坑，这篇还是没填。</p>
+<p>旧的异常 member 得留着，C 这样的预约也得留着等下一次对账。</p>
+<p>要是前面那种一直处理不了的记录攒够了 200 条，每次对账又刚好只取前 200 条呢？</p>
+<p>第 201 条要等到啥时候？</p>
+
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="followme">
+  <span>欢迎关注我的其它发布渠道</span>
+
+  <div class="social-list">
+
+      <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+      </div>
+  </div>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
+              <a href="/tags/Redis/" rel="tag"># Redis</a>
+              <a href="/tags/Lua/" rel="tag"># Lua</a>
+              <a href="/tags/%E5%B9%82%E7%AD%89/" rel="tag"># 幂等</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/" rel="prev" title="BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）">
+                  <i class="fa fa-angle-left"></i> BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">之瑞</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="christmas-tree-tools">
+  <button class="back-to-top christmas-back-to-top" type="button" aria-label="点亮圣诞树回到顶部" title="点亮圣诞树回到顶部">
+    
+    <span class="christmas-scroll-percent" aria-hidden="true">0%</span>
+    <i class="christmas-star-topper" aria-hidden="true">✦</i>
+    <i class="christmas-tree-face" aria-hidden="true">🎄</i>
+  </button>
+  <button class="christmas-gift-toggle" type="button" aria-label="打开圣诞彩蛋" aria-expanded="false" aria-controls="christmas-gift-panel">
+    <span aria-hidden="true">🎁</span>
+  </button>
+  <div class="christmas-gift-panel" id="christmas-gift-panel" hidden>
+    <p class="christmas-top-tip">点亮圣诞树回到顶部 ↑</p>
+    <p class="christmas-greeting">圣诞快乐，拆份冬夜签～</p>
+    <div class="christmas-gift-actions">
+      <button type="button" data-christmas-action="wish">🎁 拆圣诞签</button>
+      <button type="button" data-christmas-action="snow" aria-pressed="false">❄️ 暂停飘雪</button>
+    </div>
+    <p class="christmas-reply" role="status" aria-live="polite" aria-atomic="true">冬夜炉火 · 愿岁末常暖。</p>
+  </div>
+  <div class="christmas-sparkles" aria-hidden="true"></div>
+</div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script><snow-fall count="38" mobile-count="16"></snow-fall>
+<div class="seasonal-edge-scene" aria-hidden="true">
+  <span class="christmas-edge-star">✦</span>
+  <span class="christmas-edge-flake">❄</span>
+</div>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script>
+</body>
+</html>
