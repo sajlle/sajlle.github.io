@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
+
+<link rel="stylesheet" href="/css/main.css?v=f061597950cb">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="TL;DR Redis 里一共 202 条待对账的记录。我让对账任务跑了 5 轮，每轮都查到了 200 条。把这 1000 条拿出来去个重，剩 200 条。 前面这 200 条我还真不能随便删。旧代码每次都从头查，排在第 201 条的那笔预约，连着 5 轮，连一次判断它该不该退库存的机会都没捞着。 修完以后，每轮还是最多处理 200 条。第一轮我让 Redis 多给我一条，拿到手，记下它是谁，先不">
+<meta property="og:type" content="article">
+<meta property="og:title" content="BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？">
+<meta property="og:url" content="https://sajlle.github.io/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/">
+<meta property="og:site_name" content="节点人生">
+<meta property="og:description" content="TL;DR Redis 里一共 202 条待对账的记录。我让对账任务跑了 5 轮，每轮都查到了 200 条。把这 1000 条拿出来去个重，剩 200 条。 前面这 200 条我还真不能随便删。旧代码每次都从头查，排在第 201 条的那笔预约，连着 5 轮，连一次判断它该不该退库存的机会都没捞着。 修完以后，每轮还是最多处理 200 条。第一轮我让 Redis 多给我一条，拿到手，记下它是谁，先不">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-21T11:40:22.000Z">
+<meta property="article:author" content="之瑞">
+<meta property="article:tag" content="Redis">
+<meta property="article:tag" content="ZSet">
+<meta property="article:tag" content="分页">
+<meta property="article:tag" content="定时任务">
+<meta property="article:tag" content="集成测试">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://sajlle.github.io/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/","path":"2026/12/21/BugFix｜我的对账任务查了-1000-条，怎么还没轮到第-201-条？/","title":"BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？ | 节点人生</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lozad.js/1.16.0/lozad.min.js" integrity="sha256-mOFREFhqmHeQbXpK2lp4nA3qooVgACfh88fpJftLBbc=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/"},"headline":"BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？","description":"TL;DR Redis 里一共 202 条待对账的记录。我让对账任务跑了 5 轮，每轮都查到了 200 条。把这 1000 条拿出来去个重，剩 200 条。 前面这 200 条我还真不能随便删。旧代码每次都从头查，排在第 201 条的那笔预约，连着 5 轮，连一次判断它该不该退库存的机会都没捞着。 修完以后，每轮还是最多处理 200 条。第一轮我让 Redis 多给我一条，拿到手，记下它是谁，先…","datePublished":"2026-12-21T11:40:22.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","Redis","ZSet","定时任务","分页"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="节点人生" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+<div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">节点人生<span class="seasonal-brand-icon" aria-hidden="true">🎄</span></p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">之瑞的技术复盘、AI Agent 实践与生活观察</p>
+    <p class="seasonal-tagline">冬夜炉火 · 愿岁末常暖</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-精选"><a href="/featured/" rel="section"><i class="fa fa-star fa-fw"></i>精选</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-系列"><a href="/series/" rel="section"><i class="fa fa-book-open fa-fw"></i>系列</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-github"><a href="https://github.com/sajlle" rel="section" target="_blank"><i class="fa fa-github fa-fw"></i>github</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="christmas-visuals" aria-hidden="true">
+  <span class="christmas-stars"></span>
+  <ul class="christmas-lightrope">
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+  <span class="christmas-north-star">✦</span>
+</div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#TL-DR"><span class="nav-number">1.</span> <span class="nav-text">TL;DR</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%AC%AC-201-%E6%9D%A1%E8%A6%81%E7%AD%89%E5%88%B0%E5%95%A5%E6%97%B6%E5%80%99%EF%BC%9F"><span class="nav-number">2.</span> <span class="nav-text">第 201 条要等到啥时候？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E5%BE%80%E5%89%8D%E9%9D%A2%E5%A1%9E%E4%BA%86-200-%E6%9D%A1%E4%BB%80%E4%B9%88%E4%B8%9C%E8%A5%BF%EF%BC%9F"><span class="nav-number">3.</span> <span class="nav-text">我往前面塞了 200 条什么东西？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E6%98%8E%E6%98%8E%E5%86%99%E4%BA%86-try-catch-%E5%95%8A"><span class="nav-number">4.</span> <span class="nav-text">我明明写了 try catch 啊</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%89%80%E4%BB%A5%E8%BF%99-1000-%E6%9D%A1%E6%98%AF%E6%80%8E%E4%B9%88%E7%AE%97%E5%87%BA%E6%9D%A5%E7%9A%84%EF%BC%9F"><span class="nav-number">5.</span> <span class="nav-text">所以这 1000 条是怎么算出来的？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%82%A3%E6%88%91%E6%AF%8F%E6%AC%A1%E6%8A%8A-offset-%E5%8A%A0-200-%E5%91%97"><span class="nav-number">6.</span> <span class="nav-text">那我每次把 offset 加 200 呗</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%A6%81%E4%B8%8D%E8%AE%B0%E4%B8%AA%E6%97%B6%E9%97%B4%E6%88%B3%EF%BC%9F"><span class="nav-number">7.</span> <span class="nav-text">要不记个时间戳？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E4%BD%A0%E6%8A%8A%E7%94%B2%E7%9A%84%E6%97%B6%E9%97%B4%E6%88%B3%E5%92%8C-ID-%E4%B8%80%E5%9D%97%E5%84%BF%E8%AE%B0%E4%B8%8B%E6%9D%A5%E5%91%A2%EF%BC%9F"><span class="nav-number">7.1.</span> <span class="nav-text">那你把甲的时间戳和 ID 一块儿记下来呢？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E6%8A%8A%E4%B8%8A%E4%B8%80%E9%A1%B5%E7%9A%84%E6%9C%80%E5%90%8E%E4%B8%80%E6%9D%A1%EF%BC%8C%E6%8D%A2%E6%88%90%E4%BA%86%E4%B8%8B%E4%B8%80%E9%A1%B5%E7%9A%84%E7%AC%AC%E4%B8%80%E6%9D%A1"><span class="nav-number">8.</span> <span class="nav-text">我把上一页的最后一条，换成了下一页的第一条</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E7%AD%89%E4%BC%9A%E5%84%BF%EF%BC%8C201-%E5%8A%A0-201-%E5%8A%A0-24%EF%BC%8C%E6%80%8E%E4%B9%88%E7%AE%97%E4%B9%9F%E4%B8%8D%E6%98%AF-424-%E5%95%8A"><span class="nav-number">9.</span> <span class="nav-text">等会儿，201 加 201 加 24，怎么算也不是 424 啊</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%82%A3%E5%BC%80%E5%A4%B4%E9%82%A3-200-%E6%9D%A1%EF%BC%8C%E6%9C%80%E5%90%8E%E6%80%8E%E4%B9%88%E5%A4%84%E7%90%86%E7%9A%84%EF%BC%9F"><span class="nav-number">10.</span> <span class="nav-text">那开头那 200 条，最后怎么处理的？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E6%88%91%E5%8D%95%E7%8B%AC%E5%BB%BA%E4%B8%AA-ZSet%EF%BC%8C%E6%8A%8A%E8%AE%A4%E4%B8%8D%E5%87%BA%E6%9D%A5%E7%9A%84%E9%83%BD%E6%8C%AA%E8%BF%87%E5%8E%BB%E5%91%A2%EF%BC%9F"><span class="nav-number">10.1.</span> <span class="nav-text">那我单独建个 ZSet，把认不出来的都挪过去呢？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E4%B8%8A%E4%B8%8A%E7%AF%87%E9%82%A3%E4%B8%AA-C-%E5%91%A2%EF%BC%9F"><span class="nav-number">10.2.</span> <span class="nav-text">那上上篇那个 C 呢？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%AF%E6%98%AF%E6%88%91%E7%BF%BB%E5%88%B0%E7%AC%AC%E4%BA%8C%E9%A1%B5%E7%9A%84%E6%97%B6%E5%80%99%EF%BC%8C%E7%AC%AC%E4%B8%80%E9%A1%B5%E5%8F%88%E8%BF%9B%E6%9D%A5%E4%B8%80%E6%9D%A1%E5%91%A2%EF%BC%9F"><span class="nav-number">11.</span> <span class="nav-text">可是我翻到第二页的时候，第一页又进来一条呢？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E8%A6%81%E6%98%AF%E8%BF%9E%E4%B9%99%E4%B9%9F%E6%B2%A1%E4%BA%86%E5%91%A2%EF%BC%9F"><span class="nav-number">11.1.</span> <span class="nav-text">那要是连乙也没了呢？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BC%9A%E4%B8%8D%E4%BC%9A%E5%8F%8D%E8%BF%87%E6%9D%A5%EF%BC%8C%E4%B8%A4%E8%BE%B9%E9%83%BD%E7%9C%8B%E8%A7%81%E4%B9%99%E4%BA%86%EF%BC%9F"><span class="nav-number">11.2.</span> <span class="nav-text">会不会反过来，两边都看见乙了？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%99%E6%AC%A1%E5%AE%9E%E9%99%85%E6%B5%8B%E5%88%B0%E4%BA%86%E5%93%AA%E5%84%BF"><span class="nav-number">12.</span> <span class="nav-text">这次实际测到了哪儿</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%94%B6%E6%9D%9F"><span class="nav-number">13.</span> <span class="nav-text">收束</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="之瑞"
+      src="/images/avatar-code-illustration-2026.webp">
+  <p class="site-author-name" itemprop="name">之瑞</p>
+  <div class="site-description" itemprop="description">之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">277</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">49</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">336</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？ | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-21 11:40:22" itemprop="dateCreated datePublished" datetime="2026-12-21T11:40:22+00:00">2026-12-21 11:40:22</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/BugFix/" itemprop="url" rel="index"><span itemprop="name">BugFix</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>Redis 里一共 202 条待对账的记录。我让对账任务跑了 5 轮，每轮都查到了 200 条。把这 1000 条拿出来去个重，剩 200 条。</li>
+<li>前面这 200 条我还真不能随便删。旧代码每次都从头查，排在第 201 条的那笔预约，连着 5 轮，连一次判断它该不该退库存的机会都没捞着。</li>
+<li>修完以后，每轮还是最多处理 200 条。第一轮我让 Redis 多给我一条，拿到手，记下它是谁，先不处理。第二轮再去问 Redis，它现在排第几？</li>
+</ul>
+<h2 id="第-201-条要等到啥时候？"><a href="#第-201-条要等到啥时候？" class="headerlink" title="第 201 条要等到啥时候？"></a>第 201 条要等到啥时候？</h2><a href="/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/" title="BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）">上上篇</a>讲预约 ID 撞到一起的时候，我在快结尾的地方挖了个坑。
+
+<blockquote>
+<p>异常记录一直占着扫描结果的第一页，后面的合法预约怎么办？</p>
+<p>……</p>
+<p>这个坑也挺有意思，留到下一篇讲。</p>
+</blockquote>
+<a href="/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/" title="BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？">上一篇</a>讲完 Lua 回补，写到最后。
+
+<blockquote>
+<p>要是前面那种一直处理不了的记录攒够了 200 条，每次对账又刚好只取前 200 条呢？</p>
+<p>第 201 条要等到啥时候？</p>
+</blockquote>
+<p>写这篇之前我还在想，要不先把另外一个 Bug 写了，那个也挺好玩的。</p>
+<p>哎，等一下。</p>
+<p><strong>我每次都说下篇就写它，每次坐下来又从前面挑了个别的先写。</strong></p>
+<p>这不就是我那个对账任务吗（笑）。</p>
+<p>好，今天谁也别插队了。</p>
+<p>第 201 条要等到啥时候？</p>
+<p>第二轮呗。</p>
+<p>我在集成测试里就是这么写的。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">[first successful release round, zero means starved]</span><br><span class="line">expected: 2</span><br><span class="line"> but was: 0</span><br></pre></td></tr></table></figure>
+
+<p>0 是啥意思？</p>
+<p>我定义了个变量 <code>first</code>，初始值给了个 0。每跑完一轮，就去 Redis 看一下这笔预约的回补完成标记。第一次看见它，就把当时的轮数记下来。下面的 <code>h</code> 就是排在第 201 条的那笔预约。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">first</span> <span class="operator">=</span> <span class="number">0</span>;</span><br><span class="line"><span class="keyword">for</span> (<span class="type">int</span> <span class="variable">n</span> <span class="operator">=</span> <span class="number">1</span>; n &lt;= <span class="number">5</span>; n++) &#123;</span><br><span class="line">    run(stage + <span class="string">&quot;-&quot;</span> + n, h, order);</span><br><span class="line">    <span class="keyword">if</span> (first == <span class="number">0</span> &amp;&amp; f.marked(h)) first = n;</span><br><span class="line">    <span class="comment">// 其他断言先省略</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>跑完 5 轮，还是初始化时给它的那个 0。</p>
+<p>搁上一篇，看到这儿我就要去翻回补的 Lua 了。</p>
+<p>这回给 Lua 平个反。</p>
+<p>它连这笔预约的 ID 都没收到。</p>
+<h2 id="我往前面塞了-200-条什么东西？"><a href="#我往前面塞了-200-条什么东西？" class="headerlink" title="我往前面塞了 200 条什么东西？"></a>我往前面塞了 200 条什么东西？</h2><p>先把上上篇最后那两条记录捞回来。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">7.5819805086497e+18</span><br><span class="line">7581980508649685000</span><br></pre></td></tr></table></figure>
+
+<p>我这边做秒杀，用户来抢券，先在 Redis 里扣掉一份库存，给这个用户记一份已占用的配额，再异步建单。</p>
+<p>预扣的时候还会往一个 ZSet 里写一条记录，后面管它叫 pending。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">redis.call(<span class="string">&#x27;ZADD&#x27;</span>,reservationPendingZsetKey,nowMs, reservationId)</span><br></pre></td></tr></table></figure>
+
+<p><code>member</code> 放预约 ID，<code>score</code> 放预扣时从 Redis <code>TIME</code> 算出来的毫秒时间戳。</p>
+<p>建单成功了，正常会把它从 pending 里移出去。建单失败，该退的库存和配额都退好了，也会把它移出去。</p>
+<p>万一中间哪一步没做完，过一会儿，对账任务再来翻翻这个 ZSet，拿着预约 ID 去 MySQL 里查一下，这笔预约现在到底怎么样了。</p>
+<p>上面第一条，旧版 Lua 把几个不同的预约 ID 写成了同一个 member。我光凭它已经分不清到底是哪几笔预约了。好歹还剩这么一条线索，得留着。</p>
+<p>第二条就是上上篇那笔 C。ID 是对的，MySQL 里也确实是它，建单失败了，库存还没退。当时我把故意改坏的配额修好，它就等着下一次对账。</p>
+<p>这两条要是挨在一起，挺好的。</p>
+<p>第一条认不出来，留着。接着看第二条，给 C 退库存。</p>
+<p>那要是像第一条这样，看完了还得留在原地的记录有 200 条呢？</p>
+<p>为了测这个，我倒也没去凑 200 组能撞到一起的 19 位 ID。翻了一下 <code>ReconcileFairnessIT</code>，前面这 200 条长这样。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">for</span> (<span class="type">int</span> <span class="variable">i</span> <span class="operator">=</span> <span class="number">0</span>; i &lt; n; i++) &#123;</span><br><span class="line">    entries.put(<span class="string">&quot;0bad-&quot;</span> + i, (<span class="type">double</span>) score);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>哈哈哈哈。</p>
+<p>只要能让 <code>Long.valueOf</code> 认不出来、看完还得原样留在 pending 里就行。</p>
+<p>后面我放了两笔走过实际预扣的预约。两笔用的券不同，各有各的库存。</p>
+<table>
+<thead>
+<tr>
+<th>排第几</th>
+<th>member</th>
+<th align="right">score</th>
+<th>MySQL 里的预约状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1～200</td>
+<td><code>0bad-</code> 开头的 200 个字符串</td>
+<td align="right">1000</td>
+<td>不走到查库那一步</td>
+</tr>
+<tr>
+<td>201</td>
+<td>一笔建单失败的预约</td>
+<td align="right">3000</td>
+<td><code>FAILED</code></td>
+</tr>
+<tr>
+<td>202</td>
+<td>一笔已经建好单的预约</td>
+<td align="right">4000</td>
+<td><code>ORDER_CREATED</code></td>
+</tr>
+</tbody></table>
+<p>这几个 score 是我在隔离测试里指定的，方便排好先后，也让它们都过了对账的时间门槛。</p>
+<p>第 201 条，我想模拟建单已经失败，Redis 还没来得及回补。这笔预扣完，我在测试里把负责发建单消息的 Outbox 记录改成 <code>MANUAL</code>，再调项目里的 Mapper 把预约从 <code>RESERVED</code> 改成 <code>FAILED</code>，停在这里。</p>
+<p>第 202 条，让消息正常发出去，等订单真的建好了，我又把它的预约 ID 放回了 pending，模拟建好单以后，这条记录还没清掉。</p>
+<p>为什么还要多放一笔建好单的？</p>
+<p>单独去查一下 Redis。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">              剩余库存    已占用配额    在 pending 里    回补完成标记</span><br><span class="line">第 201 条         9           1            在              无</span><br><span class="line">第 202 条         9           1            在              无</span><br></pre></td></tr></table></figure>
+
+<p>这几个数一模一样。</p>
+<p>我想让第一个 9 变成 10。</p>
+<p>第二个 9 你敢给我动一下试试。</p>
+<h2 id="我明明写了-try-catch-啊"><a href="#我明明写了-try-catch-啊" class="headerlink" title="我明明写了 try catch 啊"></a>我明明写了 try catch 啊</h2><p>旧版 <code>SeckillRedisReconcileTask</code> 里，循环长这样。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">for</span> (String reservationIdText : reservationIds) &#123;</span><br><span class="line">    <span class="keyword">try</span> &#123;</span><br><span class="line">        reconcileOne(reservationIdText);</span><br><span class="line">    &#125; <span class="keyword">catch</span> (Exception failure) &#123;</span><br><span class="line">        log.error(<span class="string">&quot;cannot reconcile seckill reservation, reservationId=&#123;&#125;&quot;</span>,</span><br><span class="line">                reservationIdText, failure);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>再往 <code>reconcileOne</code> 里翻。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">Long reservationId;</span><br><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">    reservationId = Long.valueOf(reservationIdText);</span><br><span class="line">&#125; <span class="keyword">catch</span> (NumberFormatException e) &#123;</span><br><span class="line">    <span class="keyword">return</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>0bad-0</code> 转不了 Long，直接就回去了，连外面那层 <code>catch</code> 都用不着。</p>
+<p>那下一条呢？</p>
+<p>下一条也看了。</p>
+<p>下下条也看了。</p>
+<p>一直看到 <code>0bad-99</code>。</p>
+<p>哎？怎么才 99？</p>
+<p>我把第一轮 Redis 实际返回的结果截一段。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line">0bad-0</span><br><span class="line">0bad-1</span><br><span class="line">0bad-10</span><br><span class="line">0bad-100</span><br><span class="line">0bad-101</span><br><span class="line">0bad-102</span><br><span class="line">...</span><br><span class="line">0bad-97</span><br><span class="line">0bad-98</span><br><span class="line">0bad-99</span><br></pre></td></tr></table></figure>
+
+<p>这 200 条的 score 全是 1000。同分的时候，<a target="_blank" rel="noopener" href="https://redis.io/docs/latest/commands/zrange/">Redis 按 member 的字节顺序排</a>。<code>0bad-100</code> 在 <code>0bad-10</code> 后面，排在 <code>0bad-2</code> 前面。</p>
+<p><code>0bad-99</code> 就是最后一条。</p>
+<p>for 循环兢兢业业地把拿到的 200 条全看完了。</p>
+<p><strong>那这个 <code>reservationIds</code> 是谁给它的？</strong></p>
+<p>往上挪几行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">long</span> <span class="variable">maxScore</span> <span class="operator">=</span> System.currentTimeMillis()</span><br><span class="line">        - Duration.ofSeconds(thresholdSeconds).toMillis();</span><br><span class="line"></span><br><span class="line">Set&lt;String&gt; reservationIds = stringRedisTemplate.opsForZSet()</span><br><span class="line">        .rangeByScore(SECKILL_RESERVATION_PENDING_ZSET_KEY,</span><br><span class="line">                <span class="number">0</span>, maxScore, <span class="number">0</span>, batchSize);</span><br></pre></td></tr></table></figure>
+
+<p>这里有两个 0。</p>
+<p>第一个 0，score 从 0 开始。上限 <code>maxScore</code> 默认取应用当前时间往前推 30 秒。刚刚预扣完的先别急着去查，人家可能还在建单呢。</p>
+<p>过了这 30 秒，就可以拿出来看看了。至于能不能关单、该不该退库存，后面另有判断。</p>
+<p>第二个 0，符合这个时间范围的记录，前面跳过几条？</p>
+<p>0 条。</p>
+<p><code>batchSize</code> 默认 200。</p>
+<p>我把测试里记下来的前两次调用拿出来。key 缩写成 pending，时间戳展开写。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">rangeByScore(pending, 0, 1797248734319, 0, 200)</span><br><span class="line">rangeByScore(pending, 0, 1797248734377, 0, 200)</span><br></pre></td></tr></table></figure>
+
+<p>时间确实往后走了。</p>
+<p>第 201 条的 score 是多少来着？</p>
+<p>3000。</p>
+<p>第一轮就够老了。</p>
+<p>你把 <code>maxScore</code> 再往后推一天，前面那 200 条也还在啊。</p>
+<h2 id="所以这-1000-条是怎么算出来的？"><a href="#所以这-1000-条是怎么算出来的？" class="headerlink" title="所以这 1000 条是怎么算出来的？"></a>所以这 1000 条是怎么算出来的？</h2><p>测试里给对账任务用的 <code>ZSetOperations</code> 套了一层代理。该发给 Redis 的请求照常发，等 Redis 真把结果给我了，顺手把这次调用的参数和返回的 member 按顺序抄一份。</p>
+<p>每次调完对账任务，再单独去读 MySQL 和 Redis。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">void</span> <span class="title function_">run</span><span class="params">(String stage, Hold... holds)</span> <span class="keyword">throws</span> Exception &#123;</span><br><span class="line">    fetched.clear();</span><br><span class="line">    calls.clear();</span><br><span class="line">    task.reconcileOrphanReservations();</span><br><span class="line">    snapshot(stage, holds);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这里调一次算一轮。实际项目里用的是 <code>fixedDelay</code>，默认上次跑完，隔 5 秒再跑。测试里直接调了 5 次方法，所以你看上面两次查询的时间才差了 58 毫秒。</p>
+<p>这是修复前那组 202 条的结果。</p>
+<table>
+<thead>
+<tr>
+<th align="right">第几轮</th>
+<th align="right">取回来几条</th>
+<th>第一条</th>
+<th>最后一条</th>
+<th align="right">第 201 条的库存</th>
+<th align="right">pending 还剩几条</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td align="right">200</td>
+<td><code>0bad-0</code></td>
+<td><code>0bad-99</code></td>
+<td align="right">9</td>
+<td align="right">202</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="right">200</td>
+<td><code>0bad-0</code></td>
+<td><code>0bad-99</code></td>
+<td align="right">9</td>
+<td align="right">202</td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td align="right">200</td>
+<td><code>0bad-0</code></td>
+<td><code>0bad-99</code></td>
+<td align="right">9</td>
+<td align="right">202</td>
+</tr>
+<tr>
+<td align="right">4</td>
+<td align="right">200</td>
+<td><code>0bad-0</code></td>
+<td><code>0bad-99</code></td>
+<td align="right">9</td>
+<td align="right">202</td>
+</tr>
+<tr>
+<td align="right">5</td>
+<td align="right">200</td>
+<td><code>0bad-0</code></td>
+<td><code>0bad-99</code></td>
+<td align="right">9</td>
+<td align="right">202</td>
+</tr>
+</tbody></table>
+<p>写这篇的时候，我又把当时留的 5 份 <code>fetched</code> 拿出来比了一遍。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">把 5 份列表拼起来      1000</span><br><span class="line">去个重                 200</span><br><span class="line">后 4 份逐条跟第 1 份比   全部相同，顺序也一样</span><br></pre></td></tr></table></figure>
+
+<p>好家伙。</p>
+<p>平时要是有人跟我说，定时任务没跑，你查查。</p>
+<p>我一看，跑了啊。</p>
+<p>是不是没查到数据？</p>
+<p>查到了啊，次次满 200。</p>
+<p>那是不是中间哪条抛异常，后面没跑完？</p>
+<p>也没有啊，最后一条 <code>0bad-99</code> 我都看到了。</p>
+<p>那第 201 条呢？</p>
+<p><strong>我写的那个 <code>try catch</code>，管得着同一页里的下一条。下一页压根儿就没查。</strong></p>
+<p>到这儿其实也不用再跑第 6 轮了。只要前面这 200 条一直留着，顺序也不变，我每次拿这几个参数去查，后面那笔预约就一直轮不上。</p>
+<p>这种情况有个名字，叫饥饿。</p>
+<h2 id="那我每次把-offset-加-200-呗"><a href="#那我每次把-offset-加-200-呗" class="headerlink" title="那我每次把 offset 加 200 呗"></a>那我每次把 offset 加 200 呗</h2><p>别说，刚才这组数据，你还真挑不出这个改法的毛病。</p>
+<p>第一轮，前 200 条全留着。</p>
+<p>第二轮，跳过 200 条，刚好看见后面那两笔。</p>
+<p>我还有一组把前面的异常记录加到了 421 条。你每次加 200，第三轮也能看见后面那两笔。</p>
+<p>顺便，刚才要是嫌 200 小，直接把批量调到 400，第一组也就过去了。第二组怎么办？</p>
+<p>咱们先不加了。回到每轮 200 条，我把第一组数据稍微改一下。</p>
+<p>前面少放一条异常记录，放 199 条。</p>
+<p>从第 200 个位置开始，连着放三笔能正常退库存的预约。</p>
+<p>先拿张纸排一下，管这三笔叫甲、乙、丙。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">             第 199 条    第 200 条    第 201 条    第 202 条</span><br><span class="line">第一轮开始      异常          甲           乙           丙</span><br></pre></td></tr></table></figure>
+
+<p>第一轮看到甲，查数据库，确认建单失败，回补完成。</p>
+<p>上一篇那段 Lua，退完库存、减完配额，最后还干了件什么事来着？</p>
+<p>把甲从 pending 里移出去了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">             第 199 条    第 200 条    第 201 条</span><br><span class="line">第二轮开始      异常          乙           丙</span><br></pre></td></tr></table></figure>
+
+<p>好，第二轮，跳过前 200 条。</p>
+<p>丙，你好。</p>
+<p>乙呢？</p>
+<p>……</p>
+<p><strong>我上一轮但凡少干成一件事，这一轮都能见着乙。</strong></p>
+<p>要是后面还会从头再扫，乙倒是有机会再被捞回来。可我说自己已经从头到尾扫了一遍，乙听了大概有点意见。</p>
+<p>那要不记一下上次处理到谁了，下次从它后面接着扫？</p>
+<p>上次处理到甲了。</p>
+<p>你去 Redis 里找找甲。</p>
+<h2 id="要不记个时间戳？"><a href="#要不记个时间戳？" class="headerlink" title="要不记个时间戳？"></a>要不记个时间戳？</h2><p>ZSet 正好就按时间排着，翻页的时候把上一页最后一条的 score 带上。</p>
+<p>这回我真去 Redis 里排了刚才那三笔。</p>
+<p>顺手给它们仨安排了同一个时间戳。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">原来的位置    member                 score</span><br><span class="line">第 200 条     7583494141024181313    1000</span><br><span class="line">第 201 条     7583494141024181314    1000</span><br><span class="line">第 202 条     7583494141024181315    1000</span><br></pre></td></tr></table></figure>
+
+<p>没错，又是差 1 的 19 位 ID（笑）。</p>
+<p>这次三个 ID 在 Redis 里都好好的。</p>
+<p>再狠一点，前面 199 条，后面又塞了 222 条，<strong>这 424 条的 score 全是 1000。</strong></p>
+<p>这是为了把同分的情况测透，特意这么放的。实际预扣的时间只记到毫秒，同一毫秒进来两笔，刚好一笔在页尾，一笔在下一页的开头，就得考虑这件事了。</p>
+<p>下一页怎么查？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">score &gt;  1000</span><br></pre></td></tr></table></figure>
+
+<p>没了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">score &gt;= 1000</span><br></pre></td></tr></table></figure>
+
+<p>欢迎回到第一页。</p>
+<p>你说，哎，这时候甲已经退完了，再查第一页，乙刚好补到第 200 条了，这次能查到乙啊。</p>
+<p>是的。</p>
+<p>那我把开头那 200 条 <code>0bad-</code> 再搬回来呢？</p>
+<h3 id="那你把甲的时间戳和-ID-一块儿记下来呢？"><a href="#那你把甲的时间戳和-ID-一块儿记下来呢？" class="headerlink" title="那你把甲的时间戳和 ID 一块儿记下来呢？"></a>那你把甲的时间戳和 ID 一块儿记下来呢？</h3><p>记下标，甲一走，乙的下标就变了。记时间，甲乙丙生在同一毫秒。光记甲的 ID，回头想查它排第几，甲又让我自己给删了。</p>
+<p>那把时间戳和 ID 一起记呢？</p>
+<p>哎，平时拿 MySQL 翻页，我不就这么干的吗？</p>
+<p>假设把 pending 摊成一张表，member 也跟 Redis 一样按字节比。把甲的 <code>(score, member)</code> 记下来，下一页的查询大概这么写。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> score, <span class="keyword">member</span></span><br><span class="line"><span class="keyword">FROM</span> pending</span><br><span class="line"><span class="keyword">WHERE</span> score <span class="operator">&gt;</span> :lastScore</span><br><span class="line">   <span class="keyword">OR</span> (score <span class="operator">=</span> :lastScore <span class="keyword">AND</span> <span class="keyword">member</span> <span class="operator">&gt;</span> :lastMember)</span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> score, <span class="keyword">member</span></span><br><span class="line">LIMIT <span class="number">200</span></span><br></pre></td></tr></table></figure>
+
+<p>甲删了就删了呗。我手里有它的时间戳和 ID，干嘛还得回去找甲？</p>
+<p>对，这个联合游标能用。</p>
+<p>然后我去翻了一下 <a target="_blank" rel="noopener" href="https://redis.io/docs/latest/commands/zrange/">Redis 的 ZRANGE</a>。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[BYSCORE | BYLEX]</span><br></pre></td></tr></table></figure>
+
+<p>按分数查，有。按 member 的字节顺序查，也有。</p>
+<p>哎，中间那根竖线，二选一。</p>
+<p>……</p>
+<p>刚才那 424 条全是 1000，单拿这组数据，用 <code>BYLEX</code> 还真能从甲后面接着查。</p>
+<p>可我平时往 pending 里写的是预扣时间啊。大家的 score 有早有晚，这时候用 <code>BYLEX</code>，Redis 就不保证结果了。上面那段 <code>WHERE</code>，没法原样塞给一条 <code>ZRANGE</code>。</p>
+<p>联合游标的路子没错。要让这个 ZSet 也这么翻，得再费点劲。</p>
+<p>我偷了个懒。</p>
+<h2 id="我把上一页的最后一条，换成了下一页的第一条"><a href="#我把上一页的最后一条，换成了下一页的第一条" class="headerlink" title="我把上一页的最后一条，换成了下一页的第一条"></a>我把上一页的最后一条，换成了下一页的第一条</h2><p>再看一眼这三个 ID。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">第 200 条     7583494141024181313    甲</span><br><span class="line">第 201 条     7583494141024181314    乙</span><br><span class="line">第 202 条     7583494141024181315    丙</span><br></pre></td></tr></table></figure>
+
+<p>刚才我一直在想，怎么记下甲的位置，好让我下次能找着乙。</p>
+<p>那我在处理甲之前，能不能先知道后面那位叫什么？</p>
+<p>能啊。</p>
+<p>我让 Redis 多给我一条就行了。</p>
+<p>下面是改完以后对账任务里取这一页的几行。把那个特别长的 key 名缩写成了 <code>PENDING</code>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Long</span> <span class="variable">rank</span> <span class="operator">=</span> nextMember == <span class="literal">null</span> ? <span class="literal">null</span> : pending.rank(PENDING, nextMember);</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> (rank == <span class="literal">null</span>) &#123;</span><br><span class="line">    rank = <span class="number">0L</span>;</span><br><span class="line">    sweep++;</span><br><span class="line">    cutoff = System.currentTimeMillis()</span><br><span class="line">            - Duration.ofSeconds(thresholdSeconds).toMillis();</span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="type">var</span> <span class="variable">page</span> <span class="operator">=</span> pending.rangeWithScores(PENDING, rank, rank + batchSize);</span><br><span class="line">nextMember = <span class="literal">null</span>;</span><br></pre></td></tr></table></figure>
+
+<p>第一次进来，<code>rank</code> 是 0，<code>batchSize</code> 是 200。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ZRANGE pending 0 200 WITHSCORES</span><br></pre></td></tr></table></figure>
+
+<p>这里我得特意写一下，免得过两个月自己回来看代码，顺手就把后面那个 <code>200</code> 改成了 <code>199</code>。</p>
+<p><a target="_blank" rel="noopener" href="https://redis.io/docs/latest/commands/zrange/">ZRANGE</a> 按下标取的时候，从 0 开始，两头都算。</p>
+<p>0 到 200，一共 201 条。</p>
+<p>对，多出来的那一条就是我想要的。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">inspected</span> <span class="operator">=</span> <span class="number">0</span>;</span><br><span class="line"><span class="keyword">for</span> (<span class="keyword">var</span> entry : page) &#123;</span><br><span class="line">    <span class="type">double</span> <span class="variable">score</span> <span class="operator">=</span> entry.getScore();</span><br><span class="line">    <span class="keyword">if</span> (score &gt; cutoff) <span class="keyword">break</span>;</span><br><span class="line"></span><br><span class="line">    <span class="type">String</span> <span class="variable">member</span> <span class="operator">=</span> entry.getValue();</span><br><span class="line">    <span class="keyword">if</span> (inspected == batchSize) &#123;</span><br><span class="line">        nextMember = member;</span><br><span class="line">        <span class="keyword">break</span>;</span><br><span class="line">    &#125;</span><br><span class="line">    inspected++;</span><br><span class="line">    <span class="comment">// 下面才轮到这条记录的对账逻辑</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>前面 199 条，就算转不成 Long，也各占一个名额。</p>
+<p>轮到甲，<code>inspected</code> 加到 200。给甲退库存，把甲移出去。</p>
+<p>再往下走一步，拿到乙。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">nextMember = member;</span><br><span class="line"><span class="keyword">break</span>;</span><br></pre></td></tr></table></figure>
+
+<p>好不容易见着第 201 条了。</p>
+<p>我亲手写了个 <code>break</code>。</p>
+<p>哈哈哈哈。</p>
+<p>这个时候乙还没退，记在 <code>nextMember</code> 里的是它原封不动的字符串 <code>&quot;7583494141024181314&quot;</code>。</p>
+<p>等第二轮进来，拿着这个字符串，先问 Redis 一句。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ZRANK pending 7583494141024181314</span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://redis.io/docs/latest/commands/zrank/">ZRANK</a> 查的是这个 member <strong>现在</strong>排在哪儿，下标也是从 0 开始。</p>
+<p>甲已经走了，乙往前挪了一位。原来下标 200，现在 199。</p>
+<p>那就从 199 开始查。</p>
+<p>把当时三轮实际调用里取页的参数和读回结果放一起看。</p>
+<table>
+<thead>
+<tr>
+<th align="right">第几轮</th>
+<th align="right">起始下标</th>
+<th align="right">结束下标</th>
+<th align="right">读回来</th>
+<th align="right">实际检查</th>
+<th>这一轮退了谁</th>
+<th>留给下轮的第一条</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">200</td>
+<td align="right">201</td>
+<td align="right">200</td>
+<td>甲</td>
+<td>乙</td>
+</tr>
+<tr>
+<td align="right">2</td>
+<td align="right">199</td>
+<td align="right">399</td>
+<td align="right">201</td>
+<td align="right">200</td>
+<td>乙、丙</td>
+<td><code>z-78</code></td>
+</tr>
+<tr>
+<td align="right">3</td>
+<td align="right">397</td>
+<td align="right">597</td>
+<td align="right">24</td>
+<td align="right">24</td>
+<td>没有</td>
+<td>没了</td>
+</tr>
+</tbody></table>
+<p>第三轮怎么从 397 开始？</p>
+<p>最开始排在第 401 条的 <code>z-78</code>，下标 400。</p>
+<p>前两轮一共走了谁？</p>
+<p>甲、乙、丙。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">400 - 3 = 397</span><br></pre></td></tr></table></figure>
+
+<p>你看，第三轮我拿去问 Redis 的这个 <code>z-78</code>，它连个合法的预约 ID 都算不上。</p>
+<p>拿它去 MySQL 查预约，不行。</p>
+<p>拿它来翻页，好使得很。</p>
+<h2 id="等会儿，201-加-201-加-24，怎么算也不是-424-啊"><a href="#等会儿，201-加-201-加-24，怎么算也不是-424-啊" class="headerlink" title="等会儿，201 加 201 加 24，怎么算也不是 424 啊"></a>等会儿，201 加 201 加 24，怎么算也不是 424 啊</h2><p>426。</p>
+<p>多看了两条。</p>
+<p>第一轮最后一个是乙，第二轮第一个也是乙。</p>
+<p>第二轮最后一个是 <code>z-78</code>，第三轮第一个也是 <code>z-78</code>。</p>
+<p>这回我要怎么断言，原来的 424 条确确实实都轮到了一次？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">original</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">ArrayList</span>&lt;&gt;(pending().keySet());</span><br></pre></td></tr></table></figure>
+
+<p>开跑之前，先把这 424 条按 Redis 给我的顺序抄下来。</p>
+<p>再看测试里这几行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">trace</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">ArrayList</span>&lt;String&gt;();</span><br><span class="line"><span class="keyword">for</span> (<span class="type">int</span> <span class="variable">n</span> <span class="operator">=</span> <span class="number">1</span>; n &lt;= <span class="number">3</span>; n++) &#123;</span><br><span class="line">    run(<span class="string">&quot;ties-&quot;</span> + n, a, b, c);</span><br><span class="line">    trace.addAll(fetched.subList(<span class="number">0</span>, Math.min(<span class="number">200</span>, fetched.size())));</span><br><span class="line">    <span class="comment">// 其他断言先省略</span></span><br><span class="line">&#125;</span><br><span class="line">assertThat(trace).isEqualTo(original);</span><br></pre></td></tr></table></figure>
+
+<p>这一组全都过了时间门槛。每页取回来的前 200 条才是这一轮轮到的，最后一页就剩 24 条，全要。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">200 + 200 + 24 = 424</span><br></pre></td></tr></table></figure>
+
+<p>开头为了看这 1000 条里到底有多少条不同的记录，我去了一次重。</p>
+<p>这儿我可不敢去重。比如第二页往前多翻了一条，把第一页已经看过的 <code>0bad-99</code> 又看了一遍。后面的也都看完了，最后拿个 Set 一装，424 条，一个不少，测试照过。</p>
+<p>拿两个 List 直接比，少一条、多一条，哪怕中间就两条换了个位置，都能看出来。</p>
+<p>可是，这两份列表一样，我就能说乙一定是第二轮退的吗？</p>
+<p>不能啊。刚才那句 <code>subList</code> 是我在测试里写的。就拿第一页来说，生产代码要是手一抖，把预读的乙也给退了，我这边照样只抄前 200 条，单看这一页的 <code>trace</code> 根本看不出来。等三轮全跑完再去查，乙的库存也是 10。</p>
+<p>所以第一轮刚结束，我就单独查了甲和乙。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">released(a);</span><br><span class="line">assertHeld(b);</span><br><span class="line">assertThat(fetched.get(<span class="number">200</span>)).isEqualTo(<span class="string">&quot;&quot;</span> + b.id());</span><br></pre></td></tr></table></figure>
+
+<p>甲退完了，乙还占着，Redis 确实已经把乙给我了。</p>
+<p>第二轮再看一眼。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(fetched.getFirst()).isEqualTo(<span class="string">&quot;&quot;</span> + b.id());</span><br></pre></td></tr></table></figure>
+
+<p>第一个就是它。</p>
+<h2 id="那开头那-200-条，最后怎么处理的？"><a href="#那开头那-200-条，最后怎么处理的？" class="headerlink" title="那开头那 200 条，最后怎么处理的？"></a>那开头那 200 条，最后怎么处理的？</h2><p>还搁那儿呢。</p>
+<p>回到最开始 200 条异常记录、两笔正常 ID 的那组测试。修完再跑 5 轮，把对账任务的日志摘几列出来。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">第 1 轮   sweep=1   rank=0     read=201   inspected=200   more=true</span><br><span class="line">第 2 轮   sweep=1   rank=200   read=2     inspected=2     more=false</span><br><span class="line">第 3 轮   sweep=2   rank=0     read=200   inspected=200   more=false</span><br><span class="line">第 4 轮   sweep=3   rank=0     read=200   inspected=200   more=false</span><br><span class="line">第 5 轮   sweep=4   rank=0     read=200   inspected=200   more=false</span><br></pre></td></tr></table></figure>
+
+<p>第二轮就查了两条。日志后面还有这么一截。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">outcomes=&#123;RECONCILED=1, PROTECTED=1&#125;</span><br></pre></td></tr></table></figure>
+
+<p>再单独查一下 MySQL 和 Redis。</p>
+<table>
+<thead>
+<tr>
+<th>第二轮跑完</th>
+<th>原来的第 201 条</th>
+<th>原来的第 202 条</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MySQL 预约状态</td>
+<td><code>FAILED</code></td>
+<td><code>ORDER_CREATED</code></td>
+</tr>
+<tr>
+<td>订单数</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>剩余库存</td>
+<td>9 → 10</td>
+<td>9 → 9</td>
+</tr>
+<tr>
+<td>已占用配额</td>
+<td>1 → 0</td>
+<td>1 → 1</td>
+</tr>
+<tr>
+<td>回补完成标记</td>
+<td>有</td>
+<td>无</td>
+</tr>
+<tr>
+<td>还在 pending 里吗</td>
+<td>不在</td>
+<td>不在</td>
+</tr>
+</tbody></table>
+<p>两个 9，一个动了，一个没动。</p>
+<p>再看最后一行。两笔预约都从 pending 里消失了。</p>
+<p>上上篇我拿着一个 <code>ZSCORE</code> 查出来的 <code>nil</code>，就想证明一笔预约已经退过库存。</p>
+<p>把这张表往那儿一放，我都不用再往下写了（笑）。</p>
+<p>剩下那 200 条呢？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(pending()).isEqualTo(retained);</span><br></pre></td></tr></table></figure>
+
+<p>这里的 <code>pending()</code> 是测试里单独去读整个小集合的辅助方法，拿回来的是一个 <code>Map&lt;String, Double&gt;</code>。key 是原来的 member，value 是原来的 score。</p>
+<p>少一条不行，多一条不行。嫌它碍事，把它的时间往后改改，挪到队尾去，也不行。</p>
+<p>前面放 421 条的那组，修完以后前三轮分别读回 201、201、23 条。最后这 23 条里，21 条还是 <code>0bad-</code>，剩下两条刚好轮到那两笔预约。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">原来一共多少条    421 + 2          = 423</span><br><span class="line">前三轮读了几条    201 + 201 + 23   = 425</span><br></pre></td></tr></table></figure>
+
+<p>这回多读的两位，我也给找出来了。</p>
+<p><code>0bad-279</code>，第一轮的最后一条，第二轮的第一条。</p>
+<p><code>0bad-80</code>，第二轮的最后一条，第三轮的第一条。</p>
+<p>先记一下这个 <code>0bad-279</code>，一会儿还得找它。</p>
+<p>开头只贴了第一组的报错。两组跑的其实是同一条断言，<code>size</code> 就是我塞进去的异常记录数。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">assertThat(first).as(<span class="string">&quot;first successful release round, zero means starved&quot;</span>)</span><br><span class="line">        .isEqualTo(size / <span class="number">200</span> + <span class="number">1</span>);</span><br></pre></td></tr></table></figure>
+
+<p>改之前，一个期望 2，一个期望 3，实际都是 0。</p>
+<p>现在一个是 2，一个是 3。</p>
+<h3 id="那我单独建个-ZSet，把认不出来的都挪过去呢？"><a href="#那我单独建个-ZSet，把认不出来的都挪过去呢？" class="headerlink" title="那我单独建个 ZSet，把认不出来的都挪过去呢？"></a>那我单独建个 ZSet，把认不出来的都挪过去呢？</h3><p>光看我造的这 200 条 <code>0bad-</code>，确实。原来的 member 和 score 照抄一份，再从 pending 里移出去，第一页就腾出来了。</p>
+<p>那我换个造法。</p>
+<p>还记得上一篇那笔预约吗？ID 好好的，就叫 <code>7</code>。我把它的配额改成了 <code>invalid</code>，它就暂时退不了了。</p>
+<p>假如前面排了 200 笔这样的预约呢？</p>
+<p>一条 <code>0bad-</code> 都没有。第 201 条照样轮不上。</p>
+<p>那我索性谁这轮没处理成就搬谁。</p>
+<p>拿 <code>7</code> 在纸上推一下。等我把配额改回 1，再去调 <code>rollbackPendingHold</code>，会怎么样？</p>
+<p>还记得上一篇的 <code>requirePending</code> 吗？走这个入口，<code>ARGV[4]</code> 传的是 <code>&#39;1&#39;</code>。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> pending = redis.call(<span class="string">&#x27;ZSCORE&#x27;</span>, reservationPendingZsetKey, reservationId)</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> ARGV[<span class="number">4</span>] == <span class="string">&#x27;1&#x27;</span> <span class="keyword">and</span> <span class="keyword">not</span> pending <span class="keyword">then</span></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span></span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
+
+<p>它去原来的 pending 里一查，没找着 <code>7</code>，直接返回 0。</p>
+<p>配额修好了。库存还是 9。</p>
+<p>为啥？</p>
+<p>我亲手给人家搬走了啊。这个脚本上哪儿知道我又建了个 ZSet（笑）。</p>
+<p>真要单独隔离，哪些搬、谁去看、查清楚了怎么接着退，都得另外想。</p>
+<p>眼下我就想让第 201 条有机会出来见见世面，先让前面那 200 条待着吧。</p>
+<h3 id="那上上篇那个-C-呢？"><a href="#那上上篇那个-C-呢？" class="headerlink" title="那上上篇那个 C 呢？"></a>那上上篇那个 C 呢？</h3><p>我还真把那组 ID 又拿来测了一次。</p>
+<p>这次在隔离环境里，拿旧版预扣脚本跑一笔老预约，再拿改完的脚本造一笔 C。前面放了 203 条 <code>0bad-</code>，另外还混了几条 ID 写法不对的、查不到数据库记录的、Hash 里的身份对不上的。</p>
+<p>这组为了让刚预扣的两笔也能马上参与对账，测试里把那 30 秒设成了 0。</p>
+<p>跑之前，pending 一共 213 条。跑完 5 轮，212 条。</p>
+<p>没了的那条是谁？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">7581980508649685000</span><br></pre></td></tr></table></figure>
+
+<p>C。</p>
+<p>第二轮，C 的库存从 9 回到 10，配额从 1 回到 0。</p>
+<p>再看旧的那条。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">                         对账前的 score      第 5 轮之后的 score</span><br><span class="line">7.5819805086497e+18       1797249024430       1797249024430</span><br></pre></td></tr></table></figure>
+
+<p>还在，连 score 都没变。</p>
+<p>这下上上篇那个坑总算填上了。</p>
+<h2 id="可是我翻到第二页的时候，第一页又进来一条呢？"><a href="#可是我翻到第二页的时候，第一页又进来一条呢？" class="headerlink" title="可是我翻到第二页的时候，第一页又进来一条呢？"></a>可是我翻到第二页的时候，第一页又进来一条呢？</h2><p>刚才日志里有个 <code>sweep</code>。第一轮是 1，第二轮怎么还是 1？</p>
+<p>我这里把调用一次对账方法叫一轮。从头开始，把这一拨该看的记录看到尾，叫一遍。</p>
+<p>开始新的一遍时，才算一次 <code>cutoff</code>。比如这次开始的时候是 12 点整，按默认的 30 秒往前推，这一遍最多看到 11 点 59 分 30 秒，刚好等于这个时间也算。</p>
+<p>哪怕第二轮跑的时候已经 12 点 01 分了，这一遍还是用刚才那个时间。</p>
+<p>假设你在 11 点 59 分 31 秒进来，第二轮翻到你的时候，明明已经够老了。先等一下，下一遍再看。</p>
+<p>代码里那句 <code>if (score &gt; cutoff) break</code> 写在记 <code>nextMember</code> 的前面，翻到这儿，这一遍就结束了。</p>
+<p>我倒是给时间画了条线。Redis 可没答应我，这段时间谁也不往集合里写。</p>
+<p>为了测这个，我又单独准备了一组数据。巧了，开场也是 423 条。</p>
+<p>这回前面放了 417 条 <code>0bad-</code>，再放一条 ID 能转成 Long、拿去 MySQL 查不到预约的。剩下 5 笔，建单失败、已关单、已发券、已建单各一笔，还有一笔没到对账时间。</p>
+<p>第一轮，Redis 把 201 条交给了我。最后一条是谁？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">0bad-279</span><br></pre></td></tr></table></figure>
+
+<p>哎，老熟人。</p>
+<p>我就挑这个时候，趁 Java 还没开始挨个儿处理，往 pending 里又塞了三条。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">score 给  100    一笔该退的预约</span><br><span class="line">score 给  200    随手又写了个 early!</span><br><span class="line">score 给 3000    另一笔该退的预约</span><br></pre></td></tr></table></figure>
+
+<p>第二轮，拿着 <code>0bad-279</code> 去查它现在排第几。我把两组测试的取页记录和日志放一块儿看。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">                        第二轮从谁开始   起始下标     读回来</span><br><span class="line">前面放 421 条那组       0bad-279         rank=200     201</span><br><span class="line">刚塞了三条这组          0bad-279         rank=202     201</span><br></pre></td></tr></table></figure>
+
+<p>等会儿，我明明塞了三条，怎么才往后挪了两位？</p>
+<p><code>0bad-279</code> 的 score 是 1000。100 和 200 跑到它前面去了，3000 还在它后头呢。</p>
+<p>前面甲走了，乙从 200 挪到 199。这回前面又来了两位，<code>0bad-279</code> 从 200 挪到 202。</p>
+<p><strong>我连前面来了几个、走了几个都不用数。记着下一个轮到谁就行。</strong></p>
+<p>它现在排第几？</p>
+<p>现问 Redis 呗。</p>
+<p>那刚塞进来的两笔预约，谁先退？</p>
+<table>
+<thead>
+<tr>
+<th>新插进来的预约</th>
+<th>第 3 轮结束</th>
+<th>第 4 轮结束</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>score 给 100，排在前面</td>
+<td>还占着</td>
+<td>退了</td>
+</tr>
+<tr>
+<td>score 给 3000，排在后面</td>
+<td>退了</td>
+<td>退了</td>
+</tr>
+</tbody></table>
+<p>后进来的这两笔里，排在前面的反而晚退了一轮。</p>
+<p>这组并发插入测试里，第三轮结束才扫完第一遍。第四轮重新从头来，第一条就是刚才插到前面去的那笔。</p>
+<h3 id="那要是连乙也没了呢？"><a href="#那要是连乙也没了呢？" class="headerlink" title="那要是连乙也没了呢？"></a>那要是连乙也没了呢？</h3><p>有个测试，第一轮读完，我让另一个处理者先把留给下轮的那笔预约退了。</p>
+<p>下次拿着它去查 <code>rank</code>，查不到。从头来。</p>
+<p>还有个测试，第一页看完，直接把 Spring 上下文关了，重新起一个。</p>
+<p><code>nextMember</code> 就是对账任务里的一个成员变量。新对象哪儿知道上一个看到谁了？</p>
+<p>又从头来。</p>
+<p>这儿有个挺好笑的事。</p>
+<p>假设我每次刚看完第一页，就把应用重启一遍，你猜第 201 条要等到什么时候？</p>
+<p>所以前面说的第二轮、第三轮，都是那两组数据实际跑出来的结果。积压得是有限的，任务得接着跑，还得给它一段能安安稳稳往后翻的时间。</p>
+<p><code>ZRANK</code> 和取下一页也是两次调用。刚查完位置，前面又少了一条，这一遍仍然可能漏看，得等后面再扫。</p>
+<h3 id="会不会反过来，两边都看见乙了？"><a href="#会不会反过来，两边都看见乙了？" class="headerlink" title="会不会反过来，两边都看见乙了？"></a>会不会反过来，两边都看见乙了？</h3><p>会。</p>
+<p>我拿两个独立的 Spring 上下文，让两个对账任务都走到回补同一笔预约的地方，再让它们一起往下跑。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">R11 RACE two independent contexts rollbackPendingHold results=[1, 0]</span><br></pre></td></tr></table></figure>
+
+<p>一个退了，另一个没多退。最后库存 10，配额 0。</p>
+<p>翻到这页，只说明轮到你看看这笔预约了。还得核对数据库、Redis 里能拿到的预约身份，再查一次这条 pending 还在不在、score 还合不合适。真要退的时候，上一篇那段回补 Lua 还得再把关。</p>
+<p>顺便说一句，前面日志里那个 <code>RECONCILED</code>，走这个回补分支时，返回 1 和返回 0 都能记进去。</p>
+<p>要是我统计了一下日志，然后宣布今晚对账任务一共给我加回来了多少份库存……</p>
+<p>得，上一篇白写了。</p>
+<h2 id="这次实际测到了哪儿"><a href="#这次实际测到了哪儿" class="headerlink" title="这次实际测到了哪儿"></a>这次实际测到了哪儿</h2><p>这篇写的是我给 CouponFlow 做 Baseline V2 冻结前整改里的 R11。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">修复前    9451e0cbd39245498d0e2f564e385ea50a69de40</span><br><span class="line">修复后    400603c808128103bc3ae33f65ff36b97cd6b871</span><br></pre></td></tr></table></figure>
+
+<p>生产代码改在 <code>SeckillRedisReconcileTask</code>。前面逐轮读了哪些 member、数据库和 Redis 最后各是什么状态，都可以对着 <code>ReconcileFairnessIT</code> 看。</p>
+<p>当时用 Testcontainers 起了隔离的 MySQL 8.0.46、Redis 7.2.13 和 RabbitMQ 4.2.5。</p>
+<p>R11 专项一共跑了 16 条。原来的 3 条对账单测、2 条回补恢复集成测试，加上这次 <code>ReconcileFairnessIT</code> 新增的 11 条，16&#x2F;16。独立克隆以后再跑也是 16&#x2F;16。</p>
+<p>第一次完整 <code>mvn clean verify</code> 挂了 8 条，都在原来的 <code>SeckillRedisLuaIT</code> 里，预扣 Lua 返回了时间窗错误 <code>-5</code>。这次新增的 11 条都过了。后来原样复验，第二次全量 650&#x2F;650。第一次出错那一刻，没拿到配对的 JVM 和 Redis 时间，具体原因没能坐实。</p>
+<p>上面的逐轮读数都是从当时留的测试记录里翻出来的。200 条、421 条都是我在隔离环境里塞进去的。真实业务里有没有过这么一页、有没有哪笔预约因此一直没退，我没这方面的证据。</p>
+<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>写到最后，我把开头那组 202 条记录的第 5 轮又单独拎出来看了一眼。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">               查了几条     第一条       最后一条</span><br><span class="line">修复前第 5 轮      200       0bad-0       0bad-99</span><br><span class="line">修复后第 5 轮      200       0bad-0       0bad-99</span><br></pre></td></tr></table></figure>
+
+<p>中间那 198 条我也比了，一条不差。</p>
+<p>我要是修完以后往日志前面一坐，等它再跑一轮。</p>
+<p>怎么又是这 200 条？</p>
+<p>再等一轮。</p>
+<p>怎么还是这 200 条？</p>
+<p>哈哈哈哈。</p>
+<p>修之前，后面还有两笔预约，等着我去看。</p>
+<p>修之后，后面已经没了。</p>
+<p><strong>这 200 条我一条都没解决。第 201 条的问题倒是解决了。</strong></p>
+<p>好，终于可以往回翻了。</p>
+<p>前面为了写测试，我偷了个懒。造了 200 个 <code>0bad-</code>，连 Long 都转不成，理直气壮地留在了那儿。</p>
+<p>要是把第一条换成一个正儿八经的预约 ID 呢？</p>
+<p>我另外起了个 Java 进程，做了笔预扣。后来去查，查到了这么一份东西。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">预扣前库存          10</span><br><span class="line">预扣后库存           9</span><br><span class="line">已占用配额           1</span><br><span class="line">预约 Hash           在</span><br><span class="line">pending             在</span><br><span class="line">MySQL 预约           查不到</span><br><span class="line">建单消息 Outbox      查不到</span><br></pre></td></tr></table></figure>
+
+<p>这一笔怎么来的，我可太清楚了。</p>
+<p>Redis 刚扣完库存，还没来得及往 MySQL 里写，我就把那个 Java 进程给杀了。</p>
+<p>我连杀进程的那行代码都能翻出来。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">child.destroyForcibly();</span><br></pre></td></tr></table></figure>
+
+<p>那你说，等应用重新起来，对账任务一看，数据库里啥也没有，把这份库存退回去不就完了？</p>
+<p>我当时在测试里写的断言是，库存还得是 9。</p>
+<p>为啥？</p>
+<p>这回我先把下一篇要写谁记下来。</p>
+<p><code>nextMember</code> 嘛（笑）。</p>
+
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="followme">
+  <span>欢迎关注我的其它发布渠道</span>
+
+  <div class="social-list">
+
+      <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+      </div>
+  </div>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
+              <a href="/tags/Redis/" rel="tag"># Redis</a>
+              <a href="/tags/ZSet/" rel="tag"># ZSet</a>
+              <a href="/tags/%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1/" rel="tag"># 定时任务</a>
+              <a href="/tags/%E5%88%86%E9%A1%B5/" rel="tag"># 分页</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/" rel="prev" title="BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？">
+                  <i class="fa fa-angle-left"></i> BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">之瑞</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="christmas-tree-tools">
+  <button class="back-to-top christmas-back-to-top" type="button" aria-label="点亮圣诞树回到顶部" title="点亮圣诞树回到顶部">
+    
+    <span class="christmas-scroll-percent" aria-hidden="true">0%</span>
+    <i class="christmas-star-topper" aria-hidden="true">✦</i>
+    <i class="christmas-tree-face" aria-hidden="true">🎄</i>
+  </button>
+  <button class="christmas-gift-toggle" type="button" aria-label="打开圣诞彩蛋" aria-expanded="false" aria-controls="christmas-gift-panel">
+    <span aria-hidden="true">🎁</span>
+  </button>
+  <div class="christmas-gift-panel" id="christmas-gift-panel" hidden>
+    <p class="christmas-top-tip">点亮圣诞树回到顶部 ↑</p>
+    <p class="christmas-greeting">圣诞快乐，拆份冬夜签～</p>
+    <div class="christmas-gift-actions">
+      <button type="button" data-christmas-action="wish">🎁 拆圣诞签</button>
+      <button type="button" data-christmas-action="snow" aria-pressed="false">❄️ 暂停飘雪</button>
+    </div>
+    <p class="christmas-reply" role="status" aria-live="polite" aria-atomic="true">冬夜炉火 · 愿岁末常暖。</p>
+  </div>
+  <div class="christmas-sparkles" aria-hidden="true"></div>
+</div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<snow-fall count="38" mobile-count="16"></snow-fall>
+<div class="seasonal-edge-scene" aria-hidden="true">
+  <span class="christmas-edge-star">✦</span>
+  <span class="christmas-edge-flake">❄</span>
+</div>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script><script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script>
+</body>
+</html>
