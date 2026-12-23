@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
+
+<link rel="stylesheet" href="/css/main.css?v=96adcb9e4e33">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="TL;DR 我专门起了个 Java 进程，等它把 Redis 库存从 10 扣到 9，赶在第一条预约 SQL 执行之前，把它给杀了。重启以后，我在测试里断言库存还得是 9。 另外两次，我等预约和建单消息都插进了 MySQL，先卡着事务不让它提交。对账任务拿另一条连接去查预约，两次都查到 0 行。后来一笔建单成功，另一笔退了库存。 最后又走了一遍实际 HTTP 入口。四个多小时以后，预约 Hash">
+<meta property="og:type" content="article">
+<meta property="og:title" content="BugFix｜Redis 扣了库存，数据库却什么都没有">
+<meta property="og:url" content="https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/">
+<meta property="og:site_name" content="节点人生">
+<meta property="og:description" content="TL;DR 我专门起了个 Java 进程，等它把 Redis 库存从 10 扣到 9，赶在第一条预约 SQL 执行之前，把它给杀了。重启以后，我在测试里断言库存还得是 9。 另外两次，我等预约和建单消息都插进了 MySQL，先卡着事务不让它提交。对账任务拿另一条连接去查预约，两次都查到 0 行。后来一笔建单成功，另一笔退了库存。 最后又走了一遍实际 HTTP 入口。四个多小时以后，预约 Hash">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-22T15:20:02.000Z">
+<meta property="article:author" content="之瑞">
+<meta property="article:tag" content="MySQL">
+<meta property="article:tag" content="Redis">
+<meta property="article:tag" content="Spring 事务">
+<meta property="article:tag" content="分布式一致性">
+<meta property="article:tag" content="集成测试">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/","path":"2026/12/22/BugFix｜Redis-扣了库存，数据库却什么都没有/","title":"BugFix｜Redis 扣了库存，数据库却什么都没有"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>BugFix｜Redis 扣了库存，数据库却什么都没有 | 节点人生</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lozad.js/1.16.0/lozad.min.js" integrity="sha256-mOFREFhqmHeQbXpK2lp4nA3qooVgACfh88fpJftLBbc=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/"},"headline":"BugFix｜Redis 扣了库存，数据库却什么都没有","description":"TL;DR 我专门起了个 Java 进程，等它把 Redis 库存从 10 扣到 9，赶在第一条预约 SQL 执行之前，把它给杀了。重启以后，我在测试里断言库存还得是 9。 另外两次，我等预约和建单消息都插进了 MySQL，先卡着事务不让它提交。对账任务拿另一条连接去查预约，两次都查到 0 行。后来一笔建单成功，另一笔退了库存。 最后又走了一遍实际 HTTP 入口。四个多小时以后，预约 Hash…","datePublished":"2026-12-22T15:20:02.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","Redis","MySQL","Spring 事务","分布式一致性"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="节点人生" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+<div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">节点人生<span class="seasonal-brand-icon" aria-hidden="true">🎄</span></p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">之瑞的技术复盘、AI Agent 实践与生活观察</p>
+    <p class="seasonal-tagline">冬夜炉火 · 愿岁末常暖</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-精选"><a href="/featured/" rel="section"><i class="fa fa-star fa-fw"></i>精选</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-系列"><a href="/series/" rel="section"><i class="fa fa-book-open fa-fw"></i>系列</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-github"><a href="https://github.com/sajlle" rel="section" target="_blank"><i class="fa fa-github fa-fw"></i>github</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="christmas-visuals" aria-hidden="true">
+  <span class="christmas-stars"></span>
+  <ul class="christmas-lightrope">
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+  <span class="christmas-north-star">✦</span>
+</div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#TL-DR"><span class="nav-number">1.</span> <span class="nav-text">TL;DR</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%9D%80%E4%B9%8B%E5%89%8D%EF%BC%8C%E6%88%91%E8%BF%98%E4%B8%93%E9%97%A8%E7%9C%8B%E4%BA%86%E4%B8%80%E7%9C%BC%E5%AE%83%E6%B4%BB%E7%9D%80%E6%B2%A1"><span class="nav-number">2.</span> <span class="nav-text">杀之前，我还专门看了一眼它活着没</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E6%98%AF%E6%80%8E%E4%B9%88%E5%88%9A%E5%A5%BD%E6%8A%8A%E5%AE%83%E6%9D%80%E5%9C%A8%E8%BF%99%E5%84%BF%E7%9A%84%EF%BC%9F"><span class="nav-number">3.</span> <span class="nav-text">我是怎么刚好把它杀在这儿的？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%82%A3%E4%BD%A0%E5%9C%A8-persist-%E5%A4%96%E9%9D%A2%E5%A5%97%E4%B8%AA-try-catch-%E5%91%97"><span class="nav-number">4.</span> <span class="nav-text">那你在 persist 外面套个 try catch 呗</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E4%B8%80%E8%BE%B9%E6%96%AD%E8%A8%80%E5%86%99%E8%BF%9B%E5%8E%BB%E4%BA%86-1-%E6%9D%A1%EF%BC%8C%E4%B8%80%E8%BE%B9%E6%96%AD%E8%A8%80%E6%9F%A5%E5%87%BA%E6%9D%A5-0-%E6%9D%A1"><span class="nav-number">5.</span> <span class="nav-text">一边断言写进去了 1 条，一边断言查出来 0 条</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%82%A3%E4%B8%99%E9%83%BD%E6%AD%BB%E4%BA%86%EF%BC%8C%E6%80%BB%E8%83%BD%E9%80%80%E4%BA%86%E5%90%A7%EF%BC%9F"><span class="nav-number">6.</span> <span class="nav-text">那丙都死了，总能退了吧？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%A1%8C%E3%80%82%E8%BF%99%E5%9B%9E%E6%88%91%E4%BB%8E%E7%99%BB%E5%BD%95%E5%BC%80%E5%A7%8B"><span class="nav-number">7.</span> <span class="nav-text">行。这回我从登录开始</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%AD%89%E4%B8%80%E4%B8%8B%EF%BC%8C%E4%B8%8A%E4%B8%80%E7%AF%87%E4%BD%A0%E8%B7%9F%E6%88%91%E8%AF%B4%E8%BF%99%E4%B8%AA%E4%BB%BB%E5%8A%A1%E9%9A%94-5-%E7%A7%92%E8%B7%91%E4%B8%80%E6%AC%A1"><span class="nav-number">7.1.</span> <span class="nav-text">等一下，上一篇你跟我说这个任务隔 5 秒跑一次</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%AD%89%E4%BC%9A%E5%84%BF%EF%BC%8C%E9%82%A3%E7%94%B2%E5%92%8C%E4%B9%99%E6%80%8E%E4%B9%88%E9%83%BD%E6%89%93%E5%87%BA%E6%9D%A5%E4%BA%86%EF%BC%9F"><span class="nav-number">7.2.</span> <span class="nav-text">等会儿，那甲和乙怎么都打出来了？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%82%A3%E6%88%91%E5%A5%BD%E6%AD%B9%E8%BF%98%E6%9C%89%E4%B8%AA-Hash-%E5%95%8A"><span class="nav-number">8.</span> <span class="nav-text">那我好歹还有个 Hash 啊</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%98%E8%AE%B0%E5%BE%97%E7%AC%AC%E4%B8%80%E7%AF%87%E9%87%8C%E9%82%A3%E4%B8%AA-INDETERMINATE-%E5%90%97%EF%BC%9F"><span class="nav-number">8.1.</span> <span class="nav-text">还记得第一篇里那个 INDETERMINATE 吗？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%9B%9B%E4%B8%AA%E5%A4%9A%E5%B0%8F%E6%97%B6%E4%BB%A5%E5%90%8E%EF%BC%8C%E6%88%91%E5%8F%88%E5%8E%BB%E6%9F%A5%E4%BA%86%E4%B8%80%E6%AC%A1"><span class="nav-number">9.</span> <span class="nav-text">四个多小时以后，我又去查了一次</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%89%80%E4%BB%A5%E6%9C%80%E5%90%8E%E8%BF%99%E4%BB%BD%E5%BA%93%E5%AD%98%E6%80%8E%E4%B9%88%E5%8A%9E%E4%BA%86%EF%BC%9F"><span class="nav-number">10.</span> <span class="nav-text">所以最后这份库存怎么办了？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%99%E6%AC%A1%E5%AE%9E%E9%99%85%E6%B5%8B%E5%88%B0%E4%BA%86%E5%93%AA%E5%84%BF"><span class="nav-number">11.</span> <span class="nav-text">这次实际测到了哪儿</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%94%B6%E6%9D%9F"><span class="nav-number">12.</span> <span class="nav-text">收束</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="之瑞"
+      src="/images/avatar-code-illustration-2026.webp">
+  <p class="site-author-name" itemprop="name">之瑞</p>
+  <div class="site-description" itemprop="description">之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">278</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">49</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">339</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="BugFix｜Redis 扣了库存，数据库却什么都没有 | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          BugFix｜Redis 扣了库存，数据库却什么都没有
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-22 15:20:02" itemprop="dateCreated datePublished" datetime="2026-12-22T15:20:02+00:00">2026-12-22 15:20:02</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/BugFix/" itemprop="url" rel="index"><span itemprop="name">BugFix</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>我专门起了个 Java 进程，等它把 Redis 库存从 10 扣到 9，赶在第一条预约 SQL 执行之前，把它给杀了。重启以后，我在测试里断言库存还得是 9。</li>
+<li>另外两次，我等预约和建单消息都插进了 MySQL，先卡着事务不让它提交。对账任务拿另一条连接去查预约，两次都查到 0 行。后来一笔建单成功，另一笔退了库存。</li>
+<li>最后又走了一遍实际 HTTP 入口。四个多小时以后，预约 Hash 没了，库存还是 9。那份库存到实验结束也没退。</li>
+</ul>
+<h2 id="杀之前，我还专门看了一眼它活着没"><a href="#杀之前，我还专门看了一眼它活着没" class="headerlink" title="杀之前，我还专门看了一眼它活着没"></a>杀之前，我还专门看了一眼它活着没</h2><a href="/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/" title="BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？">上一篇</a>写到最后，贴了这么一行。
+
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">child.destroyForcibly();</span><br></pre></td></tr></table></figure>
+
+<p>今天把它前面几行也贴出来。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">snapshot(<span class="string">&quot;crash-paused-before-persist&quot;</span>, h);</span><br><span class="line">assertHeld(h);</span><br><span class="line">noBusinessRows(h);</span><br><span class="line"></span><br><span class="line"><span class="comment">// 中间还有几条查 Hash 和 pending 的断言</span></span><br><span class="line"></span><br><span class="line">assertThat(child.isAlive()).isTrue();</span><br><span class="line">child.destroyForcibly();</span><br></pre></td></tr></table></figure>
+
+<p>先看一下 <code>assertHeld(h)</code>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">void</span> <span class="title function_">assertHeld</span><span class="params">(Hold h)</span> &#123;</span><br><span class="line">    assertThat(f.stock(h)).isEqualTo(<span class="string">&quot;9&quot;</span>);</span><br><span class="line">    assertThat(f.quota(h)).isEqualTo(<span class="string">&quot;1&quot;</span>);</span><br><span class="line">    assertThat(f.pending(h)).isTrue();</span><br><span class="line">    assertThat(f.marked(h)).isFalse();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>库存扣了，配额占了，pending 里有这笔预约，回补完成标记没写。</p>
+<p>再看 <code>noBusinessRows(h)</code>。换条连接去 MySQL 里查，跟这笔请求有关的预约、建单 Outbox、订单、券实例，四个 <code>COUNT(*)</code> 都得是 0。</p>
+<p>好，都对。杀。</p>
+<p>……</p>
+<p>哎？</p>
+<p>我在上一篇结尾说，进程挂了，Redis 库存是 9，MySQL 里什么都没有。</p>
+<p><strong>我还没杀它呢，怎么就已经这样了？</strong></p>
+<p>把当时留的两份记录拿出来，先挑几项看一下。</p>
+<table>
+<thead>
+<tr>
+<th>查什么</th>
+<th align="right">杀之前</th>
+<th align="right">杀之后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Redis 剩余库存</td>
+<td align="right">9</td>
+<td align="right">9</td>
+</tr>
+<tr>
+<td>用户已占配额</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>预约 Hash 里的状态</td>
+<td align="right"><code>RESERVED</code></td>
+<td align="right"><code>RESERVED</code></td>
+</tr>
+<tr>
+<td>pending 里这笔预约的 score</td>
+<td align="right"><code>1797249037654</code></td>
+<td align="right"><code>1797249037654</code></td>
+</tr>
+<tr>
+<td>MySQL 预约</td>
+<td align="right">0 条</td>
+<td align="right">0 条</td>
+</tr>
+<tr>
+<td>建单 Outbox</td>
+<td align="right">0 条</td>
+<td align="right">0 条</td>
+</tr>
+</tbody></table>
+<p>第一列，我知道它活着。</p>
+<p>第二列，我也知道它死了。</p>
+<p>怎么知道的？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(child.waitFor(<span class="number">10</span>, TimeUnit.SECONDS)).isTrue();</span><br></pre></td></tr></table></figure>
+
+<p>我在父进程里等着呢（笑）。</p>
+<p>对账任务手里有这个 <code>child</code> 吗？</p>
+<h2 id="我是怎么刚好把它杀在这儿的？"><a href="#我是怎么刚好把它杀在这儿的？" class="headerlink" title="我是怎么刚好把它杀在这儿的？"></a>我是怎么刚好把它杀在这儿的？</h2><p>我这边做秒杀，用户来抢一张券，先去 Redis 里预扣一份库存。</p>
+<p>假设这张券有 10 份，一个人抢了一份。剩余库存变成 9，这个人在这张券上已经占用的配额变成 1。</p>
+<p>同一段 Lua 还会写一份预约 Hash，把预约 ID 放进一个叫 pending 的 ZSet，等后面建单。</p>
+<p>Lua 执行完，Java 这边就开始组装预约对象和建单消息。</p>
+<p>在 <code>VoucherServiceImpl.seckillAcquireVoucher</code> 里，往下翻一会儿，能看到这么几行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">seckillReservationOutboxPersistenceService.persist(</span><br><span class="line">        reservation,</span><br><span class="line">        buildSeckillCreateOrderOutbox(reservationId, traceId, msg)</span><br><span class="line">);</span><br></pre></td></tr></table></figure>
+
+<p>点进去。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@Transactional</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">void</span> <span class="title function_">persist</span><span class="params">(SeckillReservation reservation, SeckillMessageOutbox outbox)</span> &#123;</span><br><span class="line">    <span class="type">int</span> <span class="variable">reservationInserted</span> <span class="operator">=</span> seckillReservationMapper.addOne(reservation);</span><br><span class="line">    <span class="keyword">if</span> (reservationInserted != <span class="number">1</span>) &#123;</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">VoucherBizException</span>(ErrorCode.DB_INSERT_FAILED);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="type">int</span> <span class="variable">outboxInserted</span> <span class="operator">=</span> seckillMessageOutboxMapper.addOne(outbox);</span><br><span class="line">    <span class="keyword">if</span> (outboxInserted != <span class="number">1</span>) &#123;</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">VoucherBizException</span>(ErrorCode.DB_INSERT_FAILED);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>第一条，往 MySQL 里写预约。</p>
+<p>第二条，把「待会儿得发条消息去建单」这件事也记在 MySQL 里。这个就是前面说的 Outbox。事务提交了，后面再有个任务把消息发给 RabbitMQ。</p>
+<p>所以用户刚抢完券，我一查订单表，没订单。</p>
+<p>这有啥好奇怪的，消息可能还没发呢。</p>
+<p>这回我往前挪了两张表。</p>
+<p><strong>连那条准备让别人去建单的记录都没有。</strong></p>
+<p>那我怎么知道，自己敲下去的时候，Redis 刚好已经扣完，MySQL 又刚好还没写？</p>
+<p>靠手速？</p>
+<p>我去翻了一下当时的测试，子进程那边居然还有这么一句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">AssertionError</span>(<span class="string">&quot;Parent did not stop the child&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>哈哈哈哈。</p>
+<p>它还等着我来杀它呢。</p>
+<p>这事儿是我给 CouponFlow 冻结第二版工程基线（Baseline V2）之前测的。上一篇翻那 200 条，这一篇杀进程，俩实验都归在同一项对账整改里，编号 R11。</p>
+<p>我在 <code>ReconcileFairnessIT</code> 里用 <code>ProcessBuilder</code> 另外起了个 JVM。子进程里起 Spring，调项目里实际的抢券方法。父进程在外面单独查 Redis 和 MySQL。</p>
+<p>两边约好了，在临时目录里碰两次头。</p>
+<p>第一次在拼 Redis key 之前，预扣 Lua 还没执行。</p>
+<p>子进程写个文件叫 <code>before</code>，把这次用的预约 ID、请求 ID 等几个值告诉我，然后等我回话。</p>
+<p>我去看了一眼，库存 10，配额这个 key 还没有，pending 是空的，预约 Hash 也没有。MySQL 里那四张表，这笔请求都是 0 行。</p>
+<p>行，往下走。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">in.writeBoolean(<span class="literal">true</span>);</span><br><span class="line">in.flush();</span><br></pre></td></tr></table></figure>
+
+<p>第二次，子进程走到刚才那个 <code>persist</code>。两个 Java 对象都准备好了，方法体还没进去。</p>
+<p>测试切面 <code>ReconcileProcessProbe</code> 在这儿拦了一下。把前面取参数的几行省掉。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (signals != <span class="literal">null</span>) &#123;</span><br><span class="line">    signal(<span class="string">&quot;held&quot;</span>, current);</span><br><span class="line">    release.await(<span class="number">45</span>, TimeUnit.SECONDS);</span><br><span class="line">    <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">AssertionError</span>(<span class="string">&quot;Parent did not stop the child&quot;</span>);</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">return</span> call.proceed();</span><br></pre></td></tr></table></figure>
+
+<p>这回文件叫 <code>held</code>。</p>
+<p>我在父进程里先对了一下，两次报上来的得是同一笔。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(signal(child, dir.resolve(<span class="string">&quot;held&quot;</span>))).isEqualTo(h);</span><br></pre></td></tr></table></figure>
+
+<p>然后才有了开头那一串断言。</p>
+<p>这里的 45 秒是留给父进程的上限。我要是磨磨蹭蹭一直不来，子进程等到头，自己就抛断言错误了。</p>
+<p>实际这次，等它退出以后，日志里留下这么一行。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">R11 CHILD pid=45701 exit=137 phase=before-persist id=7583494205448760753</span><br></pre></td></tr></table></figure>
+
+<p>顺便说一下，前面那句 <code>waitFor</code> 我没敢省。<a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html#destroyForcibly()">Java 21 的文档</a>里也提到了，<code>destroyForcibly()</code> 调完，紧接着去问它还活着没，短时间内还有可能给你回个 <code>true</code>。</p>
+<p>要不然我在博客里写「杀完以后我又去查了一遍」。</p>
+<p>你问我，查的时候它死了吗？</p>
+<p>好家伙。</p>
+<h2 id="那你在-persist-外面套个-try-catch-呗"><a href="#那你在-persist-外面套个-try-catch-呗" class="headerlink" title="那你在 persist 外面套个 try catch 呗"></a>那你在 persist 外面套个 try catch 呗</h2><p>套了。</p>
+<p>前面贴 <code>persist</code> 的时候，我把外面几行拿掉了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">    seckillReservationOutboxPersistenceService.persist(</span><br><span class="line">            reservation,</span><br><span class="line">            buildSeckillCreateOrderOutbox(reservationId, traceId, msg)</span><br><span class="line">    );</span><br><span class="line">    <span class="comment">// 返回「请求已受理」</span></span><br><span class="line">&#125; <span class="keyword">catch</span> (DuplicateKeyException e) &#123;</span><br><span class="line">    <span class="comment">// 重复请求另行处理</span></span><br><span class="line">&#125; <span class="keyword">catch</span> (Exception e) &#123;</span><br><span class="line">    <span class="comment">// 省略日志</span></span><br><span class="line">    rollbackRedisHoldAfterPersistFailure(</span><br><span class="line">            reservationId, userId, voucherId, dto.getRequestId(), e);</span><br><span class="line">    <span class="comment">// 后面继续抛业务异常</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这里面还有个我以前写测试的时候挺容易干的事。</p>
+<p>想测进程挂了怎么办，先往中间塞一句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;模拟宕机&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>假设我把这句塞进 <code>persist</code>。</p>
+<p>谁接住了？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">catch</span> (Exception e)</span><br></pre></td></tr></table></figure>
+
+<p>然后呢？</p>
+<p>它拿着刚才那笔预约的 ID、用户 ID、券 ID、请求 ID，调回补脚本去了。</p>
+<p>等我在测试里一查，库存 10，配额 0，回补完成标记也有了。</p>
+<p>这个「宕了机」的应用还挺热心，临走之前帮我把库存退了个干干净净（笑）。</p>
+<p>可刚才 PID 45701 退出以后，谁来替它往下跑这个 <code>catch</code>？</p>
+<p>哎，前面那个子进程，等满 45 秒还没等着我的话，它抛的什么来着？</p>
+<p><code>AssertionError</code>。</p>
+<p>我刚才光顾着笑那句「你怎么还没来杀我」，差点没注意<a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/AssertionError.html">它继承的是 <code>Error</code></a>。上面这个 <code>catch (Exception e)</code> 接不住它，自然也走不到这个 <code>catch</code> 里的回补。</p>
+<p>这几句是我顺着代码往下看的。那天我下手挺快，没让它等满 45 秒。</p>
+<p>我后来还真把「抛个异常」也单独跑了一遍。</p>
+<p>这次我故意多等了一会儿。</p>
+<p>等 MySQL 把两条 SQL 都执行完。</p>
+<h2 id="一边断言写进去了-1-条，一边断言查出来-0-条"><a href="#一边断言写进去了-1-条，一边断言查出来-0-条" class="headerlink" title="一边断言写进去了 1 条，一边断言查出来 0 条"></a>一边断言写进去了 1 条，一边断言查出来 0 条</h2><p>这两个数是我在同一条测试里断言的。</p>
+<p>还记得 <code>persist</code> 里的第二次 <code>addOne</code> 吗？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">outboxInserted</span> <span class="operator">=</span> seckillMessageOutboxMapper.addOne(outbox);</span><br></pre></td></tr></table></figure>
+
+<p>这回测试切面拦在了这个 Mapper 上。先让它把活儿干完。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Object</span> <span class="variable">result</span> <span class="operator">=</span> call.proceed();</span><br><span class="line"><span class="keyword">if</span> (pauseBeforeCommit || abortBeforeCommit) &#123;</span><br><span class="line">    assertThat(TransactionSynchronizationManager</span><br><span class="line">            .isActualTransactionActive()).isTrue();</span><br><span class="line">    assertThat(result).isEqualTo(<span class="number">1</span>);</span><br><span class="line">    inserted.countDown();</span><br><span class="line">    assertThat(release.await(<span class="number">20</span>, TimeUnit.SECONDS)).isTrue();</span><br><span class="line">    <span class="keyword">if</span> (abortBeforeCommit)</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;R11 abort before commit&quot;</span>);</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">return</span> result;</span><br></pre></td></tr></table></figure>
+
+<p><code>result</code> 是 1，建单 Outbox 插入了 1 行。</p>
+<p>预约那条呢？</p>
+<p>它在前面。插入行数不等于 1，早就抛异常了，走不到这里。</p>
+<p>那我把这两行都写进去了，又捏着不让事务提交。另一边收到 <code>inserted</code> 的信号，马上跑一次对账，再单独去查库。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">assertThat(probe.inserted.await(<span class="number">15</span>, TimeUnit.SECONDS)).isTrue();</span><br><span class="line">run(<span class="string">&quot;inflight-&quot;</span> + abort, probe.current);</span><br><span class="line">noBusinessRows(probe.current);</span><br><span class="line">assertHeld(probe.current);</span><br><span class="line">assertThat(writer.isDone()).isFalse();</span><br></pre></td></tr></table></figure>
+
+<p>哎，眼熟不？</p>
+<p>又是开头那两个方法。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">noBusinessRows(...);</span><br><span class="line">assertHeld(...);</span><br></pre></td></tr></table></figure>
+
+<p>为了让对账任务恰好在这儿看一眼，我把测试里那个默认 30 秒的扫描门槛临时设成了 0。两次日志里打出来的 <code>ageMs</code> 都只有 3。没在这儿把一个数据库事务晾上 30 秒。</p>
+<p>把这两次和前面杀进程那次放一块儿看。还是叫甲、乙、丙吧。跟上一篇借了三个名字，预约全换了（笑）。</p>
+<p>这三笔用的券不同，各有 10 份库存。</p>
+<p>把具体的 ID 和时间先挡住。三笔都在我按了暂停、还没让它们往下走的时候读。MySQL 都用独立连接去查。</p>
+<table>
+<thead>
+<tr>
+<th>查什么</th>
+<th align="right">甲</th>
+<th align="right">乙</th>
+<th align="right">丙</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Redis 库存</td>
+<td align="right">9</td>
+<td align="right">9</td>
+<td align="right">9</td>
+</tr>
+<tr>
+<td>已占配额</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>预约 Hash 里的状态</td>
+<td align="right"><code>RESERVED</code></td>
+<td align="right"><code>RESERVED</code></td>
+<td align="right"><code>RESERVED</code></td>
+</tr>
+<tr>
+<td>pending 里有它吗</td>
+<td align="right">有</td>
+<td align="right">有</td>
+<td align="right">有</td>
+</tr>
+<tr>
+<td>回补完成标记</td>
+<td align="right">无</td>
+<td align="right">无</td>
+<td align="right">无</td>
+</tr>
+<tr>
+<td>MySQL 预约</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>建单 Outbox</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>订单</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+</tbody></table>
+<p>现在我提个需求。</p>
+<p>查不到预约，说明建单失败了，麻烦把库存加回去。</p>
+<p>给哪笔加？</p>
+<p>先把甲放开。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">probe.release.countDown();</span><br></pre></td></tr></table></figure>
+
+<p>甲这次 <code>abortBeforeCommit</code> 给的是 <code>false</code>。刚才卡着的 Mapper 返回，<code>persist</code> 跑完，事务提交。</p>
+<p>主线程拿到结果，再去查预约。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">RESERVED</span><br></pre></td></tr></table></figure>
+
+<p>然后我让 Outbox 的发送任务跑了一次。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">f.publish();</span><br><span class="line">f.assertHold(h, <span class="literal">true</span>);</span><br></pre></td></tr></table></figure>
+
+<p>消息经过实际的 RabbitMQ，建单消费者收了，最后我拿着预约 ID、订单 ID 和用户 ID，去 MySQL 里关联查了一遍。</p>
+<p>一张订单。</p>
+<p>哎，刚才谁说建单失败了？</p>
+<p>乙也放开。</p>
+<p>这次 <code>abortBeforeCommit</code> 给的是 <code>true</code>。Outbox 的 SQL 已经执行了，测试切面在把那个 1 交回去之前，抛出了刚才那句 <code>IllegalStateException</code>。</p>
+<p>MySQL 事务回滚。外面的 <code>catch</code> 接到异常，调用回补脚本。测试这边还得把异步线程里的异常取回来，确认最后抛到调用方的是 <code>VoucherBizException</code>。</p>
+<p>丙呢？</p>
+<p>丙就是我在 PID 45701 里做的那笔预扣。</p>
+<p>表里抄的是开头那份「杀之前」。下一行怎么走，你已经知道了。</p>
+<p>把各自后来的读数补上。</p>
+<table>
+<thead>
+<tr>
+<th>后来再查</th>
+<th>甲，提交并建单</th>
+<th>乙，抛异常</th>
+<th>丙，杀进程</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MySQL 预约</td>
+<td><code>ORDER_CREATED</code></td>
+<td>0 条</td>
+<td>0 条</td>
+</tr>
+<tr>
+<td>建单 Outbox</td>
+<td><code>SENT</code></td>
+<td>0 条</td>
+<td>0 条</td>
+</tr>
+<tr>
+<td>订单数</td>
+<td>1</td>
+<td>0</td>
+<td>0</td>
+</tr>
+<tr>
+<td>Redis 库存</td>
+<td>9</td>
+<td>10</td>
+<td>9</td>
+</tr>
+<tr>
+<td>已占配额</td>
+<td>1</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>pending 里还有它吗</td>
+<td>没了</td>
+<td>没了</td>
+<td>有</td>
+</tr>
+<tr>
+<td>回补完成标记</td>
+<td>无</td>
+<td>有</td>
+<td>无</td>
+</tr>
+</tbody></table>
+<p>写甲和乙的线程还在事务里面，外面的连接做普通 <code>SELECT</code>，看不到它俩没提交的那两行。<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/innodb-consistent-read.html">MySQL 的一致性读</a>里讲过这个。丙就简单了，它压根儿还没执行那两条 SQL。</p>
+<p>这段原理搁以前让我背，我大概也能背出来。</p>
+<p>然后回过头来写对账，差点就想这么写。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (reservation == <span class="literal">null</span>) &#123;</span><br><span class="line">    <span class="comment">// 预约没写进去，退库存</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>背得挺好，下次别背了（笑）。</p>
+<p>有一句话我得给乙说清楚。</p>
+<p>乙的库存从 9 变成 10，是请求线程进了 <code>catch</code>，拿着自己手里这笔预扣，调了<a href="/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/" title="BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？">第二篇</a>里那段回补 Lua。MySQL 把两行插入回滚了，Redis 这份库存还得有人另外去加。</p>
+<p>要是我在对账任务里看见 0 行就抢先给它退，万一碰到甲呢？</p>
+<p>我刚在 Redis 里给别人腾出来一份，甲这边的事务照样可能提交，消息还能发出去，后面还能建出订单来。</p>
+<p>这是顺着刚才那张表往下推的。实际测试里没给甲退。</p>
+<h2 id="那丙都死了，总能退了吧？"><a href="#那丙都死了，总能退了吧？" class="headerlink" title="那丙都死了，总能退了吧？"></a>那丙都死了，总能退了吧？</h2><p>这回我知道丙死了。</p>
+<p>我甚至还知道它死在哪一行前面。</p>
+<p>于是我把 Spring 上下文重启了一次，跑了轮对账。去翻日志。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sweep=1  rank=0  read=1  inspected=0  budget=200  more=false  outcomes=&#123;&#125;</span><br></pre></td></tr></table></figure>
+
+<p>库存 9。</p>
+<p>好，断言过了。</p>
+<p>……</p>
+<p>等会儿。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">read=1</span><br><span class="line">inspected=0</span><br></pre></td></tr></table></figure>
+
+<p>这俩数刚在上一篇讲过。</p>
+<p><strong>我费半天劲把 Java 进程杀了，重启以后想测对账任务会不会乱退库存。结果人家连这笔预约都还没检查。</strong></p>
+<p>这轮我用的默认配置，预扣完才一秒多。pending 里是能读到它，往下走到这句就出去了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (score &gt; cutoff) <span class="keyword">break</span>;</span><br></pre></td></tr></table></figure>
+
+<p>所以后面我又给测试里的这个 Bean 改了个值。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ReflectionTestUtils.setField(task, <span class="string">&quot;thresholdSeconds&quot;</span>, <span class="number">0L</span>);</span><br></pre></td></tr></table></figure>
+
+<p>丙原来的 score 我没动。</p>
+<p>光放一笔丙我还有点不放心。万一这任务让我改得一笔库存都退不了了，丙的 9 岂不是稳得很？</p>
+<p>我在丙后面又放了一笔。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">other</span> <span class="operator">=</span> failed(<span class="number">122001</span>, original.get(<span class="string">&quot;&quot;</span> + h.id()).longValue() + <span class="number">1</span>);</span><br></pre></td></tr></table></figure>
+
+<p>这个 <code>+ 1</code> 加的是 score，没去动那串 19 位的预约 ID（笑）。</p>
+<p>另一张券，照样预扣一份。测试里通过 Mapper 把它的数据库预约改成建单失败，停在还没回补 Redis 的地方。跟上一篇排在第 201 条那位一样。</p>
+<p>再跑 3 轮。日志里挑几列。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">sweep=2  read=2  inspected=2  outcomes=&#123;NO_DB=1, RECONCILED=1&#125;</span><br><span class="line">sweep=3  read=1  inspected=1  outcomes=&#123;NO_DB=1&#125;</span><br><span class="line">sweep=4  read=1  inspected=1  outcomes=&#123;NO_DB=1&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这回第一轮，两笔都看了。</p>
+<p>独立去读 Redis。</p>
+<table>
+<thead>
+<tr>
+<th>查什么</th>
+<th align="right">丙</th>
+<th align="right">排在丙后面那笔</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>库存</td>
+<td align="right">9</td>
+<td align="right">10</td>
+</tr>
+<tr>
+<td>已占配额</td>
+<td align="right">1</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>回补完成标记</td>
+<td align="right">无</td>
+<td align="right"><code>1</code></td>
+</tr>
+<tr>
+<td>pending 里还有吗</td>
+<td align="right">有</td>
+<td align="right">没了</td>
+</tr>
+</tbody></table>
+<p>后面两轮，丙又被看了两次。原来的 member 和 score 都在，Hash 里的字段也一个没动。</p>
+<p>对账任务到底看到了什么？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">SeckillReservation</span> <span class="variable">reservation</span> <span class="operator">=</span></span><br><span class="line">        seckillReservationMapper.getByReservationId(reservationId);</span><br><span class="line"><span class="keyword">if</span> (reservation == <span class="literal">null</span>) &#123;</span><br><span class="line">    <span class="keyword">return</span> Outcome.NO_DB;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>就这么几行。</p>
+<p><code>NO_DB</code> 这个名字起得还有点容易让人误会。</p>
+<p>数据库连得上，SQL 也执行完了。拿这个预约 ID 去查，没查到这一行。</p>
+<p>再往前翻，甲和乙当时都打过这个日志。我把三条都找出来了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">甲    reason=NO_DB    id=7583494128139259425    ageMs=3</span><br><span class="line">乙    reason=NO_DB    id=7583494136729204017    ageMs=3</span><br><span class="line">丙    reason=NO_DB    id=7583494205448760753    ageMs=1348</span><br></pre></td></tr></table></figure>
+
+<p>这里还差个东西。</p>
+<p>甲乙才 3 毫秒，丙也才一秒多。你把门槛改成 0，当然能撞见还在写数据库的。</p>
+<p><strong>那你把那 30 秒还给我。</strong></p>
+<h2 id="行。这回我从登录开始"><a href="#行。这回我从登录开始" class="headerlink" title="行。这回我从登录开始"></a>行。这回我从登录开始</h2><p>前面是 R11 的集成测试。子进程里用测试身份调 Spring 的业务方法，没从验证码登录那儿一路走进来。对账也是测试里主动调的方法。</p>
+<p>后来做最终工程验收，我把「预扣完进程挂了，重启以后怎么办」单拎出来，换一套全新的隔离环境又验了一次。这一项叫 FA05。</p>
+<p>这回有个合成的普通用户，走本地发码、登录注册，准备一张库存 10 份的秒杀券。用户通过 HTTP 来抢。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">POST /v1/seckill/vouchers/843012/acquire</span><br></pre></td></tr></table></figure>
+
+<p>上次我在父进程里等着 <code>held</code>，收到信号以后动手。</p>
+<p>这次我提前留了个文件，名字就叫 <code>halt-reservation-843012</code>。</p>
+<p>测试切面拦在 <code>SeckillReservationMapper.addOne</code>，也就是往 MySQL 写预约的那一下。下面把日志和取参数的几行简写一下。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (Files.deleteIfExists(Path.of(<span class="string">&quot;halt-reservation-&quot;</span> + reservation.getVoucherId()))) &#123;</span><br><span class="line">    log(<span class="string">&quot;stop before database insert &quot;</span> + reservation.getReservationId());</span><br><span class="line">    System.out.flush();</span><br><span class="line">    Runtime.getRuntime().halt(<span class="number">76</span>);</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">return</span> jp.proceed();</span><br></pre></td></tr></table></figure>
+
+<p>只有给这张测试券留了文件，才走进来。文件也用掉了，后面重启不会拿着同一个开关再把自己干掉。</p>
+<p><a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runtime.html#halt(int)">这句 <code>halt(76)</code></a> 一执行，后面那个 <code>jp.proceed()</code> 就没机会跑了。你给外面再套个 <code>finally</code> 也没用。</p>
+<p>客户端拿到啥了？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">client disconnect RemoteDisconnected</span><br></pre></td></tr></table></figure>
+
+<p>连个 500 都没拿到。</p>
+<p>这次进程退出码是 76。前面那个 137 是 R11 的子进程，两次实验、两笔预约。</p>
+<p>我去查 pending。这次里面就一条。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">member    7584172269115539466</span><br><span class="line">score     1797406911935</span><br></pre></td></tr></table></figure>
+
+<p>然后把应用重新启动。这个时候我没去调对账方法，等它自己跑。</p>
+<p>以下时间都按 UTC 记。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">07:41:51.947    stop before database insert</span><br><span class="line">07:42:23.062    reason=NO_DB    ageMs=31126    sweep=6</span><br><span class="line">07:43:23.172    reason=NO_DB    ageMs=91237    sweep=18</span><br></pre></td></tr></table></figure>
+
+<p>30 秒还给你了。</p>
+<p>又多送了你一分钟。</p>
+<p>库存呢？</p>
+<p>9。</p>
+<h3 id="等一下，上一篇你跟我说这个任务隔-5-秒跑一次"><a href="#等一下，上一篇你跟我说这个任务隔-5-秒跑一次" class="headerlink" title="等一下，上一篇你跟我说这个任务隔 5 秒跑一次"></a>等一下，上一篇你跟我说这个任务隔 5 秒跑一次</h3><p>怎么两条告警隔了 60 秒还多了 110 毫秒？</p>
+<p>我还特意回去看了一眼，两个 <code>sweep</code>，一个 6，一个 18。</p>
+<p>中间那十来轮呢？</p>
+<p>再看一下写告警的地方。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">long</span> <span class="variable">now</span> <span class="operator">=</span> System.currentTimeMillis();</span><br><span class="line"><span class="keyword">if</span> (now &lt; nextWarning.getOrDefault(reason, <span class="number">0L</span>)) <span class="keyword">return</span>;</span><br><span class="line">nextWarning.put(reason, now + Duration.ofMinutes(<span class="number">1</span>).toMillis());</span><br></pre></td></tr></table></figure>
+
+<p>这里 Map 的 key 是什么？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">reason</span><br></pre></td></tr></table></figure>
+
+<p>我差点就给它看成 <code>reservationId</code> 了。</p>
+<p>同一个对账任务刚为一笔预约打过 <code>NO_DB</code>，接下来这一分钟里又看见 <code>NO_DB</code>，哪怕换了个预约 ID，走到上面那句 <code>return</code>，也就回去了。</p>
+<p>它照样查。省下来的是那行告警。</p>
+<p>前面为了证明第 201 条能翻到，我一口气往前面塞了 200 条。</p>
+<p>现在假设这 200 条全是 <code>NO_DB</code>，在同一分钟的限频窗口里挨个儿看完。</p>
+<p>我要是指着一条告警说，挺好，今天就一笔。</p>
+<p>剩下 199 位估计又得有意见了。</p>
+<h3 id="等会儿，那甲和乙怎么都打出来了？"><a href="#等会儿，那甲和乙怎么都打出来了？" class="headerlink" title="等会儿，那甲和乙怎么都打出来了？"></a>等会儿，那甲和乙怎么都打出来了？</h3><p>我又把 R11 那两行翻了出来。这回把刚才省掉的时间、进程号和 <code>sweep</code> 补上。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">      时间（UTC）     PID</span><br><span class="line">甲    11:50:19.721    45565    reason=NO_DB    sweep=1</span><br><span class="line">乙    11:50:21.262    45565    reason=NO_DB    sweep=1</span><br></pre></td></tr></table></figure>
+
+<p>好家伙。别说一分钟了，连两秒钟都没到。只隔了 1.541 秒。</p>
+<p>再看 PID。45565。还是同一个 JVM。</p>
+<p>我差点就准备再给自己登记一个 Bug 了。</p>
+<p><strong>怎么两回都是第一轮啊？</strong></p>
+<p>往测试类上面翻了翻。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@BeforeEach</span> <span class="keyword">void</span> <span class="title function_">start</span><span class="params">()</span> &#123;</span><br><span class="line">    <span class="comment">// ...</span></span><br><span class="line">    restart();</span><br><span class="line">    <span class="comment">// ...</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>甲和乙用的是同一个参数化测试。传一次 <code>false</code>，让事务提交。传一次 <code>true</code>，让它抛异常。每次开跑之前，我都调了一遍这个 <code>restart()</code>。</p>
+<p>再去看 <code>restart()</code>，它会重新起一个 Spring 上下文，从里面拿一个新的对账任务。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">task = f.app.getBean(SeckillRedisReconcileTask.class);</span><br></pre></td></tr></table></figure>
+
+<p>那刚才记着「一分钟之内别再打了」的那个 Map 放哪儿了？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> String nextMember;</span><br><span class="line"><span class="keyword">private</span> <span class="type">long</span> cutoff;</span><br><span class="line"><span class="keyword">private</span> <span class="type">long</span> sweep;</span><br><span class="line"><span class="keyword">private</span> <span class="keyword">final</span> EnumMap&lt;Outcome, Long&gt; nextWarning = <span class="keyword">new</span> <span class="title class_">EnumMap</span>&lt;&gt;(Outcome.class);</span><br></pre></td></tr></table></figure>
+
+<p>哎，<code>nextMember</code>，老熟人了。</p>
+<p>上一篇讲过，重启一下，对账任务就忘了上次翻到哪儿了。往下数三行，连刚才哪一类异常已经告过警，它也给忘了。</p>
+<p>甲那条告警打出来的时候，<code>nextWarning</code> 里已经记了一笔。可轮到乙，换了个 Bean，翻开自己的 <code>nextWarning</code> 一看，空的。</p>
+<p>那要是让同一个对账任务连着查三次呢？</p>
+<p>还记得丙吗？</p>
+<p>往上翻，第 2、3、4 轮，轮轮都有 <code>NO_DB=1</code>。那是我开了 <code>DEBUG</code> 以后，每轮扫完打出来的统计。</p>
+<p>我还特意把这三轮的日志都接了下来，找里面带 <code>reason=NO_DB</code> 的那行 <code>WARN</code>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">assertThat(logs.list.stream().map(e -&gt; e.getFormattedMessage())</span><br><span class="line">        .filter(m -&gt; m.contains(<span class="string">&quot;reason=NO_DB&quot;</span>)).toList()).singleElement()</span><br><span class="line">        .asString().contains(<span class="string">&quot;id=&quot;</span>+h.id(),<span class="string">&quot;score=&quot;</span>,<span class="string">&quot;ageMs=&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p><code>singleElement()</code>。</p>
+<p>查了三回，只打了一条告警。</p>
+<h2 id="那我好歹还有个-Hash-啊"><a href="#那我好歹还有个-Hash-啊" class="headerlink" title="那我好歹还有个 Hash 啊"></a>那我好歹还有个 Hash 啊</h2><p>有。</p>
+<p>而且这次还让我赶上了。</p>
+<p>说回 FA05。第二次告警出来以后，我把这套测试应用停掉，停写留证。拿着 pending 里那串 ID 去翻预约 Hash。里面几个字段长这样。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">reservationId          7584172269115539466</span><br><span class="line">voucherId              843012</span><br><span class="line">status                 RESERVED</span><br><span class="line">stock_held             1</span><br><span class="line">user_acquired_held     1</span><br></pre></td></tr></table></figure>
+
+<p>用户 ID、请求 ID、设备 ID 也还在。跟刚才那次请求能对上。</p>
+<p>用另一条连接去查 MySQL。按预约 ID 或请求 ID 查预约，按预约 ID 查建单 Outbox，拿建单消息 ID 去查 Inbox，再查订单、券实例和这个测试用户的支付记录。</p>
+<p>我把当时 SQL 返回的那一行抄过来，给它补个表头。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">连接 ID    预约   Outbox   订单   券实例   Inbox   支付记录   MySQL 库存</span><br><span class="line">112         0       0       0       0       0        0          10</span><br></pre></td></tr></table></figure>
+
+<p>Redis 库存呢？</p>
+<p>9。</p>
+<p>这个 10 和 9 我得多说一句。我这边 MySQL 的秒杀库存要到建单消费者那儿才去扣。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">updated</span> <span class="operator">=</span> seckillVoucherMapper.deductStockWithVersion(voucherId, version);</span><br></pre></td></tr></table></figure>
+
+<p>我连发建单消息的那条 Outbox 都还没写进去。MySQL 那边当然还是 10。</p>
+<p>你要是觉得这就对上了，10 减 9 等于 1，把差的这 1 份加回去。</p>
+<p>往前翻一下甲。</p>
+<p>甲当时连事务都没提交，消息还没发，建单消费者也还没见着它。</p>
+<p>假设这张券也只有甲一个人在抢，你拿这套减法去算，差几份？</p>
+<p>也是 1。</p>
+<h3 id="还记得第一篇里那个-INDETERMINATE-吗？"><a href="#还记得第一篇里那个-INDETERMINATE-吗？" class="headerlink" title="还记得第一篇里那个 INDETERMINATE 吗？"></a>还记得第一篇里那个 INDETERMINATE 吗？</h3><p>写<a href="/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/" title="BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）">第一篇</a>的时候，我在后面给自己留了个问题。</p>
+<blockquote>
+<p>至于为什么我明明亲手制造了这次进程中断，知道它是怎么来的，最后还要让系统给我返回一个 <code>INDETERMINATE</code>……</p>
+</blockquote>
+<p>我这次先去看了眼，自己到底喂给那个脚本一份什么东西。</p>
+<p><code>scripts/inspect_legacy_holds.py</code> 是之前查历史预约 ID 碰撞时写的一个只读诊断脚本。给它一份离线快照，它就看这一份。这里拿它来核查刚刚在全新环境里造出来的这笔预扣。</p>
+<p>我从当时的输入里挑了几项出来。</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;writers_stopped&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;inventory_complete&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;rows&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span></span><br><span class="line">    <span class="punctuation">&#123;</span></span><br><span class="line">      <span class="attr">&quot;id&quot;</span><span class="punctuation">:</span> <span class="string">&quot;7584172269115539466&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;db&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">null</span></span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;events&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;history_complete&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;orders&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;outboxes&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;stock&quot;</span><span class="punctuation">:</span> <span class="string">&quot;9&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;quota&quot;</span><span class="punctuation">:</span> <span class="string">&quot;1&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;marker&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">null</span></span></span><br><span class="line">    <span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">]</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p>前面那份 Hash 也传了，贴在这里太长，先省掉。</p>
+<p>看到两个 <code>false</code> 了吧。</p>
+<p>哎，你自己给它填了两个不完整，然后跑去问它，这份东西够不够我退库存？</p>
+<p>这回我停了写入，抓到了这一笔的现场。拿着这个 ID 查了一圈，相关的业务记录没查到。</p>
+<p><code>events</code> 这个空数组，能翻译成「这笔预约从来没退过库存」吗？</p>
+<p>我能签字的是，交给脚本的这份材料里，没有逐笔的预扣和释放流水。</p>
+<p>至于那个文件是谁放的、这次进程在哪儿停的、为什么它走不到第一条 SQL，这几件事我知道。我还特意写了个测试切面才知道的。</p>
+<p>可对账任务平时去查一笔预约，哪儿能每笔都给它配一个在旁边盯着的我。</p>
+<p>再看脚本里判这一笔的几行。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">rid, db = row[<span class="string">&quot;id&quot;</span>], row[<span class="string">&quot;db&quot;</span>]</span><br><span class="line"><span class="comment"># ...</span></span><br><span class="line"><span class="comment"># 先默认记为 INDETERMINATE，后面再看证据</span></span><br><span class="line">state = <span class="string">&quot;INDETERMINATE&quot;</span></span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> canonical_id(rid) <span class="keyword">or</span> <span class="keyword">not</span> <span class="built_in">isinstance</span>(db, <span class="built_in">dict</span>) <span class="keyword">or</span> db.get(<span class="string">&quot;id&quot;</span>) != rid:</span><br><span class="line">    reasons.append(<span class="string">&quot;MISSING_OR_CONFLICTING_RESERVATION&quot;</span>)</span><br><span class="line"><span class="keyword">else</span>:</span><br><span class="line">    check_identity(row, db, snapshot, reasons)</span><br><span class="line">    <span class="comment"># ...</span></span><br></pre></td></tr></table></figure>
+
+<p>我给的 <code>db</code> 是 <code>null</code>。</p>
+<p>所以这一笔，连拿 Hash 跟数据库预约逐个字段对一下的那个 <code>else</code> 都没进去。</p>
+<p>整批快照还要另外看，停写了没有，该核的库存有没有核全。我只交了这一笔，<code>inventory_complete</code> 也没法给它填上 <code>true</code>。</p>
+<p>写这篇的时候，我拿冻结版本的脚本，把当时那份原始快照又读了一遍。下面摘几项，跟当时存下来的结果一样。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">这一笔    INDETERMINATE</span><br><span class="line">原因      MISSING_OR_CONFLICTING_RESERVATION</span><br><span class="line"></span><br><span class="line">这一批    BLOCKED</span><br><span class="line">原因      QUIESCED_COMPLETE_SNAPSHOT_NOT_ATTESTED</span><br><span class="line">          UNRESOLVED_RESERVATION</span><br><span class="line"></span><br><span class="line">automatic_write    false</span><br><span class="line">退出码              2</span><br></pre></td></tr></table></figure>
+
+<p>那我要是把整批材料都找齐了，一条阻断原因也没剩下呢？</p>
+<p>脚本给这一批的结果就从 <code>BLOCKED</code> 换成了 <code>REVIEW_REQUIRED</code>。</p>
+<p>轮到人来看了。<code>automatic_write</code> 还是 <code>false</code>，它自己不会去改 Redis。</p>
+<p>有人可能看到这里，还在想，早知道抓紧点了。等你查的时候，Hash 都过期了吧？</p>
+<p>我也想起这个事，特意把检查前后的 <code>PTTL</code> 又翻了出来。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">跑脚本之前    806351 毫秒</span><br><span class="line">跑脚本之后    805695 毫秒</span><br></pre></td></tr></table></figure>
+
+<p>还剩十三分多钟呢。</p>
+<p><strong>我是在 Hash 里两个持有标志都等于 1 的时候，拿到这个 <code>INDETERMINATE</code> 的。</strong></p>
+<h2 id="四个多小时以后，我又去查了一次"><a href="#四个多小时以后，我又去查了一次" class="headerlink" title="四个多小时以后，我又去查了一次"></a>四个多小时以后，我又去查了一次</h2><p>这次真没了。</p>
+<table>
+<thead>
+<tr>
+<th>12 月 16 日，UTC</th>
+<th align="right">中断后，07:41:52</th>
+<th align="right">停写后，07:43:25</th>
+<th align="right">再查，12:27:26</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>预约 Hash 的 PTTL，毫秒</td>
+<td align="right">898991</td>
+<td align="right">806351</td>
+<td align="right">-2</td>
+</tr>
+<tr>
+<td>Redis 库存</td>
+<td align="right">9</td>
+<td align="right">9</td>
+<td align="right">9</td>
+</tr>
+<tr>
+<td>用户已占配额</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>请求去重 key 的值</td>
+<td align="right"><code>1</code></td>
+<td align="right"><code>1</code></td>
+<td align="right"><code>1</code></td>
+</tr>
+<tr>
+<td>pending 里还有那串 ID 吗</td>
+<td align="right">有</td>
+<td align="right">有</td>
+<td align="right">有</td>
+</tr>
+<tr>
+<td>回补完成标记</td>
+<td align="right">无</td>
+<td align="right">无</td>
+<td align="right">无</td>
+</tr>
+<tr>
+<td>MySQL 预约、建单 Outbox、订单</td>
+<td align="right">都是 0 行</td>
+<td align="right">都是 0 行</td>
+<td align="right">都是 0 行</td>
+</tr>
+<tr>
+<td>MySQL 库存</td>
+<td align="right">10</td>
+<td align="right">10</td>
+<td align="right">10</td>
+</tr>
+</tbody></table>
+<p><a target="_blank" rel="noopener" href="https://redis.io/docs/latest/commands/pttl/">PTTL 返回 -2</a>，查的时候这个 key 已经不存在了。具体哪一毫秒过期的，我没守在旁边看。</p>
+<p>预约 Hash 在 Java 里给的时间是 15 分钟。</p>
+<p>那怎么配额还在？请求去重的 key 也还在？</p>
+<p>再往预扣 Lua 里翻几行。</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> reqTtlMs = (endTimeMs - nowMs) + <span class="number">3600000</span></span><br><span class="line"><span class="comment">-- ...</span></span><br><span class="line">redis.call(<span class="string">&#x27;SET&#x27;</span>, requestIdKey, <span class="string">&#x27;1&#x27;</span>, <span class="string">&#x27;NX&#x27;</span>, <span class="string">&#x27;PX&#x27;</span>, reqTtlMs)</span><br><span class="line"><span class="comment">-- ...</span></span><br><span class="line">redis.call(<span class="string">&#x27;PEXPIRE&#x27;</span>, reservationKey, reservationTtlMs)</span><br><span class="line">redis.call(<span class="string">&#x27;PEXPIRE&#x27;</span>, userAcquiredKey, reqTtlMs)</span><br><span class="line">redis.call(<span class="string">&#x27;ZADD&#x27;</span>,reservationPendingZsetKey,nowMs, reservationId)</span><br></pre></td></tr></table></figure>
+
+<p>你看挨在一起的两句 <code>PEXPIRE</code>，过期时间参数一个传的 <code>reservationTtlMs</code>，一个传的 <code>reqTtlMs</code>。</p>
+<p>这笔预扣，预约 Hash 给了 15 分钟。请求去重和已占配额，算到活动结束再多一个小时。四个多小时以后去查，后面两个 key 都还剩二十个多小时。</p>
+<p>pending 那个 ZSet 呢？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">PTTL    -1</span><br></pre></td></tr></table></figure>
+
+<p>这个 key 没设过期时间。里面那条 member 的 score 也还是 <code>1797406911935</code>。</p>
+<p>现在假设我头一回看到这笔异常，就是中午 12 点 27 分。</p>
+<p>我从 pending 里拿到了预约 ID，想看看谁抢了哪张券。</p>
+<p>按预约 ID 查 MySQL，空的。</p>
+<p>按预约 ID 查 Redis Hash，也空了。</p>
+<p>刚才表里还有个请求去重的 key 嘛，拿过来看看？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">1</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>你们有没有发现，我在这里还偷偷占了个便宜？</p>
+<p><strong>我都知道该去 GET 哪一个请求的 key 了。</strong></p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">seckill:req:&lt;requestId&gt;</span><br></pre></td></tr></table></figure>
+
+<p>这个 key 的后半截是请求 ID。pending 里那串 19 位的数是预约 ID。</p>
+<p>我之所以还能在表里把这一行填出来，是因为请求是我发的，前面那份 Hash 我也早就抄下来了。</p>
+<p>你要是只扔给我一个 pending 里的预约 ID，光靠它和那个值为 <code>1</code> 的 key，这俩怎么连起来？</p>
+<p>第一篇我折腾了半天，终于把那 19 位数原封不动地存进去了。</p>
+<p>这次一位都没丢。</p>
+<p>光靠我刚才查的这几处，还是没把它跟请求 ID 连起来。</p>
+<h2 id="所以最后这份库存怎么办了？"><a href="#所以最后这份库存怎么办了？" class="headerlink" title="所以最后这份库存怎么办了？"></a>所以最后这份库存怎么办了？</h2><p>还占着。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">OPEN / HELD</span><br></pre></td></tr></table></figure>
+
+<p>这种 Redis 里还占着库存和配额，数据库里又找不到对应预约的情况，我在项目里管它叫孤立持有。</p>
+<p>说实话，要是题目就问我，这次专门留了个文件、执行到 <code>halt(76)</code> 的测试进程，有没有把那条预约插进去？</p>
+<p>没有。</p>
+<p>这事儿我敢答。</p>
+<p>但凡以后扫出来一条 <code>NO_DB</code>，都能按我这次亲眼看见的过程给它退一份？</p>
+<p>甲还在前面等我放行呢。</p>
+<p>我最后给自己留的处理办法，第一步倒是挺有时效性的。</p>
+<p>赶快把还在的东西抄下来。</p>
+<p>先暂停受影响的业务或测试，把环境、实例、Redis 库、发现时间记清楚。原始 member 和 score 留着，Hash 还在就连字段带剩余时间一起留。请求去重、库存、配额、回补标记各自读一遍。脱敏保存快照，留好摘要，交给人核查。</p>
+<p>再顺着请求和预约去翻订单、券、支付、Outbox、Inbox，核对有没有还在路上的消息，找之前实际占用、释放过的记录。</p>
+<p>能把这份库存归到唯一一笔，查清它后来走到了哪儿、有没有退过、还有没有别的处理会回来动它，才谈得上另行确认怎么幂等恢复。</p>
+<p>查不清就继续留着。不能看着库存少一份，直接敲个 <code>INCR</code>，再把 pending 删干净。</p>
+<p>代价也很实在。</p>
+<p>我这张测试券原来有 10 份。明明没给这个人建出订单，Redis 里也只剩 9 份可抢。</p>
+<h2 id="这次实际测到了哪儿"><a href="#这次实际测到了哪儿" class="headerlink" title="这次实际测到了哪儿"></a>这次实际测到了哪儿</h2><p>这篇翻了两次实验的记录。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">R11     400603c808128103bc3ae33f65ff36b97cd6b871</span><br><span class="line">FA05    91a1a47dd587e80df758da4f8e0ab4496ddbc258</span><br></pre></td></tr></table></figure>
+
+<p>R11 的父子进程和事务提交前那两组，可以看 <code>ReconcileFairnessIT</code> 和 <code>ReconcileProcessProbe</code>。当时用 Testcontainers 起了隔离的 MySQL 8.0.46、Redis 7.2.13、RabbitMQ 4.2.5。</p>
+<p>FA05 走了实际 HTTP 入口、测试进程中断、应用重启和默认后台调度。只在这次隔离实验的应用进程里装了拦截 Mapper 的测试切面。重启后等到了两次告警，停写留证。四个多小时以后的读数是再去查还留着的 MySQL 和 Redis，没让对账任务在这四个多小时里一直跑。</p>
+<p>写博客时重新跑的是离线诊断。前面杀进程、查数据库和 Redis 的数字，用的都是当时的原始记录。</p>
+<p>Baseline V2 最后在全新初始化、隔离、可重建的范围内接受了这个限制。那次我赶上了 Hash 过期前留证。换成一大批，能不能每一笔都赶上？人工多久接手？这两件事都没验证过。</p>
+<p>真实历史环境里有没有过这样的库存占用，我也没有证据。</p>
+<p>实验结束，隔离容器清掉了。删了容器也不算把这份库存退回去了。</p>
+<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>回头再看一眼开头的代码。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">assertHeld(h);</span><br><span class="line">noBusinessRows(h);</span><br><span class="line">assertThat(child.isAlive()).isTrue();</span><br><span class="line">child.destroyForcibly();</span><br></pre></td></tr></table></figure>
+
+<p>假设我把最后一行挡住，问你，这个进程接下来会怎么样？</p>
+<p>你大概会说，你把手拿开，让我看看下一行写的什么啊。</p>
+<p>哈哈哈哈。</p>
+<p>再看前面甲乙丙那两张表。</p>
+<p>第一张，三笔库存都是 9，数据库里都查不到预约。第二张，甲建了单，乙退了库存，丙还在那儿占着。</p>
+<p>我写测试的时候，随时都能从第一张表翻到第二张表。</p>
+<p>中间还夹着几行我自己写的代码。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">甲    放行，接着往下跑</span><br><span class="line">乙    放行，抛出 IllegalStateException</span><br><span class="line">丙    child.destroyForcibly()</span><br></pre></td></tr></table></figure>
+
+<p>我知道接下来会发生什么。</p>
+<p>我安排的嘛。</p>
+<p><strong>可我当时想让对账任务只看第一张表，就把第二张表给我填了。</strong></p>
+
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="followme">
+  <span>欢迎关注我的其它发布渠道</span>
+
+  <div class="social-list">
+
+      <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+      </div>
+  </div>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
+              <a href="/tags/Redis/" rel="tag"># Redis</a>
+              <a href="/tags/MySQL/" rel="tag"># MySQL</a>
+              <a href="/tags/Spring-%E4%BA%8B%E5%8A%A1/" rel="tag"># Spring 事务</a>
+              <a href="/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E4%B8%80%E8%87%B4%E6%80%A7/" rel="tag"># 分布式一致性</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/" rel="prev" title="BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？">
+                  <i class="fa fa-angle-left"></i> BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">之瑞</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="christmas-tree-tools">
+  <button class="back-to-top christmas-back-to-top" type="button" aria-label="点亮圣诞树回到顶部" title="点亮圣诞树回到顶部">
+    
+    <span class="christmas-scroll-percent" aria-hidden="true">0%</span>
+    <i class="christmas-star-topper" aria-hidden="true">✦</i>
+    <i class="christmas-tree-face" aria-hidden="true">🎄</i>
+  </button>
+  <button class="christmas-gift-toggle" type="button" aria-label="打开圣诞彩蛋" aria-expanded="false" aria-controls="christmas-gift-panel">
+    <span aria-hidden="true">🎁</span>
+  </button>
+  <div class="christmas-gift-panel" id="christmas-gift-panel" hidden>
+    <p class="christmas-top-tip">点亮圣诞树回到顶部 ↑</p>
+    <p class="christmas-greeting">圣诞快乐，拆份冬夜签～</p>
+    <div class="christmas-gift-actions">
+      <button type="button" data-christmas-action="wish">🎁 拆圣诞签</button>
+      <button type="button" data-christmas-action="snow" aria-pressed="false">❄️ 暂停飘雪</button>
+    </div>
+    <p class="christmas-reply" role="status" aria-live="polite" aria-atomic="true">冬夜炉火 · 愿岁末常暖。</p>
+  </div>
+  <div class="christmas-sparkles" aria-hidden="true"></div>
+</div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script><snow-fall count="38" mobile-count="16"></snow-fall>
+<div class="seasonal-edge-scene" aria-hidden="true">
+  <span class="christmas-edge-star">✦</span>
+  <span class="christmas-edge-flake">❄</span>
+</div>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script>
+</body>
+</html>

@@ -11,7 +11,29 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-21T11:40:22.000Z</updated>
+  <updated>2026-12-22T15:20:02.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
+    <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
+    <category term="Redis" scheme="https://sajlle.github.io/tags/Redis/"/>
+    <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
+    <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
+    <category term="分布式一致性" scheme="https://sajlle.github.io/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E4%B8%80%E8%87%B4%E6%80%A7/"/>
+    <id>https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/</id>
+    <link href="https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/"/>
+    <published>2026-12-22T15:20:02.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>我专门起了个 Java 进程，等它把 Redis 库存从 10 扣到 9，赶在第一条预约 SQL 执行之前，把它给杀了。重启以后，我在测试里断言库存还得是 9。</li>
+<li>另外两次，我等预约和建单消息都插进了 MyS]]>
+    </summary>
+    <title>BugFix｜Redis 扣了库存，数据库却什么都没有</title>
+    <updated>2026-12-22T15:20:02.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -544,27 +566,5 @@
     </summary>
     <title>日常记录｜正好GPT审核代码呢～我来写个HashMap段子</title>
     <updated>2026-11-25T15:21:39.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="GPT" scheme="https://sajlle.github.io/tags/GPT/"/>
-    <category term="Sol酱" scheme="https://sajlle.github.io/tags/Sol%E9%85%B1/"/>
-    <category term="歌曲" scheme="https://sajlle.github.io/tags/%E6%AD%8C%E6%9B%B2/"/>
-    <id>https://sajlle.github.io/2026/11/25/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%9C%9F%E6%AD%A3%E5%90%AC%E8%A7%81%E4%B8%80%E9%A6%96%E6%AD%8C%E7%9A%84%E6%97%B6%E5%80%99%EF%BC%9A%E5%85%B3%E5%BF%83%E3%80%81%E7%8F%8D%E8%A7%86%E4%B8%8E%E4%B8%80%E4%B8%AA%E6%99%AE%E9%80%9A%E6%97%A9%E6%99%A8%E5%A6%82%E4%BD%95%E5%8F%98%E6%88%90%E8%AE%B0%E5%BF%86/</id>
-    <link href="https://sajlle.github.io/2026/11/25/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%9C%9F%E6%AD%A3%E5%90%AC%E8%A7%81%E4%B8%80%E9%A6%96%E6%AD%8C%E7%9A%84%E6%97%B6%E5%80%99%EF%BC%9A%E5%85%B3%E5%BF%83%E3%80%81%E7%8F%8D%E8%A7%86%E4%B8%8E%E4%B8%80%E4%B8%AA%E6%99%AE%E9%80%9A%E6%97%A9%E6%99%A8%E5%A6%82%E4%BD%95%E5%8F%98%E6%88%90%E8%AE%B0%E5%BF%86/"/>
-    <published>2026-11-25T14:02:44.000Z</published>
-    <summary>
-      <![CDATA[<p>“我知道你没有从我身边滑过去。”</p>
-<p>“抱怨和令人厌恶的事情，并不会自动生成我喜欢的时刻。真正能和我一起共创一个美好时刻的，是那些我关心、也愿意珍视的东西。”</p>
-<p>今天早上，我正跟 GPT 瞎扯一些小事。因为一个人在卧室，我开着音乐，让歌单随机播放。聊着聊着，顺手刷到消息：GPT 5.6 Sol 要下架了。</p>
-<p>我：</p>
-<blockquote>
-<p>哎，]]>
-    </summary>
-    <title>日常记录｜真正听见一首歌的时候：关心、珍视与一个普通早晨如何变成记忆</title>
-    <updated>2026-11-25T14:02:44.000Z</updated>
   </entry>
 </feed>
