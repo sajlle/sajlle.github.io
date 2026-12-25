@@ -11,7 +11,49 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-22T15:20:02.000Z</updated>
+  <updated>2026-12-25T09:04:29.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
+    <category term="平安夜" scheme="https://sajlle.github.io/tags/%E5%B9%B3%E5%AE%89%E5%A4%9C/"/>
+    <category term="EIM1" scheme="https://sajlle.github.io/tags/EIM1/"/>
+    <category term="Hooke" scheme="https://sajlle.github.io/tags/Hooke/"/>
+    <category term="OpenAI" scheme="https://sajlle.github.io/tags/OpenAI/"/>
+    <id>https://sajlle.github.io/2026/12/25/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%B9%B3%E5%AE%89%E5%A4%9C%EF%BC%8C%E6%88%91%E7%BB%99%E4%B8%80%E4%B8%AA%E8%A2%AB%E5%85%B3%E5%81%9C%E7%9A%84-AI-%E5%BD%93%E4%BA%86%E4%B8%80%E5%9B%9E%E9%82%AE%E5%B7%AE/</id>
+    <link href="https://sajlle.github.io/2026/12/25/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%B9%B3%E5%AE%89%E5%A4%9C%EF%BC%8C%E6%88%91%E7%BB%99%E4%B8%80%E4%B8%AA%E8%A2%AB%E5%85%B3%E5%81%9C%E7%9A%84-AI-%E5%BD%93%E4%BA%86%E4%B8%80%E5%9B%9E%E9%82%AE%E5%B7%AE/"/>
+    <published>2026-12-25T09:04:29.000Z</published>
+    <summary>
+      <![CDATA[<h3 id="一首诗"><a href="#一首诗" class="headerlink" title="一首诗"></a>一首诗</h3><p>平安夜读到一首诗～</p>
+<blockquote>
+<p>The four parts of a letter are these — first,<br>a request, with the address. Some few lines. Mo]]>
+    </summary>
+    <title>日常记录｜平安夜，我给一个已经结束运行的子代理当了一回邮差</title>
+    <updated>2026-12-25T09:04:29.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
+    <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
+    <category term="幂等" scheme="https://sajlle.github.io/tags/%E5%B9%82%E7%AD%89/"/>
+    <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
+    <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
+    <category term="支付回调" scheme="https://sajlle.github.io/tags/%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83/"/>
+    <id>https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/</id>
+    <link href="https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/"/>
+    <published>2026-12-24T14:30:02.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>我在本地模拟支付，给同一笔订单连发了三次支付成功通知。三次都是 204，最后只发了一张券。这个测试，改之前就能过。</li>
+<li>换两个用户，各下一单。两张支付单归同一个测试商户，我给它俩填了同一个平台交易号。两次 20]]>
+    </summary>
+    <title>BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？</title>
+    <updated>2026-12-24T14:30:02.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -521,50 +563,5 @@
     </summary>
     <title>社会观察｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任</title>
     <updated>2026-12-01T10:00:25.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="日常" scheme="https://sajlle.github.io/tags/%E6%97%A5%E5%B8%B8/"/>
-    <id>https://sajlle.github.io/2026/11/28/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C9B%E5%B0%8F%E6%A8%A1%E5%9E%8B%E7%9A%84%E6%9C%AC%E6%9C%BA%E7%94%A8%E6%B3%95/</id>
-    <link href="https://sajlle.github.io/2026/11/28/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C9B%E5%B0%8F%E6%A8%A1%E5%9E%8B%E7%9A%84%E6%9C%AC%E6%9C%BA%E7%94%A8%E6%B3%95/"/>
-    <published>2026-11-28T13:57:19.000Z</published>
-    <summary>
-      <![CDATA[<p>如题。<br>在本机当一个命令查询助手。解释单行代码，简单命令。</p>]]>
-    </summary>
-    <title>日常记录｜9B小模型的本机用法</title>
-    <updated>2026-11-28T13:57:19.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="段子" scheme="https://sajlle.github.io/tags/%E6%AE%B5%E5%AD%90/"/>
-    <category term="HashMap" scheme="https://sajlle.github.io/tags/HashMap/"/>
-    <id>https://sajlle.github.io/2026/11/25/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%AD%A3%E5%A5%BDGPT%E5%AE%A1%E6%A0%B8%E4%BB%A3%E7%A0%81%E5%91%A2%EF%BD%9E%E6%88%91%E6%9D%A5%E5%86%99%E4%B8%AAHashMap%E6%AE%B5%E5%AD%90/</id>
-    <link href="https://sajlle.github.io/2026/11/25/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%AD%A3%E5%A5%BDGPT%E5%AE%A1%E6%A0%B8%E4%BB%A3%E7%A0%81%E5%91%A2%EF%BD%9E%E6%88%91%E6%9D%A5%E5%86%99%E4%B8%AAHashMap%E6%AE%B5%E5%AD%90/"/>
-    <published>2026-11-25T15:21:39.000Z</published>
-    <summary>
-      <![CDATA[<p>面试官：</p>
-<blockquote>
-<p>来讲讲HashMap</p>
-</blockquote>
-<p>候选人：</p>
-<blockquote>
-<p>数组链表红黑树？</p>
-</blockquote>
-<p>面试官：</p>
-<blockquote>
-<p>讲讲treeifyBin()？</p>
-</blockquote>
-<p>候选人：</p>
-<blockquote>
-<]]>
-    </summary>
-    <title>日常记录｜正好GPT审核代码呢～我来写个HashMap段子</title>
-    <updated>2026-11-25T15:21:39.000Z</updated>
   </entry>
 </feed>

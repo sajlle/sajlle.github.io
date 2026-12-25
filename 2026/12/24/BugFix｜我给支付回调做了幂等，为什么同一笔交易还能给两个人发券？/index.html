@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
+
+<link rel="stylesheet" href="/css/main.css?v=7b74d4bf60e7">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="TL;DR 我在本地模拟支付，给同一笔订单连发了三次支付成功通知。三次都是 204，最后只发了一张券。这个测试，改之前就能过。 换两个用户，各下一单。两张支付单归同一个测试商户，我给它俩填了同一个平台交易号。两次 204，两个人一人一张有效券。第一张券发完了，我查了一圈，才送的第二条通知。连并发都没用上。 我还把实验倒过来做了一次。两个交易号，拿同一个通知 ID 来报。MySQL 很听话，通知表里">
+<meta property="og:type" content="article">
+<meta property="og:title" content="BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？">
+<meta property="og:url" content="https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/">
+<meta property="og:site_name" content="节点人生">
+<meta property="og:description" content="TL;DR 我在本地模拟支付，给同一笔订单连发了三次支付成功通知。三次都是 204，最后只发了一张券。这个测试，改之前就能过。 换两个用户，各下一单。两张支付单归同一个测试商户，我给它俩填了同一个平台交易号。两次 204，两个人一人一张有效券。第一张券发完了，我查了一圈，才送的第二条通知。连并发都没用上。 我还把实验倒过来做了一次。两个交易号，拿同一个通知 ID 来报。MySQL 很听话，通知表里">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-24T14:30:02.000Z">
+<meta property="article:author" content="之瑞">
+<meta property="article:tag" content="MySQL">
+<meta property="article:tag" content="Spring 事务">
+<meta property="article:tag" content="幂等">
+<meta property="article:tag" content="支付回调">
+<meta property="article:tag" content="集成测试">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/","path":"2026/12/24/BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？/","title":"BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？ | 节点人生</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lozad.js/1.16.0/lozad.min.js" integrity="sha256-mOFREFhqmHeQbXpK2lp4nA3qooVgACfh88fpJftLBbc=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/"},"headline":"BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？","description":"TL;DR 我在本地模拟支付，给同一笔订单连发了三次支付成功通知。三次都是 204，最后只发了一张券。这个测试，改之前就能过。 换两个用户，各下一单。两张支付单归同一个测试商户，我给它俩填了同一个平台交易号。两次 204，两个人一人一张有效券。第一张券发完了，我查了一圈，才送的第二条通知。连并发都没用上。 我还把实验倒过来做了一次。两个交易号，拿同一个通知 ID 来报。MySQL 很听话，通知表…","datePublished":"2026-12-24T14:30:02.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","幂等","MySQL","Spring 事务","支付回调"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="节点人生" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+<div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">节点人生<span class="seasonal-brand-icon" aria-hidden="true">🎄</span></p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">之瑞的技术复盘、AI Agent 实践与生活观察</p>
+    <p class="seasonal-tagline">冬夜炉火 · 愿岁末常暖</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-精选"><a href="/featured/" rel="section"><i class="fa fa-star fa-fw"></i>精选</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-系列"><a href="/series/" rel="section"><i class="fa fa-book-open fa-fw"></i>系列</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-github"><a href="https://github.com/sajlle" rel="section" target="_blank"><i class="fa fa-github fa-fw"></i>github</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="christmas-visuals" aria-hidden="true">
+  <span class="christmas-stars"></span>
+  <ul class="christmas-lightrope">
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+  <span class="christmas-north-star">✦</span>
+</div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#TL-DR"><span class="nav-number">1.</span> <span class="nav-text">TL;DR</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E8%BF%99%E5%84%BF%E6%80%8E%E4%B9%88%E8%BF%98%E6%96%AD%E8%A8%80%E5%AE%83%E7%AD%89%E4%BA%8E-2-%E5%91%A2%EF%BC%9F"><span class="nav-number">2.</span> <span class="nav-text">我这儿怎么还断言它等于 2 呢？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E8%BF%9E%E5%AE%83%E6%98%AF%E4%B8%8D%E6%98%AF%E5%81%B7%E5%81%B7%E7%BB%99%E6%88%91%E6%8D%A2%E4%BA%86%E4%B8%80%E5%BC%A0%E9%83%BD%E6%9F%A5%E4%BA%86"><span class="nav-number">3.</span> <span class="nav-text">我连它是不是偷偷给我换了一张都查了</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%99%E5%9B%9E%E6%8D%A2-p"><span class="nav-number">4.</span> <span class="nav-text">这回换 p</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E7%9A%84%E5%94%AF%E4%B8%80%E7%B4%A2%E5%BC%95%E5%91%A2%EF%BC%9F"><span class="nav-number">5.</span> <span class="nav-text">我的唯一索引呢？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%88%91%E8%AE%B0%E5%BE%97%E6%88%91%E6%A0%A1%E9%AA%8C%E4%BA%A4%E6%98%93%E5%8F%B7%E4%BA%86%E5%95%8A"><span class="nav-number">5.1.</span> <span class="nav-text">我记得我校验交易号了啊</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%82%A3%E6%88%91%E7%BB%99-transaction-id-%E5%8A%A0%E4%B8%AA-UNIQUE%EF%BC%9F"><span class="nav-number">6.</span> <span class="nav-text">那我给 transaction_id 加个 UNIQUE？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%AD%89%E4%B8%80%E4%B8%8B%EF%BC%8C%E4%BD%A0%E5%88%9A%E6%89%8D%E8%87%AA%E5%B7%B1%E8%AF%B4%E7%9A%84%EF%BC%8C%E7%AC%AC%E4%BA%8C%E7%AC%94%E8%BF%98%E6%B2%A1%E4%BB%98%E5%91%A2"><span class="nav-number">6.1.</span> <span class="nav-text">等一下，你刚才自己说的，第二笔还没付呢</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%8A%8A%E5%88%9A%E6%89%8D%E9%82%A3%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%86%8D%E5%8F%AB%E5%9B%9E%E6%9D%A5"><span class="nav-number">6.2.</span> <span class="nav-text">把刚才那两个人再叫回来</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%99%E4%B8%8B%E6%80%BB%E4%B8%8D%E8%83%BD%E5%86%8D%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%E4%BA%86%E5%90%A7%EF%BC%9F"><span class="nav-number">7.</span> <span class="nav-text">这下总不能再给两个人发券了吧？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%B7%B2%E5%AD%98%E5%9C%A8%E7%9A%84%E9%82%A3%E6%9D%A1%E5%88%B0%E5%BA%95%E6%98%AF%E8%B0%81%E7%9A%84%EF%BC%9F"><span class="nav-number">7.1.</span> <span class="nav-text">已存在的那条到底是谁的？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E5%B0%B1%E6%8B%BF%E5%B7%B2%E7%BB%8F%E5%AD%98%E4%B8%8B%E6%9D%A5%E7%9A%84%E9%82%A3%E6%9D%A1%E5%87%BA%E6%9D%A5%E5%AF%B9%E4%B8%80%E4%B8%8B"><span class="nav-number">7.2.</span> <span class="nav-text">那就拿已经存下来的那条出来对一下</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E6%8A%8A%E3%80%8C%E7%BB%A7%E7%BB%AD%E5%A4%84%E7%90%86%E3%80%8D%E5%9B%9B%E4%B8%AA%E5%AD%97%E5%88%A0%E4%BA%86%E8%A1%8C%E4%B8%8D%E8%A1%8C%EF%BC%9F"><span class="nav-number">8.</span> <span class="nav-text">我把「继续处理」四个字删了行不行？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%8F%88%E6%98%AF%E4%B8%A4%E6%9D%A1%E6%95%B0%E6%8D%AE%E5%BA%93%E8%BF%9E%E6%8E%A5"><span class="nav-number">8.1.</span> <span class="nav-text">又是两条数据库连接</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E3%80%8C%E6%94%B6%E5%88%B0%E3%80%8D%E8%BF%99%E4%B8%A4%E4%B8%AA%E5%AD%97%E5%8F%AF%E4%BB%A5%E5%85%88%E5%86%99"><span class="nav-number">8.2.</span> <span class="nav-text">「收到」这两个字可以先写</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%82%A3%E4%BD%A0%E5%89%8D%E9%9D%A2%E8%BF%98%E6%8B%BF-204-%E5%BD%93%E6%88%90%E5%8A%9F%E7%9C%8B%E5%91%A2"><span class="nav-number">9.</span> <span class="nav-text">那你前面还拿 204 当成功看呢</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%9C%80%E5%90%8E%EF%BC%8C%E6%8A%8A%E4%B8%80%E6%A8%A1%E4%B8%80%E6%A0%B7%E7%9A%84%E9%82%A3%E6%9D%A1%E5%90%8C%E6%97%B6%E5%8F%91%E4%B8%A4%E9%81%8D"><span class="nav-number">10.</span> <span class="nav-text">最后，把一模一样的那条同时发两遍</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%99%E6%AC%A1%E5%AE%9E%E9%99%85%E6%B5%8B%E5%88%B0%E4%BA%86%E5%93%AA%E5%84%BF"><span class="nav-number">11.</span> <span class="nav-text">这次实际测到了哪儿</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%94%B6%E6%9D%9F"><span class="nav-number">12.</span> <span class="nav-text">收束</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="之瑞"
+      src="/images/avatar-code-illustration-2026.webp">
+  <p class="site-author-name" itemprop="name">之瑞</p>
+  <div class="site-description" itemprop="description">之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">280</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">49</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">343</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？ | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-24 14:30:02" itemprop="dateCreated datePublished" datetime="2026-12-24T14:30:02+00:00">2026-12-24 14:30:02</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/BugFix/" itemprop="url" rel="index"><span itemprop="name">BugFix</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>我在本地模拟支付，给同一笔订单连发了三次支付成功通知。三次都是 204，最后只发了一张券。这个测试，改之前就能过。</li>
+<li>换两个用户，各下一单。两张支付单归同一个测试商户，我给它俩填了同一个平台交易号。两次 204，两个人一人一张有效券。第一张券发完了，我查了一圈，才送的第二条通知。连并发都没用上。</li>
+<li>我还把实验倒过来做了一次。两个交易号，拿同一个通知 ID 来报。MySQL 很听话，通知表里只留了一条。券发了两张。</li>
+</ul>
+<h2 id="我这儿怎么还断言它等于-2-呢？"><a href="#我这儿怎么还断言它等于-2-呢？" class="headerlink" title="我这儿怎么还断言它等于 2 呢？"></a>我这儿怎么还断言它等于 2 呢？</h2><p>翻到一篇 3 月 15 号写的<a href="/2026/03/15/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%BB%8A%E5%A4%A9%E5%8E%BB%E5%85%AC%E5%9B%AD%E6%95%B4%E7%90%86%E4%BA%86%E5%BE%AE%E4%BF%A1%E6%94%AF%E4%BB%98%E6%8E%A5%E5%85%A5%E7%9A%84%E6%B5%81%E7%A8%8B%EF%BC%8C%E9%A3%8E%E5%A4%A7%EF%BC%8C%E6%88%91%E9%BC%BB%E6%B6%95%E7%9B%B4%E5%86%92/" title="日常记录｜今天去公园整理了微信支付接入的流程，风大，我鼻涕直冒">日记</a>。</p>
+<blockquote>
+<p>很冷，风大。我穿的薄。呆了一阵，把流程推到支付回调就收工了。</p>
+</blockquote>
+<p>哈哈哈哈。</p>
+<p>我还在下面说，本来打算把微信支付的流程画画图。</p>
+<p>今天先从支付回调这儿接着画。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">收到支付成功通知</span><br><span class="line">        ↓</span><br><span class="line">    把券发给他</span><br></pre></td></tr></table></figure>
+
+<p>要是通知又来了一遍呢？</p>
+<p>我当时给 CouponFlow 做第二版工程基线（Baseline V2），有一项专门验支付发券，编号 R10。我把里面一条测重复回调的断言拎出来，给 SQL 换个行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">assertThat(f.count(<span class="string">&quot;&quot;&quot;</span></span><br><span class="line"><span class="string">        SELECT COUNT(*) FROM tb_pay_notify_record</span></span><br><span class="line"><span class="string">        WHERE out_trade_no=? AND process_status=&#x27;SUCCESS&#x27;</span></span><br><span class="line"><span class="string">        &quot;&quot;&quot;</span>, p.trade())).isEqualTo(<span class="number">2</span>);</span><br></pre></td></tr></table></figure>
+
+<p>同一个支付单号。通知表里，处理成功的记录。</p>
+<p>我要两条。</p>
+<p>再往上翻几行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(issued(p,tx)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
+
+<p>这句又生怕它多给我发一张。</p>
+<p>哎，那我到底是嫌多还是嫌少啊？</p>
+<p>我把改之前那轮测试的几组读数摘出来，重新数了一下。每一行是单独一组实验。</p>
+<table>
+<thead>
+<tr>
+<th>一组实验</th>
+<th align="right">通知表里处理成功的有几条</th>
+<th align="right">本地支付成功的有几笔</th>
+<th align="right">有效券有几张</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一组</td>
+<td align="right">2</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>第二组</td>
+<td align="right">2</td>
+<td align="right">2</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>第三组</td>
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right">2</td>
+</tr>
+<tr>
+<td>第四组</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+</tbody></table>
+<p>第一组过了。</p>
+<p>第二组，三列好不容易对齐了。</p>
+<p>挂了。</p>
+<p>后面那两组也挂了（笑）。</p>
+<p>先交代一下这张表里的「支付」。我在隔离环境里自己造的通知，走项目的本地模拟支付入口。没连真实微信支付，没收过谁的钱。表里说的支付成功，数的是我自己 MySQL 里 <code>PAY_SUCCESS</code> 的记录。</p>
+<h2 id="我连它是不是偷偷给我换了一张都查了"><a href="#我连它是不是偷偷给我换了一张都查了" class="headerlink" title="我连它是不是偷偷给我换了一张都查了"></a>我连它是不是偷偷给我换了一张都查了</h2><p>先准备一笔订单。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Payment</span> <span class="variable">p</span> <span class="operator">=</span> prepare(<span class="number">100701</span>);</span><br><span class="line"><span class="type">String</span> <span class="variable">tx</span> <span class="operator">=</span> <span class="string">&quot;R10-TX-1&quot;</span>;</span><br><span class="line"><span class="type">String</span> <span class="variable">payload</span> <span class="operator">=</span> body(p,<span class="number">101</span>,tx);</span><br></pre></td></tr></table></figure>
+
+<p><code>100701</code> 是券模板 ID。我给它备了 10 份库存。</p>
+<p><code>prepare</code> 里面有两句，<a href="/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/" title="BugFix｜Redis 扣了库存，数据库却什么都没有">上一篇</a>让甲接着往下跑的时候贴过。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">f.publish();</span><br><span class="line">f.assertHold(h,<span class="literal">true</span>);</span><br></pre></td></tr></table></figure>
+
+<p>Redis 预扣，预约和建单消息写进 MySQL，消息经 RabbitMQ 送到建单消费者。上回到这儿，查出一张订单，甲就可以下班了。</p>
+<p>今天接着拿订单去调 <code>createAppPrepay</code>，拿回来一个 <code>outTradeNo</code>。后面我管它叫支付单号。订单还有自己的 <code>order_id</code>，先别把这两个号给我合一块儿了。</p>
+<p>下面要来回换的，还有 <code>body</code> 里这两个参数。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">notifyId          101</span><br><span class="line">transactionId     R10-TX-1</span><br></pre></td></tr></table></figure>
+
+<p><code>101</code> 是这条通知的编号。<code>R10-TX-1</code> 是我让模拟支付平台报过来的交易号。</p>
+<p>现在把拼好的那段 JSON 发两遍。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">first</span> <span class="operator">=</span> deliver(payload);</span><br><span class="line">read(<span class="string">&quot;first&quot;</span>,p);</span><br><span class="line"><span class="type">long</span> <span class="variable">firstId</span> <span class="operator">=</span> issued(p,tx);</span><br><span class="line"><span class="type">int</span> <span class="variable">replay</span> <span class="operator">=</span> deliver(payload);</span><br><span class="line">read(<span class="string">&quot;repeat&quot;</span>,p);</span><br><span class="line"><span class="comment">// ...</span></span><br><span class="line"><span class="type">long</span> <span class="variable">instance</span> <span class="operator">=</span> issued(p,tx);</span><br><span class="line">assertThat(instance).isEqualTo(firstId);</span><br></pre></td></tr></table></figure>
+
+<p><code>deliver</code> 用 MockMvc 把 JSON 送到 <code>POST /pay/callback/wxpay/mock</code>，接它的是 Spring 容器里的 <code>WxPayCallbackController</code>。<code>read</code> 另外拿数据库连接去查。<code>issued</code> 这个方法名字起得好像还要发一张，其实是我写来验收的（笑）。</p>
+<p>它上来先查。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="built_in">COUNT</span>(<span class="operator">*</span>) <span class="keyword">FROM</span> tb_voucher_instance</span><br><span class="line"><span class="keyword">WHERE</span> order_id<span class="operator">=</span>? <span class="keyword">OR</span> request_id<span class="operator">=</span>?</span><br></pre></td></tr></table></figure>
+
+<p>得是 1。</p>
+<p>再拿支付记录、订单、预约和券实例四张表做关联。用户、券模板、请求 ID、金额、有效期这些挨个儿对，最后把那张券的主键拿回来。</p>
+<p>要是发了一张，删掉，重发一张，最后一数，还是一张。</p>
+<p>所以我要看看两次拿回来的 <code>id</code> 是不是同一个。</p>
+<p>第三次，换个通知编号。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(p,<span class="number">102</span>,tx))).isEqualTo(<span class="number">204</span>);</span><br><span class="line">read(<span class="string">&quot;different-event&quot;</span>,p);</span><br><span class="line">assertThat(issued(p,tx)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
+
+<p>这是修之前那轮的读数。</p>
+<table>
+<thead>
+<tr>
+<th>发了什么</th>
+<th align="right">HTTP</th>
+<th>通知表里谁处理成功了</th>
+<th>预约上的 instance_id</th>
+<th align="right">券数</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>还没发</td>
+<td align="right">—</td>
+<td>没有</td>
+<td>NULL</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>101</td>
+<td align="right">204</td>
+<td>101</td>
+<td><code>7583118739407634449</code></td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>101 原样再来</td>
+<td align="right">204</td>
+<td>101</td>
+<td><code>7583118739407634449</code></td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>102，还是那笔交易</td>
+<td align="right">204</td>
+<td>101、102</td>
+<td><code>7583118739407634449</code></td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+<p>这回知道开头那个 2 怎么来的了。</p>
+<p>101 来了两次，我只记它一条。102 我也收到了，它说的还是这笔交易，我也处理完了。两条通知都能在表里找到，拿到手的券从头到尾就那一张。</p>
+<p>到这儿我要是写一句「重复支付回调不会重复发券，验证通过」，后面就可以收工了。</p>
+<p>三月份好歹还有个风大。</p>
+<p>这次我在屋里坐着呢，再换一个参数吧。</p>
+<h2 id="这回换-p"><a href="#这回换-p" class="headerlink" title="这回换 p"></a>这回换 p</h2><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Payment</span> <span class="variable">owner</span> <span class="operator">=</span> prepare(<span class="number">100702</span>);</span><br><span class="line"><span class="type">Payment</span> <span class="variable">other</span> <span class="operator">=</span> prepare(<span class="number">100703</span>);</span><br><span class="line"><span class="type">String</span> <span class="variable">transaction</span> <span class="operator">=</span> <span class="string">&quot;R10-TX-OWNER&quot;</span>;</span><br></pre></td></tr></table></figure>
+
+<p>我管第一笔叫 <code>owner</code>，第二笔叫 <code>other</code>。这俩人各抢了一张不同的券，都是 100 分，用的同一个测试商户。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(owner,<span class="number">201</span>,transaction))).isEqualTo(<span class="number">204</span>);</span><br><span class="line"><span class="type">long</span> <span class="variable">instance</span> <span class="operator">=</span> issued(owner,transaction);</span><br><span class="line">read(<span class="string">&quot;tx-owner-before&quot;</span>,owner);</span><br><span class="line">read(<span class="string">&quot;tx-other-before&quot;</span>,other);</span><br><span class="line">unpaid(other);</span><br></pre></td></tr></table></figure>
+
+<p>哎，<a href="/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/" title="BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？">第 201 条</a>，又见面了。</p>
+<p>这回 201 是我自己填的通知 ID，跟上回排队那位没关系。</p>
+<p>201 送完，第一位的券我拿到 ID 了。第二位呢，支付单待付，订单待付，预约 <code>ORDER_CREATED</code>，<code>instance_id</code> 还是空的，券实例查出来 0 行。</p>
+<p>然后才轮到这一句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">result</span> <span class="operator">=</span> deliver(body(other,<span class="number">202</span>,transaction));</span><br></pre></td></tr></table></figure>
+
+<p>再看一眼最后那个参数。</p>
+<p>我连变量都没换。</p>
+<p>把当时两次请求和响应的日志摘几列出来，时间按 UTC 记。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">11:33:38.568676   发   201   ORD2026-12-13ZPSDUVUX4A   R10-TX-OWNER</span><br><span class="line">11:33:38.582414   回   204</span><br><span class="line"></span><br><span class="line">11:33:38.679528   发   202   ORD2026-12-13M6DULAVC35   R10-TX-OWNER</span><br><span class="line">11:33:38.695916   回   204</span><br></pre></td></tr></table></figure>
+
+<p>两次 204。</p>
+<p>刚才不也都是 204 吗？往下查。</p>
+<table>
+<thead>
+<tr>
+<th>第二次回调以后</th>
+<th>owner</th>
+<th>other</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>用户</td>
+<td>101702</td>
+<td>101703</td>
+</tr>
+<tr>
+<td>券模板</td>
+<td>100702</td>
+<td>100703</td>
+</tr>
+<tr>
+<td>订单 ID</td>
+<td><code>7583118743702601752</code></td>
+<td><code>7583118743702601755</code></td>
+</tr>
+<tr>
+<td>支付记录主键</td>
+<td><code>7583118743702601753</code></td>
+<td><code>7583118743702601756</code></td>
+</tr>
+<tr>
+<td>支付状态</td>
+<td><code>PAY_SUCCESS</code></td>
+<td><code>PAY_SUCCESS</code></td>
+</tr>
+<tr>
+<td>交易号</td>
+<td><code>R10-TX-OWNER</code></td>
+<td><code>R10-TX-OWNER</code></td>
+</tr>
+<tr>
+<td>预约状态</td>
+<td><code>ISSUED</code></td>
+<td><code>ISSUED</code></td>
+</tr>
+<tr>
+<td>预约上的 instance_id</td>
+<td><code>7583118743702601757</code></td>
+<td><code>7583118743702601758</code></td>
+</tr>
+<tr>
+<td>查出来的券实例主键</td>
+<td><code>7583118743702601757</code></td>
+<td><code>7583118743702601758</code></td>
+</tr>
+<tr>
+<td>券已生效、没过期吗</td>
+<td>是</td>
+<td>是</td>
+</tr>
+</tbody></table>
+<p>这俩券的 ID 就差 1。</p>
+<p>写<a href="/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/" title="BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）">第一篇</a>的时候，我看到两个差 1 的 ID，再往下查，剩一个了。</p>
+<p>今天我还特意去对了一下。</p>
+<p>两张都在。</p>
+<p>好家伙。</p>
+<p>连我前面那句断言都过了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(issued(owner,transaction)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
+
+<p>第一位的券，确实还是刚才那张。主键没变，人没变，订单没变。</p>
+<p><strong>我让它别再给这个人发一张。它给另一个人发了一张。</strong></p>
+<h2 id="我的唯一索引呢？"><a href="#我的唯一索引呢？" class="headerlink" title="我的唯一索引呢？"></a>我的唯一索引呢？</h2><p>出事儿那版库里就有。</p>
+<p>我去翻了翻那次从 <code>information_schema.statistics</code> 查出来的结果。三个表，主键先拿掉，光唯一索引还有这么几个。</p>
+<table>
+<thead>
+<tr>
+<th>表</th>
+<th>唯一索引管的是谁</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>tb_pay_notify_record</code></td>
+<td><code>(pay_channel, notify_id)</code></td>
+</tr>
+<tr>
+<td><code>tb_payment_record</code></td>
+<td><code>out_trade_no</code></td>
+</tr>
+<tr>
+<td><code>tb_payment_record</code></td>
+<td><code>success_order_id</code></td>
+</tr>
+<tr>
+<td><code>tb_voucher_instance</code></td>
+<td><code>request_id</code></td>
+</tr>
+<tr>
+<td><code>tb_voucher_instance</code></td>
+<td><code>(user_id, voucher_id)</code></td>
+</tr>
+</tbody></table>
+<p>第一行，201、202。</p>
+<p>第二行，两个支付单号，刚才日志里贴了。</p>
+<p>后面两行，两个人，两个模板，两次抢券，请求 ID 也各有各的。</p>
+<p>中间还有个 <code>success_order_id</code>，我当初特意加的。翻到 Flyway 的 V45。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ADD</span> <span class="keyword">COLUMN</span> success_order_id <span class="type">BIGINT</span></span><br><span class="line">GENERATED ALWAYS <span class="keyword">AS</span> (</span><br><span class="line">    <span class="keyword">CASE</span> <span class="keyword">WHEN</span> status <span class="operator">=</span> <span class="string">&#x27;PAY_SUCCESS&#x27;</span> <span class="keyword">THEN</span> order_id <span class="keyword">ELSE</span> <span class="keyword">NULL</span> <span class="keyword">END</span></span><br><span class="line">) STORED,</span><br><span class="line"><span class="keyword">ADD</span> <span class="keyword">UNIQUE</span> KEY uk_payment_success_order(success_order_id);</span><br></pre></td></tr></table></figure>
+
+<p>支付成功，拿订单 ID 来占这个位置。</p>
+<p>假设同一个订单有两笔支付记录，第一笔已经付成了，第二笔也想变成 <code>PAY_SUCCESS</code>，填进去的订单 ID 就撞了。</p>
+<p>那我这两笔填的什么？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">7583118743702601752</span><br><span class="line">7583118743702601755</span><br></pre></td></tr></table></figure>
+
+<p>谁也没撞谁。</p>
+<p>再去找把支付状态改成成功的那句 SQL。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UPDATE</span> tb_payment_record</span><br><span class="line"><span class="keyword">SET</span> status <span class="operator">=</span> <span class="string">&#x27;PAY_SUCCESS&#x27;</span>,</span><br><span class="line">    transaction_id <span class="operator">=</span> #&#123;transactionId&#125;,</span><br><span class="line">    updated_at <span class="operator">=</span> #&#123;updatedAt&#125;</span><br><span class="line"><span class="keyword">WHERE</span> id <span class="operator">=</span> #&#123;id&#125;</span><br><span class="line">  <span class="keyword">AND</span> status <span class="keyword">IN</span> (<span class="string">&#x27;PREPAY_CREATED&#x27;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>第一次更新之前，那笔支付单待付吗？</p>
+<p>待付。</p>
+<p>第二次呢？</p>
+<p>也待付啊。我怕它没待付，还专门在上一行写了句 <code>unpaid(other)</code>。</p>
+<p>两次更新的返回值也打出来了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">writer=9    payment=7583118743702601753    updated=1</span><br><span class="line">writer=9    payment=7583118743702601756    updated=1</span><br></pre></td></tr></table></figure>
+
+<p>都是 1。连「更新 0 行，再查查是不是已经付过了」那个分支都进不去。</p>
+<p>我写这篇的时候，把当时留下来的 <code>tx-owner-after</code> 和 <code>tx-other-after</code> 两份读数拿出来，挑出支付成功的两行，又用 Python 数了一次。商户就这一个。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">from</span> collections <span class="keyword">import</span> Counter</span><br><span class="line"></span><br><span class="line"><span class="built_in">print</span>(Counter(p[<span class="string">&quot;order_id&quot;</span>] <span class="keyword">for</span> p <span class="keyword">in</span> pays))</span><br><span class="line"><span class="built_in">print</span>(Counter(p[<span class="string">&quot;transaction_id&quot;</span>] <span class="keyword">for</span> p <span class="keyword">in</span> pays))</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Counter(&#123;7583118743702601752: 1, 7583118743702601755: 1&#125;)</span><br><span class="line">Counter(&#123;&#x27;R10-TX-OWNER&#x27;: 2&#125;)</span><br></pre></td></tr></table></figure>
+
+<p>头一行的两个 1，我写了个数据库唯一索引，生怕哪个变成 2。</p>
+<p>下面那行已经变成 2 了。</p>
+<p>我压根儿没给它建唯一索引。</p>
+<h3 id="我记得我校验交易号了啊"><a href="#我记得我校验交易号了啊" class="headerlink" title="我记得我校验交易号了啊"></a>我记得我校验交易号了啊</h3><p>还真校验了。在 <code>loadAndVerifyOrderForPendingPayment</code> 里，省掉异常的参数，留个判断。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">String</span> <span class="variable">recordTransactionId</span> <span class="operator">=</span> paymentRecord.getTransactionId();</span><br><span class="line"><span class="keyword">if</span> (!isBlank(recordTransactionId)</span><br><span class="line">        &amp;&amp; !Objects.equals(recordTransactionId, dto.getTransactionId())) &#123;</span><br><span class="line">    <span class="comment">// 报交易号不一致</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>我拿着 202 来的那个支付单号，找到第二位的支付记录。看它以前记过什么交易号。</p>
+<p><code>NULL</code>。</p>
+<p>我又点回去看了一眼 <code>tx-other-before</code>。</p>
+<p>就是 <code>NULL</code>。</p>
+<p>我要找的那个 <code>R10-TX-OWNER</code>，这时候在第一位的支付记录里躺着呢。</p>
+<p><strong>我怕同一张支付单前后报两个交易号。现在是两张支付单，前后报了同一个。</strong></p>
+<h2 id="那我给-transaction-id-加个-UNIQUE？"><a href="#那我给-transaction-id-加个-UNIQUE？" class="headerlink" title="那我给 transaction_id 加个 UNIQUE？"></a>那我给 transaction_id 加个 UNIQUE？</h2><p>我先去找了找这个交易号是谁给的。</p>
+<p>项目里写支付单的这条路，当时只接了一个渠道 <code>WECHAT</code>，用本地替身做实验。预支付的时候，服务端拿自己的配置填商户号 <code>mchid</code>，跟着预支付请求一起存进 <code>request_snapshot</code>。</p>
+<p>刚才两位用的都是 <code>r10-local</code>。</p>
+<p>我要挡住的事是，这个商户已经拿这笔交易给一张支付单入了账，怎么还能拿它给另一张也入一遍？</p>
+<p>至于别的商户，拿过来一个长得一样的字符串，我有什么依据说人家也付过了？</p>
+<p>所以 V45 留着，V53 在支付记录表上又加了一条。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ADD</span> <span class="keyword">UNIQUE</span> KEY uk_wx_merchant_transaction (wx_merchant_id, transaction_id);</span><br></pre></td></tr></table></figure>
+
+<p>商户号用生成列，从当初那笔预支付存下来的快照里取。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">$.wxPrepayRequest.mchid</span><br></pre></td></tr></table></figure>
+
+<p>回调说自己是哪家商户？</p>
+<p>我这个模拟回调的 DTO 里连这项都没有。今天要是改了配置，也不能拿今天的商户号，回去替昨天那笔支付认领交易。</p>
+<h3 id="等一下，你刚才自己说的，第二笔还没付呢"><a href="#等一下，你刚才自己说的，第二笔还没付呢" class="headerlink" title="等一下，你刚才自己说的，第二笔还没付呢"></a>等一下，你刚才自己说的，第二笔还没付呢</h3><p>没付的时候，<code>transaction_id</code> 是 <code>NULL</code>。</p>
+<p>同一个商户，这会儿同时有十个人点进去准备付钱呢？</p>
+<p>我放了两笔进去试。这一组单独测数据库迁移，用的合成支付记录，没走上面的抢券流程。</p>
+<table>
+<thead>
+<tr>
+<th>商户</th>
+<th>交易号</th>
+<th>状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>merchantA</td>
+<td>tx</td>
+<td>PAY_SUCCESS</td>
+</tr>
+<tr>
+<td>merchantB</td>
+<td>tx</td>
+<td>PAY_SUCCESS</td>
+</tr>
+<tr>
+<td>merchantA</td>
+<td>NULL</td>
+<td>PREPAY_CREATED</td>
+</tr>
+<tr>
+<td>merchantA</td>
+<td>NULL</td>
+<td>PREPAY_CREATED</td>
+</tr>
+<tr>
+<td>NULL</td>
+<td>NULL</td>
+<td>CREATED</td>
+</tr>
+<tr>
+<td>merchantA</td>
+<td>previous</td>
+<td>REFUNDED</td>
+</tr>
+</tbody></table>
+<p>六条在 V52 里备好，跑 V53，六条都在。中间两条待付的也没打起来。<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/create-index.html">MySQL 的唯一索引允许有多个 NULL</a>。</p>
+<p>那我已经写成支付成功了，交易号还给个 <code>NULL</code> 呢？</p>
+<p>光刚才贴的那行 <code>UNIQUE</code> 还真拦不住。V53 里还有个 <code>CHECK</code>，叫 <code>ck_wx_transaction_owner</code>。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">已支付，交易号给 NULL                          3819</span><br><span class="line">已支付，交易号给空串或者全是空格              3819</span><br><span class="line">有交易号，商户号缺了                          3819</span><br><span class="line">merchantA 再用一次 tx                         1062</span><br><span class="line">merchantA 再用一次 previous                   1062</span><br></pre></td></tr></table></figure>
+
+<p>最后一笔，我还特意挑了退过款的。</p>
+<p>支付单已经标成退款了，这个交易号以前归谁，我还得认得。不能把号腾出来给下一张支付单用。</p>
+<p>另外起了个 V52 的库，先把同一个商户、同一个交易号、两张不同订单的成功支付记录都放进去，再让 V53 来加这个唯一键。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">R10 UPGRADE rejected code=1062 constraint=uk_wx_merchant_transaction</span><br></pre></td></tr></table></figure>
+
+<p>迁移失败。前后两次 <code>SELECT *</code>，两行，逐个字段对完，一样。</p>
+<p>先插进去的那个人以后就算他付了，后插进去的就算他没付？</p>
+<p>我写 SQL 可没这本事。</p>
+<h3 id="把刚才那两个人再叫回来"><a href="#把刚才那两个人再叫回来" class="headerlink" title="把刚才那两个人再叫回来"></a>把刚才那两个人再叫回来</h3><p>重新起的隔离环境，订单、支付单和券实例的 ID 都重新生成了。还是让 201 先来，202 后到。</p>
+<table>
+<thead>
+<tr>
+<th>第二次回调以后，查第二位那一笔</th>
+<th>修之前</th>
+<th>修之后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTTP</td>
+<td>204</td>
+<td>422</td>
+</tr>
+<tr>
+<td>通知 202</td>
+<td><code>SUCCESS</code></td>
+<td><code>FAILED</code></td>
+</tr>
+<tr>
+<td>支付记录</td>
+<td><code>PAY_SUCCESS</code></td>
+<td><code>PREPAY_CREATED</code></td>
+</tr>
+<tr>
+<td>支付记录里的交易号</td>
+<td><code>R10-TX-OWNER</code></td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>订单</td>
+<td>已支付</td>
+<td>待支付</td>
+</tr>
+<tr>
+<td>预约</td>
+<td><code>ISSUED</code></td>
+<td><code>ORDER_CREATED</code></td>
+</tr>
+<tr>
+<td>券实例</td>
+<td>1 张</td>
+<td>0 张</td>
+</tr>
+<tr>
+<td>Redis 库存 &#x2F; 已占配额</td>
+<td>9 &#x2F; 1</td>
+<td>9 &#x2F; 1</td>
+</tr>
+<tr>
+<td>MySQL 库存 &#x2F; 已占配额</td>
+<td>9 &#x2F; 1</td>
+<td>9 &#x2F; 1</td>
+</tr>
+</tbody></table>
+<p>第一位原来的券还在。</p>
+<p>第二位那条通知也在，里面明明白白写着 <code>R10-TX-OWNER</code>。可往他自己的支付记录里一查，交易号那一栏还是空的。</p>
+<p>两张表各记各的。</p>
+<p>你报了这个号，我收到了。要让我把它记到你这张支付单上，MySQL 不干。这里我只把撞到 <code>uk_wx_merchant_transaction</code> 的那个重复键异常认作交易归属冲突，留一笔 <code>TRANSACTION_ID_MISMATCH</code> 风控。别的重复键异常还得往外抛。</p>
+<p>哎，券都没发，库存怎么还只有 9？</p>
+<p>他那张订单还等着付款呢。刚才拒的是这次回调。我可没替他把订单也关了。</p>
+<h2 id="这下总不能再给两个人发券了吧？"><a href="#这下总不能再给两个人发券了吧？" class="headerlink" title="这下总不能再给两个人发券了吧？"></a>这下总不能再给两个人发券了吧？</h2><p>我换了两个人，又把交易号也换了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">deliver(body(owner,<span class="number">301</span>,<span class="string">&quot;R10-TX-ORIGINAL&quot;</span>));</span><br><span class="line"><span class="comment">// 这里查了两笔订单</span></span><br><span class="line">deliver(body(other,<span class="number">301</span>,<span class="string">&quot;R10-TX-OTHER&quot;</span>));</span><br></pre></td></tr></table></figure>
+
+<p><code>R10-TX-ORIGINAL</code> 和 <code>R10-TX-OTHER</code>，单拿刚才那个联合唯一键来管这两行，它连句话都不会说。</p>
+<p>这回一样的是中间那个 <code>301</code>。</p>
+<p>翻回修之前的记录。开头第三组。</p>
+<table>
+<thead>
+<tr>
+<th>查什么</th>
+<th>第一位</th>
+<th>第二位</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>用户</td>
+<td>101704</td>
+<td>101705</td>
+</tr>
+<tr>
+<td>支付单号</td>
+<td><code>ORD2026-12-13AP6NXDM536</code></td>
+<td><code>ORD2026-12-13YB5H9TPD23</code></td>
+</tr>
+<tr>
+<td>HTTP</td>
+<td>204</td>
+<td>204</td>
+</tr>
+<tr>
+<td>支付状态</td>
+<td><code>PAY_SUCCESS</code></td>
+<td><code>PAY_SUCCESS</code></td>
+</tr>
+<tr>
+<td>券实例</td>
+<td><code>7583118735112667143</code></td>
+<td><code>7583118735112667144</code></td>
+</tr>
+<tr>
+<td>按支付单号查支付通知表</td>
+<td>301，<code>SUCCESS</code></td>
+<td>0 行</td>
+</tr>
+</tbody></table>
+<p>最右下角这个 0，我又去看了一下当时的 SQL。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> pay_channel,notify_id,out_trade_no,transaction_id,</span><br><span class="line">       trade_state,total_fee,process_status,error_code</span><br><span class="line"><span class="keyword">FROM</span> tb_pay_notify_record</span><br><span class="line"><span class="keyword">WHERE</span> out_trade_no<span class="operator">=</span>?</span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> id</span><br></pre></td></tr></table></figure>
+
+<p>没加 <code>process_status=&#39;SUCCESS&#39;</code>，失败的、处理到一半的，有一条算一条。</p>
+<p>第二位，一条都没有。</p>
+<p>那他这张券是哪儿来的啊？</p>
+<p>我顺着第二个支付单号去搜日志，搜到一句我自己写的。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">支付通知流水已存在，按业务幂等继续处理，payChannel=WECHAT, notifyId=301, outTradeNo=ORD2026-12-13YB5H9TPD23</span><br></pre></td></tr></table></figure>
+
+<p>我还挺放心，还给它打了个 <code>INFO</code>。</p>
+<h3 id="已存在的那条到底是谁的？"><a href="#已存在的那条到底是谁的？" class="headerlink" title="已存在的那条到底是谁的？"></a>已存在的那条到底是谁的？</h3><p>支付通知表我也叫它 Inbox。这里先别跟建单消费者那张 Inbox 弄混了。回调进来，我先把收到的内容往 <code>tb_pay_notify_record</code> 里记一份。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">INSERT</span> IGNORE <span class="keyword">INTO</span> tb_pay_notify_record</span><br></pre></td></tr></table></figure>
+
+<p>这个表有个联合唯一键，<code>(pay_channel, notify_id)</code>。</p>
+<p>第一位进来，<code>(WECHAT, 301)</code>，插进去了。</p>
+<p>第二位进来，又是 <code>(WECHAT, 301)</code>。<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/insert.html">MySQL 碰到重复键，带了 IGNORE 的这次插入就跳过去了</a>。原来那行还好好地在那儿。</p>
+<p>回头看旧代码。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">updated</span> <span class="operator">=</span> insertPayNotifyRecordInNewTransaction(payNotifyRecord);</span><br><span class="line"><span class="keyword">if</span> (updated == <span class="number">0</span>) &#123;</span><br><span class="line">    log.info(<span class="string">&quot;支付通知流水已存在，按业务幂等继续处理，payChannel=&#123;&#125;, notifyId=&#123;&#125;, outTradeNo=&#123;&#125;&quot;</span>,</span><br><span class="line">            PAY_CHANNEL_WECHAT, notifyId, dto.getOutTradeNo());</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>注意这句日志最后一个参数。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">dto.getOutTradeNo()</span><br></pre></td></tr></table></figure>
+
+<p>继续往下，更新一下通知的处理状态，然后查支付单。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">PaymentRecord</span> <span class="variable">paymentRecord</span> <span class="operator">=</span></span><br><span class="line">        paymentRecordMapper.getByOutTradeNo(dto.getOutTradeNo());</span><br></pre></td></tr></table></figure>
+
+<p>又是它。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">数据库里已经存在的那条 301      ORD2026-12-13AP6NXDM536</span><br><span class="line">我在「已存在」后面打印的单号    ORD2026-12-13YB5H9TPD23</span><br><span class="line">我接下来要去查的支付单          ORD2026-12-13YB5H9TPD23</span><br></pre></td></tr></table></figure>
+
+<p>我把这三行摆到一块儿才觉得这句日志好笑。</p>
+<p><strong>「已存在」这三个字说的是第一位。逗号后面，我把第二位的支付单号给打出来了。</strong></p>
+<p>后面拿着第二位的单号查，当然查得到。订单是他的，钱数也对得上，待支付。接着入账，发券。</p>
+<p>所以最后第一位那条通知连改都没让人改掉，第二位的券也没耽误发。</p>
+<h3 id="那就拿已经存下来的那条出来对一下"><a href="#那就拿已经存下来的那条出来对一下" class="headerlink" title="那就拿已经存下来的那条出来对一下"></a>那就拿已经存下来的那条出来对一下</h3><p>现在这块儿是这么写的。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (updated == <span class="number">0</span>) &#123;</span><br><span class="line">    <span class="type">PayNotifyRecord</span> <span class="variable">original</span> <span class="operator">=</span></span><br><span class="line">            payNotifyRecordMapper.getByNotifyKey(PAY_CHANNEL_WECHAT, notifyId);</span><br><span class="line">    <span class="keyword">if</span> (original == <span class="literal">null</span></span><br><span class="line">            || !Objects.equals(original.getOutTradeNo(), dto.getOutTradeNo())</span><br><span class="line">            || !Objects.equals(original.getTransactionId(), dto.getTransactionId())</span><br><span class="line">            || !Objects.equals(original.getTradeState(), normalizedTradeState)</span><br><span class="line">            || !Objects.equals(original.getTotalFee(), dto.getTotalFee())</span><br><span class="line">            || !Objects.equals(original.getCurrency(), payNotifyRecord.getCurrency())) &#123;</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">VoucherBizException</span>(ErrorCode.NOTIFY_ID_DUPLICATED);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这次插入返回 0，我先按渠道和通知 ID 去查。连原记录都没找到，也不能凭这个 0 说一句「哦，老熟人」。</p>
+<p>支付单号、交易号、规范化后的支付状态、金额、币种，一个个对。这里币种是本地协议固定的 CNY。项目里另一个模拟通知入口重发时会重新填 <code>successTime</code>，所以我没拿两整段 JSON 做字符串比较。</p>
+<p>301 那两次现在回来 204、409。原来的 301 还归第一位，第二位的支付单没动，也没发券。</p>
+<p>我还挺喜欢另一个测试最后多写的那几行。</p>
+<p>两个线程在插通知表之前碰个头，同时来抢 <code>730</code>。一位拿 <code>TX-ONE</code>，一位拿 <code>TX-TWO</code>。两张订单。</p>
+<p>那次跑出来是这样。按人排的，先别管哪个响应先回来。</p>
+<table>
+<thead>
+<tr>
+<th>支付单</th>
+<th align="right">通知 ID</th>
+<th>交易号</th>
+<th align="right">HTTP</th>
+<th>手里的券</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一位</td>
+<td align="right">730</td>
+<td>TX-ONE</td>
+<td align="right">204</td>
+<td><code>7583122793856761963</code></td>
+</tr>
+<tr>
+<td>第二位</td>
+<td align="right">730</td>
+<td>TX-TWO</td>
+<td align="right">409</td>
+<td>没有</td>
+</tr>
+</tbody></table>
+<p>两边都验完，给刚才拿到 409 的那位，单独再送一条。下面的 <code>winner</code> 是拿到 204 的那位在列表里的下标，0 或者 1。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(orders.get(<span class="number">1</span>-winner),<span class="number">731</span>,tx.get(<span class="number">1</span>-winner)))).isEqualTo(<span class="number">204</span>);</span><br></pre></td></tr></table></figure>
+
+<p>还是他，还是那张单，还是 <code>TX-TWO</code>。这次模拟平台给他自己一条新通知，编号 731。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">第一位    730    TX-ONE    7583122793856761963</span><br><span class="line">第二位    731    TX-TWO    7583122793856761964</span><br></pre></td></tr></table></figure>
+
+<p>这次我还得回去查一下第一位，确认第一张券的 ID 没动。</p>
+<p>现在几条通知处理成功？两条。几笔本地支付成功？两笔。几张券？两张。</p>
+<p>哎，开头第二组不就长这样吗？</p>
+<p><strong>这回 2、2、2，我给它过了。</strong></p>
+<h2 id="我把「继续处理」四个字删了行不行？"><a href="#我把「继续处理」四个字删了行不行？" class="headerlink" title="我把「继续处理」四个字删了行不行？"></a>我把「继续处理」四个字删了行不行？</h2><p>看到 301 那句日志的时候，我还想过一个省事的写法。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (updated == <span class="number">0</span>) &#123;</span><br><span class="line">    <span class="comment">// 以前收过，直接告诉对面收到了</span></span><br><span class="line">    <span class="keyword">return</span> success();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这几行是我现在写的伪代码。</p>
+<p>假设我真这么改了。301 第二次来，走到这儿就回去了，起码不会给第二个人发券。101 原文重送，回个 204，第一张券也还在。</p>
+<p>来，看看第四组。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">通知 601</span><br><span class="line">第一次回调    500</span><br><span class="line"></span><br><span class="line">支付通知表    SUCCESS</span><br><span class="line">支付记录      PREPAY_CREATED</span><br><span class="line">订单          待支付</span><br><span class="line">预约          ORDER_CREATED</span><br><span class="line">券实例        0 张</span><br></pre></td></tr></table></figure>
+
+<p>我都给人家回了 500 了。</p>
+<p>谁在底下给我写了个成功啊？</p>
+<h3 id="又是两条数据库连接"><a href="#又是两条数据库连接" class="headerlink" title="又是两条数据库连接"></a>又是两条数据库连接</h3><p>上篇我在事务提交之前把写预约的线程拦住，拿另外一条连接去查。</p>
+<p>这次拦得再晚一点。</p>
+<p>支付成功，订单改完，券也插了，预约上的 <code>instance_id</code> 都填完了。等到 Spring 要提交这个事务的时候，测试里注册的 <code>beforeCommit</code> 干了三件事。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 拿正在写的那条连接，查一遍</span></span><br><span class="line"><span class="comment">// ...</span></span><br><span class="line">fault.run();  <span class="comment">// 换一条连接，再查一遍</span></span><br><span class="line"><span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;R10 injected failure before payment commit&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>这次我就想让它回滚，放心大胆地抛了个 <code>IllegalStateException</code>。上篇那个 Java 进程可以歇会儿了（笑）。</p>
+<p>先看旧代码。抛异常前，两边各读了一遍。</p>
+<table>
+<thead>
+<tr>
+<th>查什么</th>
+<th>写入连接 9</th>
+<th>旁边看的连接 187</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>支付记录</td>
+<td><code>PAY_SUCCESS</code></td>
+<td><code>PREPAY_CREATED</code></td>
+</tr>
+<tr>
+<td>订单</td>
+<td>已支付</td>
+<td>待支付</td>
+</tr>
+<tr>
+<td>预约</td>
+<td><code>ISSUED</code></td>
+<td><code>ORDER_CREATED</code></td>
+</tr>
+<tr>
+<td>预约上的 instance_id</td>
+<td><code>7583118739407634444</code></td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>券实例主键</td>
+<td><code>7583118739407634444</code></td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>通知处理状态</td>
+<td>这条查询没选这一列</td>
+<td><strong>SUCCESS</strong></td>
+</tr>
+</tbody></table>
+<p>前面几行我还挺满意。</p>
+<p>写的人看得见自己刚写的。另一条连接看不见。</p>
+<p>最后一行怎么就看得见了？</p>
+<p>去搜 <code>markNotifyAndReturn</code>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">markNotifyTerminalStatusInNewTransaction(</span><br><span class="line">        notifyId, toStatus, errorCode, errorMsg, LocalDateTime.now());</span><br><span class="line"><span class="keyword">return</span> result;</span><br></pre></td></tr></table></figure>
+
+<p>我当时起方法名还生怕别人看不懂。</p>
+<p><code>InNewTransaction</code>。</p>
+<p>再点进去一层。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">transactionTemplate.setPropagationBehavior(</span><br><span class="line">        TransactionDefinition.PROPAGATION_REQUIRES_NEW);</span><br></pre></td></tr></table></figure>
+
+<p>一开始收到通知，我怕后面处理出错，连人家发过来什么都给我回滚掉了。于是单独开个事务，把通知存下来。</p>
+<p>等到处理完了，给这条通知写「成功」，我也单独开了个事务。</p>
+<p><a target="_blank" rel="noopener" href="https://docs.spring.io/spring-framework/reference/data-access/transaction/declarative/tx-propagation.html">Spring 里这个新事务可以自己提交</a>。外面那个事务还在等我点头。里面这个写完 <code>SUCCESS</code>，已经走了。</p>
+<p>所以 187 看得见。</p>
+<p>然后我抛异常，外面那个回滚。HTTP 500 回来以后，拿独立连接再查，券没了，支付单又是待付，刚才那句 <code>SUCCESS</code> 还在。</p>
+<p>这时候，把 601 原封不动再发一次。</p>
+<p>我在旧日志里又搜到了那句话。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">支付通知流水已存在，按业务幂等继续处理，payChannel=WECHAT, notifyId=601, outTradeNo=ORD2026-12-13YL5WFGM4ZG</span><br></pre></td></tr></table></figure>
+
+<p>刚才看 301 的时候，我看见「继续处理」几个字，恨不得它赶紧停下来。</p>
+<p><strong>到 601 这儿，幸亏它没停。</strong></p>
+<table>
+<thead>
+<tr>
+<th>旧代码，还是这条 601</th>
+<th align="right">HTTP</th>
+<th>通知处理状态</th>
+<th>响应回来后查得到的券实例</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>提交前抛异常</td>
+<td align="right">500</td>
+<td>SUCCESS</td>
+<td>没有</td>
+</tr>
+<tr>
+<td>撤掉那个故障，原文重送</td>
+<td align="right">204</td>
+<td>SUCCESS</td>
+<td><code>7583118739407634445</code></td>
+</tr>
+<tr>
+<td>原文再送一次</td>
+<td align="right">204</td>
+<td>SUCCESS</td>
+<td><code>7583118739407634445</code></td>
+</tr>
+</tbody></table>
+<p>我把右边这一列挡住，只看 <code>SUCCESS</code>，你告诉我，哪一回把券发出去了？</p>
+<p>顺带一提，表里最后一位是 5。前面连接 9 读到的最后一位是 4。</p>
+<p>4 那张跟着事务回滚掉了。5 才是后来提交的那张。</p>
+<h3 id="「收到」这两个字可以先写"><a href="#「收到」这两个字可以先写" class="headerlink" title="「收到」这两个字可以先写"></a>「收到」这两个字可以先写</h3><p>「办完」等我真办完了一起交。</p>
+<p>收件和改成 <code>PROCESSING</code>，还是各自单独提交。正常发券这条路，最后写 <code>SUCCESS</code>，现在跟支付、订单、券实例、预约一起提交。业务处理中捕获的异常，需要另记失败的，等主事务回滚完再去记。</p>
+<p>还是 601，还是在 <code>beforeCommit</code> 抛。重新起的这一套，我把写入连接那句 SQL 也补上了通知状态。</p>
+<table>
+<thead>
+<tr>
+<th>修完再来</th>
+<th>写入连接 9，提交前</th>
+<th>观察连接 194，提交前</th>
+<th>500 以后独立查</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>支付记录</td>
+<td>PAY_SUCCESS</td>
+<td>PREPAY_CREATED</td>
+<td>PREPAY_CREATED</td>
+</tr>
+<tr>
+<td>预约</td>
+<td>ISSUED</td>
+<td>ORDER_CREATED</td>
+<td>ORDER_CREATED</td>
+</tr>
+<tr>
+<td>券实例主键</td>
+<td><code>7583122750907088907</code></td>
+<td>NULL</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td>通知处理状态</td>
+<td>SUCCESS</td>
+<td>PROCESSING</td>
+<td>PROCESSING</td>
+</tr>
+</tbody></table>
+<p>怎么最后一个格子没写 <code>FAILED</code>？</p>
+<p>这个异常是我挑在业务方法已经返回、事务代理准备提交的时候抛的。方法里那个 <code>catch</code> 都走过去了。前面单独提交到哪儿，这时候就留在哪儿。</p>
+<p>原文重送，204。再送一次，还是 204。两回查到的券都是 <code>7583122750907088908</code>，通知也到了 <code>SUCCESS</code>。</p>
+<p>这次要是偷懒，见过 601 就给它回个成功，我那张尾号 8 的券找谁要去？</p>
+<h2 id="那你前面还拿-204-当成功看呢"><a href="#那你前面还拿-204-当成功看呢" class="headerlink" title="那你前面还拿 204 当成功看呢"></a>那你前面还拿 204 当成功看呢</h2><p>我后来还翻到两句更别扭的。修完的版本里就有，挤在同一个 <code>return</code> 里。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> markNotifyAndReturn(notifyId, NOTIFY_PROCESS_FAILED,</span><br><span class="line">        recoveryResult.getErrorCode(),</span><br><span class="line">        recoveryResult.getMessage(),</span><br><span class="line">        <span class="keyword">new</span> <span class="title class_">WxPayNotifyHandleResult</span>()</span><br><span class="line">                .setSuccess(<span class="literal">true</span>)</span><br><span class="line">                .setIdempotent(idempotent)</span><br><span class="line">                .setMessage(<span class="string">&quot;支付已成功，本地业务恢复已登记&quot;</span>));</span><br></pre></td></tr></table></figure>
+
+<p>第一行，<code>FAILED</code>。</p>
+<p>第五行，<code>true</code>。</p>
+<p>哎，我自己写的。我要是今天头一回看见，八成要过去把那个 <code>true</code> 改了（笑）。</p>
+<p>这次换成 780。我让写券实例的 <code>addOne</code> 真跑，等它返回 1，再抛异常。预约那头还没来得及把这张券挂上去。</p>
+<p>601 那次，业务方法都返回了。这回异常抛出来，还在方法里面，<code>recoverDownstreamIfPossible</code> 把它接住，去登记补偿了。</p>
+<table>
+<thead>
+<tr>
+<th>独立查什么</th>
+<th>第一次通知以后</th>
+<th>原通知再送一次</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>HTTP</td>
+<td>204</td>
+<td>204</td>
+</tr>
+<tr>
+<td>支付记录</td>
+<td>PAY_SUCCESS</td>
+<td>PAY_SUCCESS</td>
+</tr>
+<tr>
+<td>订单</td>
+<td>已支付</td>
+<td>已支付</td>
+</tr>
+<tr>
+<td>券实例主键</td>
+<td><code>7583122785266827351</code></td>
+<td><code>7583122785266827351</code></td>
+</tr>
+<tr>
+<td>预约</td>
+<td>ORDER_CREATED</td>
+<td>ISSUED</td>
+</tr>
+<tr>
+<td>预约上的 instance_id</td>
+<td>NULL</td>
+<td><code>7583122785266827351</code></td>
+</tr>
+<tr>
+<td>这条通知处理得怎么样</td>
+<td>FAILED</td>
+<td>SUCCESS</td>
+</tr>
+<tr>
+<td>补偿任务</td>
+<td>PENDING</td>
+<td>PENDING</td>
+</tr>
+</tbody></table>
+<p>第一次，收款在本地入了账，券也写进去了，后面的活儿没干完。留了风险记录，补偿任务也落下来了。这种情况，按我这个本地接口的约定，Controller 可以回 204。</p>
+<p>问这一条通知有没有把整件事办完？</p>
+<p>没有。<code>FAILED</code>。</p>
+<p>再来一遍，先拿订单上的请求 ID 去找。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">VoucherInstance</span> <span class="variable">instance</span> <span class="operator">=</span></span><br><span class="line">        voucherInstanceMapper.getInstanceByRequestId(order.getRequestId());</span><br></pre></td></tr></table></figure>
+
+<p>找到了。核对归属，拿这张券把预约补齐。</p>
+<p>前面 601 那张，重试的时候得重新发。780 这张，重试的时候你要是敢再发一张，我就得再写一篇博客了。</p>
+<p>这组没开后台扫描。重送完再查，补偿任务还是 <code>PENDING</code>。谁把预约补齐的，得记在刚才那次通知重送头上。</p>
+<p>那要是连补偿任务都没登记上呢？</p>
+<p>还真试了。另起一笔 850，插完券打断一次，登记补偿任务的时候再让登记事务回滚。</p>
+<p>改到一半那版，任务 0 条，回了 204。这条测试把我又给拦下来了。</p>
+<p>后来补偿登记也得查，拿任务去重键和支付记录主键，确认真有对应的恢复任务。登记失败要把异常往外抛。再测 850，第一次 500，支付单待付，没券，通知 <code>FAILED</code>。撤掉故障重送，204，一张券。</p>
+<p>我翻完这几组，把开头那张表又加了一行。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">通知表里处理成功的有几条    本地支付成功的有几笔    有效券有几张</span><br><span class="line">           0                        1                    1</span><br></pre></td></tr></table></figure>
+
+<p>780，第一次。</p>
+<p>这行也过了。</p>
+<h2 id="最后，把一模一样的那条同时发两遍"><a href="#最后，把一模一样的那条同时发两遍" class="headerlink" title="最后，把一模一样的那条同时发两遍"></a>最后，把一模一样的那条同时发两遍</h2><p>题目里那俩人，老老实实排着队，已经能领到两张券了。</p>
+<p>那我一开始担心的并发重复通知呢？</p>
+<p>也挂了。</p>
+<p>倒是没多发券。这回换了种挂法。</p>
+<p>同一张支付单，同一笔交易，连 JSON 都是同一个 <code>String</code>。通知编号 501。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">a</span> <span class="operator">=</span> workers.submit(() -&gt; deliver(json));</span><br><span class="line"><span class="type">var</span> <span class="variable">b</span> <span class="operator">=</span> workers.submit(() -&gt; deliver(json));</span><br></pre></td></tr></table></figure>
+
+<p>光这两句我还不太放心。万一等第二个线程干活儿，第一个都下班了呢？</p>
+<p>测试切面拦在 <code>markPaySuccessIfPending</code>，就是前面那句把待付改成已支付的 <code>UPDATE</code>。把两边的数据库连接号记下来，等到齐了再往下跑。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (gate != <span class="literal">null</span>) &#123;</span><br><span class="line">    writers.add(id);</span><br><span class="line">    gate.await(<span class="number">10</span>,TimeUnit.SECONDS);</span><br><span class="line">&#125;</span><br><span class="line"><span class="type">Object</span> <span class="variable">affected</span> <span class="operator">=</span> call.proceed();</span><br></pre></td></tr></table></figure>
+
+<p><code>gate</code> 是个 <code>CyclicBarrier(2)</code>。两个线程的结果也都要拿，分别限时 20 秒。</p>
+<table>
+<thead>
+<tr>
+<th>501 原文并发</th>
+<th>修之前</th>
+<th>修之后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>连接 9 更新了几行</td>
+<td>1</td>
+<td>0</td>
+</tr>
+<tr>
+<td>连接 10 更新了几行</td>
+<td>0</td>
+<td>1</td>
+</tr>
+<tr>
+<td>两个响应</td>
+<td>204、409</td>
+<td>204、204</td>
+</tr>
+<tr>
+<td>券数</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>风控表</td>
+<td><code>PAYMENT_STATUS_ILLEGAL</code></td>
+<td>0 条</td>
+</tr>
+</tbody></table>
+<p>两轮各用各的库。也巧，俩连接号还换了个输赢。</p>
+<p>改之前，更新到 0 行的那位，代码里有一句回查。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">PaymentRecord</span> <span class="variable">latest</span> <span class="operator">=</span></span><br><span class="line">        paymentRecordMapper.getByOutTradeNo(dto.getOutTradeNo());</span><br></pre></td></tr></table></figure>
+
+<p>变量名，<code>latest</code>。</p>
+<p>我连名字都给它起好了，最新的。</p>
+<p>可刚进这个方法的时候，我已经用同一张支付单号查过一次了。两边都得先看见待付，才走得到我放的那个栅栏。</p>
+<p>按 InnoDB 默认的 <code>REPEATABLE READ</code>，同一个事务里前面普通查询读过的快照，后面再做一致性读，还能接着用。另一边已经把待付改成成功了，我这边带条件去更新，更新不到。回头普通 <code>SELECT</code> 一查，还可能看见原来的待付。<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/innodb-consistent-read.html">MySQL 文档里讲一致性读的这一节</a>，上一篇我还贴过。</p>
+<p>这次的日志里有两条连接的更新行数、响应和最后留下来的风险记录。没把旧代码里那个 <code>latest</code> 对象整个打出来。上面这段是对着读写顺序和隔离级别推的。</p>
+<p>后来只把这个回调方法的事务改成了 <code>READ_COMMITTED</code>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@Transactional(rollbackFor = Exception.class, isolation = Isolation.READ_COMMITTED)</span></span><br><span class="line"><span class="keyword">public</span> WxPayNotifyHandleResult <span class="title function_">handleMockPayNotify</span><span class="params">(MockWxPayNotifyDTO dto)</span> &#123;</span><br><span class="line">    <span class="comment">// ...</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>再做一致性读，可以用一份新的快照。查到别人已经提交的成功支付，还得把支付单号、交易号、金额、状态对一遍，接着看订单和发券到底走到哪儿了。</p>
+<p>所以修完以后，那个 0 还在。</p>
+<p>我压根儿没指望两个线程都能把同一行从待付改成已付。</p>
+<p>又给它凑了几对，换着来。下面都是修完那轮的，响应放在一起看，没规定哪个线程先回来。</p>
+<table>
+<thead>
+<tr>
+<th>同时送进来的两条通知</th>
+<th>两个响应</th>
+<th align="right">这两条跑完以后有几张券</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>501、501，原文相同</td>
+<td>204、204</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>740、741，同一单、同一笔交易</td>
+<td>204、204</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>710、720，两张订单抢同一商户的同一笔交易</td>
+<td>204、422</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>730、730，两张订单、两笔交易抢一个通知 ID</td>
+<td>204、409</td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+<p>最后一行，停在我还没给第二位送 731 的时候。</p>
+<p>四组。</p>
+<p>假设我只在最后查一下券数。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(count).isOne();</span><br></pre></td></tr></table></figure>
+
+<p>好省事儿啊，四个测试连断言都能共用（笑）。</p>
+<p>顺便把旧版 501 那个 409，还有那条凭空多出来的风控记录，一块儿放过去了。</p>
+<h2 id="这次实际测到了哪儿"><a href="#这次实际测到了哪儿" class="headerlink" title="这次实际测到了哪儿"></a>这次实际测到了哪儿</h2><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">修之前    6a16fa598aad093861f0ed0c0dd7cfbd6ac8277c</span><br><span class="line">R10       9451e0cbd39245498d0e2f564e385ea50a69de40</span><br></pre></td></tr></table></figure>
+
+<p>上面修之前那几组，取的是同一轮 <code>PaymentIssuanceIT</code>。6 条里挂了 4 条。前面单独试正常支付也跑过一轮，没拿那轮的 ID 往这里拼。850 第一次回 204 那个，单独记在修到一半的版本上。</p>
+<p>修完的支付专项，<code>PaymentIssuanceIT</code> 19 条，<code>PaymentOwnershipMigrationIT</code> 2 条，都过了。R10 第一次跑全量，旧测试数据里漏了商户快照，挂了 11 条。补上合成测试数据以后，第二次完整回归 639&#x2F;639。</p>
+<p>这篇用的 MySQL 8.0.46、Redis 7.2.13、RabbitMQ 4.2.5，都是当时 Testcontainers 起的隔离环境。写博客的时候，我重新读了当时的日志和逐笔快照，核了两版代码，又把几组数单独算了一遍。没重新跑支付回调。</p>
+<p><code>POST /pay/callback/wxpay/mock</code> 走的是 MockMvc 的 <code>standaloneSetup</code>，接了项目的 Controller、异常处理和带事务代理的业务 Bean。外面的支付渠道用本地替身。没跑公网回调、商业验签和真实资金结算。那两张券是真的写进了测试库，不能拿它俩推出来现实里谁少收了一笔钱。</p>
+<p>V52 那几组是隔离库里专门造的数据。Baseline V2 只支持全新初始化。真有旧账冲突，不能拿这里的迁移实验当成已经给它处理过了。</p>
+<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>再看一眼我那条日志。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">支付通知流水已存在，按业务幂等继续处理</span><br></pre></td></tr></table></figure>
+
+<p>写这篇的时候我在修之前那轮 <code>PaymentIssuanceIT</code> 的日志里搜了一下「按业务幂等继续处理」。把每行里的 <code>notifyId</code> 抄下来，按打印顺序排。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">301</span><br><span class="line">601</span><br><span class="line">601</span><br><span class="line">101</span><br><span class="line">501</span><br></pre></td></tr></table></figure>
+
+<p>301，该拦。我拿了第一张单的通知编号，去给第二张单报支付成功。</p>
+<p>挨着那两个 601，连通知原文都一模一样。头一个 601 打这句话的时候，上次事务回滚了，券还没发。紧接着那个 601 再打这句话的时候，券已经发好了。</p>
+<p>101，原文重送。501，两个线程一块儿送。</p>
+<p>反倒是题目里那笔交易，给两个人各发了一张券的那两次。</p>
+<p>我在这五行里找了半天。</p>
+<p>201 呢？202 呢？</p>
+<p><strong>一次都没打。</strong></p>
+<p>201 头一回来，202 也是头一回来。</p>
+<p>我又想起三月份从公园回来，打算画的那张图了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">通知 201  →  第一张支付单  →  第一张订单  →  第一位的券</span><br><span class="line">通知 202  →  第二张支付单  →  第二张订单  →  第二位的券</span><br></pre></td></tr></table></figure>
+
+<p>要是顺着第一行把整条流程再描一遍，我连券的主键都不会给他换。</p>
+<p>这回我把第一行的交易号，填到了第二行。</p>
+<p>还有个事儿，写到这儿我才想起来去翻。</p>
+<p>我项目里有两个名字特别像的 Controller。前面做实验，走的是 <code>WxPayCallbackController</code>。还有个 <code>MockWxPayNotifyController</code>，方便我本地调试用的。我只要告诉它支付单号，它自己就能帮我拼一条支付成功通知。</p>
+<p>我去看了一眼，它帮我填的交易号是什么。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> String <span class="title function_">buildMockTransactionId</span><span class="params">(String outTradeNo)</span> &#123;</span><br><span class="line">    <span class="keyword">return</span> <span class="string">&quot;MOCK_TX_&quot;</span> + outTradeNo;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>把开头那两张支付单的单号代进去，按这句代码拼一下。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">MOCK_TX_ORD2026-12-13ZPSDUVUX4A</span><br><span class="line">MOCK_TX_ORD2026-12-13M6DULAVC35</span><br></pre></td></tr></table></figure>
+
+<p>我要是一直让它帮我填，哪怕把这两个人的单子来来回回点上一下午，我也凑不出刚才那组数据。</p>
+<p>换一张支付单，交易号就得跟着换。改之前我还真写过这么一行代码。</p>
+<p><strong>写在我自己扮演支付平台的那个方法里了。</strong></p>
+<hr>
+<p>哎，前面 202 被拒了以后，我好像还留了一张待支付的订单，库存也没退。</p>
+<p>这人要是一直不付呢？</p>
+<p>按我设计的流程，建单的时候往 Outbox 里写一条超时消息，发到 RabbitMQ。到点了，查一下支付结果，该关单就关单。</p>
+<p>后来做最终验收，另外起了套环境，我还真在那儿等了一回。</p>
+<p>发了 6 条。到点以后，Listener 收到了 6 条。再去看队列，空了。</p>
+<p>我去问了一下负责查支付结果的那个本地替身。</p>
+<p>叫过你几次？</p>
+<p>0 次。</p>
+
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="followme">
+  <span>欢迎关注我的其它发布渠道</span>
+
+  <div class="social-list">
+
+      <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+      </div>
+  </div>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
+              <a href="/tags/%E5%B9%82%E7%AD%89/" rel="tag"># 幂等</a>
+              <a href="/tags/MySQL/" rel="tag"># MySQL</a>
+              <a href="/tags/Spring-%E4%BA%8B%E5%8A%A1/" rel="tag"># Spring 事务</a>
+              <a href="/tags/%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83/" rel="tag"># 支付回调</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/" rel="prev" title="BugFix｜Redis 扣了库存，数据库却什么都没有">
+                  <i class="fa fa-angle-left"></i> BugFix｜Redis 扣了库存，数据库却什么都没有
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/2026/12/25/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%B9%B3%E5%AE%89%E5%A4%9C%EF%BC%8C%E6%88%91%E7%BB%99%E4%B8%80%E4%B8%AA%E8%A2%AB%E5%85%B3%E5%81%9C%E7%9A%84-AI-%E5%BD%93%E4%BA%86%E4%B8%80%E5%9B%9E%E9%82%AE%E5%B7%AE/" rel="next" title="日常记录｜平安夜，我给一个已经结束运行的子代理当了一回邮差">
+                  日常记录｜平安夜，我给一个已经结束运行的子代理当了一回邮差 <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">之瑞</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="christmas-tree-tools">
+  <button class="back-to-top christmas-back-to-top" type="button" aria-label="点亮圣诞树回到顶部" title="点亮圣诞树回到顶部">
+    
+    <span class="christmas-scroll-percent" aria-hidden="true">0%</span>
+    <i class="christmas-star-topper" aria-hidden="true">✦</i>
+    <i class="christmas-tree-face" aria-hidden="true">🎄</i>
+  </button>
+  <button class="christmas-gift-toggle" type="button" aria-label="打开圣诞彩蛋" aria-expanded="false" aria-controls="christmas-gift-panel">
+    <span aria-hidden="true">🎁</span>
+  </button>
+  <div class="christmas-gift-panel" id="christmas-gift-panel" hidden>
+    <p class="christmas-top-tip">点亮圣诞树回到顶部 ↑</p>
+    <p class="christmas-greeting">圣诞快乐，拆份冬夜签～</p>
+    <div class="christmas-gift-actions">
+      <button type="button" data-christmas-action="wish">🎁 拆圣诞签</button>
+      <button type="button" data-christmas-action="snow" aria-pressed="false">❄️ 暂停飘雪</button>
+    </div>
+    <p class="christmas-reply" role="status" aria-live="polite" aria-atomic="true">冬夜炉火 · 愿岁末常暖。</p>
+  </div>
+  <div class="christmas-sparkles" aria-hidden="true"></div>
+</div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<snow-fall count="38" mobile-count="16"></snow-fall>
+<div class="seasonal-edge-scene" aria-hidden="true">
+  <span class="christmas-edge-star">✦</span>
+  <span class="christmas-edge-flake">❄</span>
+</div>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script><script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script>
+</body>
+</html>
