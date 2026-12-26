@@ -54,7 +54,7 @@ assertThat(f.count("""
 再往上翻几行。
 
 ```java
-assertThat(issued(p,tx)).isEqualTo(instance);
+assertThat(issued(p, tx)).isEqualTo(instance);
 ```
 
 这句又生怕它多给我发一张。
@@ -87,7 +87,7 @@ assertThat(issued(p,tx)).isEqualTo(instance);
 ```java
 Payment p = prepare(100701);
 String tx = "R10-TX-1";
-String payload = body(p,101,tx);
+String payload = body(p, 101, tx);
 ```
 
 `100701` 是券模板 ID。我给它备了 10 份库存。
@@ -96,7 +96,7 @@ String payload = body(p,101,tx);
 
 ```java
 f.publish();
-f.assertHold(h,true);
+f.assertHold(h, true);
 ```
 
 Redis 预扣，预约和建单消息写进 MySQL，消息经 RabbitMQ 送到建单消费者。上回到这儿，查出一张订单，甲就可以下班了。
@@ -116,12 +116,12 @@ transactionId     R10-TX-1
 
 ```java
 int first = deliver(payload);
-read("first",p);
-long firstId = issued(p,tx);
+read("first", p);
+long firstId = issued(p, tx);
 int replay = deliver(payload);
-read("repeat",p);
+read("repeat", p);
 // ...
-long instance = issued(p,tx);
+long instance = issued(p, tx);
 assertThat(instance).isEqualTo(firstId);
 ```
 
@@ -145,9 +145,9 @@ WHERE order_id=? OR request_id=?
 第三次，换个通知编号。
 
 ```java
-assertThat(deliver(body(p,102,tx))).isEqualTo(204);
-read("different-event",p);
-assertThat(issued(p,tx)).isEqualTo(instance);
+assertThat(deliver(body(p, 102, tx))).isEqualTo(204);
+read("different-event", p);
+assertThat(issued(p, tx)).isEqualTo(instance);
 ```
 
 这是修之前那轮的读数。
@@ -180,10 +180,10 @@ String transaction = "R10-TX-OWNER";
 我管第一笔叫 `owner`，第二笔叫 `other`。这俩人各抢了一张不同的券，都是 100 分，用的同一个测试商户。
 
 ```java
-assertThat(deliver(body(owner,201,transaction))).isEqualTo(204);
-long instance = issued(owner,transaction);
-read("tx-owner-before",owner);
-read("tx-other-before",other);
+assertThat(deliver(body(owner, 201, transaction))).isEqualTo(204);
+long instance = issued(owner, transaction);
+read("tx-owner-before", owner);
+read("tx-other-before", other);
 unpaid(other);
 ```
 
@@ -196,7 +196,7 @@ unpaid(other);
 然后才轮到这一句。
 
 ```java
-int result = deliver(body(other,202,transaction));
+int result = deliver(body(other, 202, transaction));
 ```
 
 再看一眼最后那个参数。
@@ -243,7 +243,7 @@ int result = deliver(body(other,202,transaction));
 连我前面那句断言都过了。
 
 ```java
-assertThat(issued(owner,transaction)).isEqualTo(instance);
+assertThat(issued(owner, transaction)).isEqualTo(instance);
 ```
 
 第一位的券，确实还是刚才那张。主键没变，人没变，订单没变。
@@ -417,11 +417,11 @@ $.wxPrepayRequest.mchid
 光刚才贴的那行 `UNIQUE` 还真拦不住。V53 里还有个 `CHECK`，叫 `ck_wx_transaction_owner`。
 
 ```text
-已支付，交易号给 NULL                          3819
-已支付，交易号给空串或者全是空格              3819
-有交易号，商户号缺了                          3819
-merchantA 再用一次 tx                         1062
-merchantA 再用一次 previous                   1062
+已支付，交易号给 NULL                          3819  (CHECK 约束违背)
+已支付，交易号给空串或者全是空格              3819  (CHECK 约束违背)
+有交易号，商户号缺了                          3819  (CHECK 约束违背)
+merchantA 再用一次 tx                         1062  (唯一键冲突)
+merchantA 再用一次 previous                   1062  (唯一键冲突)
 ```
 
 最后一笔，我还特意挑了退过款的。
@@ -473,16 +473,16 @@ R10 UPGRADE rejected code=1062 constraint=uk_wx_merchant_transaction
 我换了两个人，又把交易号也换了。
 
 ```java
-deliver(body(owner,301,"R10-TX-ORIGINAL"));
+deliver(body(owner, 301, "R10-TX-ORIGINAL"));
 // 这里查了两笔订单
-deliver(body(other,301,"R10-TX-OTHER"));
+deliver(body(other, 301, "R10-TX-OTHER"));
 ```
 
 `R10-TX-ORIGINAL` 和 `R10-TX-OTHER`，单拿刚才那个联合唯一键来管这两行，它连句话都不会说。
 
 这回一样的是中间那个 `301`。
 
-翻回修之前的记录。开头第三组。
+翻回修之前的记录。开头第三组，1、2、2。
 
 | 查什么 | 第一位 | 第二位 |
 |---|---|---|
@@ -496,8 +496,8 @@ deliver(body(other,301,"R10-TX-OTHER"));
 最右下角这个 0，我又去看了一下当时的 SQL。
 
 ```sql
-SELECT pay_channel,notify_id,out_trade_no,transaction_id,
-       trade_state,total_fee,process_status,error_code
+SELECT pay_channel, notify_id, out_trade_no, transaction_id,
+       trade_state, total_fee, process_status, error_code
 FROM tb_pay_notify_record
 WHERE out_trade_no=?
 ORDER BY id
@@ -609,7 +609,7 @@ if (updated == 0) {
 两边都验完，给刚才拿到 409 的那位，单独再送一条。下面的 `winner` 是拿到 204 的那位在列表里的下标，0 或者 1。
 
 ```java
-assertThat(deliver(body(orders.get(1-winner),731,tx.get(1-winner)))).isEqualTo(204);
+assertThat(deliver(body(orders.get(1 - winner), 731, tx.get(1 - winner)))).isEqualTo(204);
 ```
 
 还是他，还是那张单，还是 `TX-TWO`。这次模拟平台给他自己一条新通知，编号 731。
@@ -642,7 +642,7 @@ if (updated == 0) {
 
 假设我真这么改了。301 第二次来，走到这儿就回去了，起码不会给第二个人发券。101 原文重送，回个 204，第一张券也还在。
 
-来，看看第四组。
+来，看看第四组，1、0、0。
 
 ```text
 通知 601
@@ -804,7 +804,7 @@ return markNotifyAndReturn(notifyId, NOTIFY_PROCESS_FAILED,
 | 这条通知处理得怎么样 | FAILED | SUCCESS |
 | 补偿任务 | PENDING | PENDING |
 
-第一次，收款在本地入了账，券也写进去了，后面的活儿没干完。留了风险记录，补偿任务也落下来了。这种情况，按我这个本地接口的约定，Controller 可以回 204。
+第一次，收款在本地入了账，券也写进去了，后面的活儿没干完。留了风险记录，补偿任务也落下来了。收款既然已经入账、也有补偿兜底，就不用让上游一直重试了。这种情况，按我这个本地接口的约定，Controller 可以回 204。
 
 问这一条通知有没有把整件事办完？
 
@@ -866,7 +866,7 @@ var b = workers.submit(() -> deliver(json));
 ```java
 if (gate != null) {
     writers.add(id);
-    gate.await(10,TimeUnit.SECONDS);
+    gate.await(10, TimeUnit.SECONDS);
 }
 Object affected = call.proceed();
 ```
