@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=7b74d4bf60e7">
+<link rel="stylesheet" href="/css/main.css?v=7b0d2cd9efd2">
 
 
 
@@ -200,7 +200,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">280</span>
+          <span class="site-state-item-count">281</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -211,7 +211,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">343</span>
+        <span class="site-state-item-count">345</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -317,7 +317,7 @@
 <p>同一个支付单号。通知表里，处理成功的记录。</p>
 <p>我要两条。</p>
 <p>再往上翻几行。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(issued(p,tx)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(issued(p, tx)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
 
 <p>这句又生怕它多给我发一张。</p>
 <p>哎，那我到底是嫌多还是嫌少啊？</p>
@@ -362,11 +362,11 @@
 <p>后面那两组也挂了（笑）。</p>
 <p>先交代一下这张表里的「支付」。我在隔离环境里自己造的通知，走项目的本地模拟支付入口。没连真实微信支付，没收过谁的钱。表里说的支付成功，数的是我自己 MySQL 里 <code>PAY_SUCCESS</code> 的记录。</p>
 <h2 id="我连它是不是偷偷给我换了一张都查了"><a href="#我连它是不是偷偷给我换了一张都查了" class="headerlink" title="我连它是不是偷偷给我换了一张都查了"></a>我连它是不是偷偷给我换了一张都查了</h2><p>先准备一笔订单。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Payment</span> <span class="variable">p</span> <span class="operator">=</span> prepare(<span class="number">100701</span>);</span><br><span class="line"><span class="type">String</span> <span class="variable">tx</span> <span class="operator">=</span> <span class="string">&quot;R10-TX-1&quot;</span>;</span><br><span class="line"><span class="type">String</span> <span class="variable">payload</span> <span class="operator">=</span> body(p,<span class="number">101</span>,tx);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Payment</span> <span class="variable">p</span> <span class="operator">=</span> prepare(<span class="number">100701</span>);</span><br><span class="line"><span class="type">String</span> <span class="variable">tx</span> <span class="operator">=</span> <span class="string">&quot;R10-TX-1&quot;</span>;</span><br><span class="line"><span class="type">String</span> <span class="variable">payload</span> <span class="operator">=</span> body(p, <span class="number">101</span>, tx);</span><br></pre></td></tr></table></figure>
 
 <p><code>100701</code> 是券模板 ID。我给它备了 10 份库存。</p>
 <p><code>prepare</code> 里面有两句，<a href="/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/" title="BugFix｜Redis 扣了库存，数据库却什么都没有">上一篇</a>让甲接着往下跑的时候贴过。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">f.publish();</span><br><span class="line">f.assertHold(h,<span class="literal">true</span>);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">f.publish();</span><br><span class="line">f.assertHold(h, <span class="literal">true</span>);</span><br></pre></td></tr></table></figure>
 
 <p>Redis 预扣，预约和建单消息写进 MySQL，消息经 RabbitMQ 送到建单消费者。上回到这儿，查出一张订单，甲就可以下班了。</p>
 <p>今天接着拿订单去调 <code>createAppPrepay</code>，拿回来一个 <code>outTradeNo</code>。后面我管它叫支付单号。订单还有自己的 <code>order_id</code>，先别把这两个号给我合一块儿了。</p>
@@ -375,7 +375,7 @@
 
 <p><code>101</code> 是这条通知的编号。<code>R10-TX-1</code> 是我让模拟支付平台报过来的交易号。</p>
 <p>现在把拼好的那段 JSON 发两遍。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">first</span> <span class="operator">=</span> deliver(payload);</span><br><span class="line">read(<span class="string">&quot;first&quot;</span>,p);</span><br><span class="line"><span class="type">long</span> <span class="variable">firstId</span> <span class="operator">=</span> issued(p,tx);</span><br><span class="line"><span class="type">int</span> <span class="variable">replay</span> <span class="operator">=</span> deliver(payload);</span><br><span class="line">read(<span class="string">&quot;repeat&quot;</span>,p);</span><br><span class="line"><span class="comment">// ...</span></span><br><span class="line"><span class="type">long</span> <span class="variable">instance</span> <span class="operator">=</span> issued(p,tx);</span><br><span class="line">assertThat(instance).isEqualTo(firstId);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">first</span> <span class="operator">=</span> deliver(payload);</span><br><span class="line">read(<span class="string">&quot;first&quot;</span>, p);</span><br><span class="line"><span class="type">long</span> <span class="variable">firstId</span> <span class="operator">=</span> issued(p, tx);</span><br><span class="line"><span class="type">int</span> <span class="variable">replay</span> <span class="operator">=</span> deliver(payload);</span><br><span class="line">read(<span class="string">&quot;repeat&quot;</span>, p);</span><br><span class="line"><span class="comment">// ...</span></span><br><span class="line"><span class="type">long</span> <span class="variable">instance</span> <span class="operator">=</span> issued(p, tx);</span><br><span class="line">assertThat(instance).isEqualTo(firstId);</span><br></pre></td></tr></table></figure>
 
 <p><code>deliver</code> 用 MockMvc 把 JSON 送到 <code>POST /pay/callback/wxpay/mock</code>，接它的是 Spring 容器里的 <code>WxPayCallbackController</code>。<code>read</code> 另外拿数据库连接去查。<code>issued</code> 这个方法名字起得好像还要发一张，其实是我写来验收的（笑）。</p>
 <p>它上来先查。</p>
@@ -386,7 +386,7 @@
 <p>要是发了一张，删掉，重发一张，最后一数，还是一张。</p>
 <p>所以我要看看两次拿回来的 <code>id</code> 是不是同一个。</p>
 <p>第三次，换个通知编号。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(p,<span class="number">102</span>,tx))).isEqualTo(<span class="number">204</span>);</span><br><span class="line">read(<span class="string">&quot;different-event&quot;</span>,p);</span><br><span class="line">assertThat(issued(p,tx)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(p, <span class="number">102</span>, tx))).isEqualTo(<span class="number">204</span>);</span><br><span class="line">read(<span class="string">&quot;different-event&quot;</span>, p);</span><br><span class="line">assertThat(issued(p, tx)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
 
 <p>这是修之前那轮的读数。</p>
 <table>
@@ -436,13 +436,13 @@
 <h2 id="这回换-p"><a href="#这回换-p" class="headerlink" title="这回换 p"></a>这回换 p</h2><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Payment</span> <span class="variable">owner</span> <span class="operator">=</span> prepare(<span class="number">100702</span>);</span><br><span class="line"><span class="type">Payment</span> <span class="variable">other</span> <span class="operator">=</span> prepare(<span class="number">100703</span>);</span><br><span class="line"><span class="type">String</span> <span class="variable">transaction</span> <span class="operator">=</span> <span class="string">&quot;R10-TX-OWNER&quot;</span>;</span><br></pre></td></tr></table></figure>
 
 <p>我管第一笔叫 <code>owner</code>，第二笔叫 <code>other</code>。这俩人各抢了一张不同的券，都是 100 分，用的同一个测试商户。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(owner,<span class="number">201</span>,transaction))).isEqualTo(<span class="number">204</span>);</span><br><span class="line"><span class="type">long</span> <span class="variable">instance</span> <span class="operator">=</span> issued(owner,transaction);</span><br><span class="line">read(<span class="string">&quot;tx-owner-before&quot;</span>,owner);</span><br><span class="line">read(<span class="string">&quot;tx-other-before&quot;</span>,other);</span><br><span class="line">unpaid(other);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(owner, <span class="number">201</span>, transaction))).isEqualTo(<span class="number">204</span>);</span><br><span class="line"><span class="type">long</span> <span class="variable">instance</span> <span class="operator">=</span> issued(owner, transaction);</span><br><span class="line">read(<span class="string">&quot;tx-owner-before&quot;</span>, owner);</span><br><span class="line">read(<span class="string">&quot;tx-other-before&quot;</span>, other);</span><br><span class="line">unpaid(other);</span><br></pre></td></tr></table></figure>
 
 <p>哎，<a href="/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/" title="BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？">第 201 条</a>，又见面了。</p>
 <p>这回 201 是我自己填的通知 ID，跟上回排队那位没关系。</p>
 <p>201 送完，第一位的券我拿到 ID 了。第二位呢，支付单待付，订单待付，预约 <code>ORDER_CREATED</code>，<code>instance_id</code> 还是空的，券实例查出来 0 行。</p>
 <p>然后才轮到这一句。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">result</span> <span class="operator">=</span> deliver(body(other,<span class="number">202</span>,transaction));</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">result</span> <span class="operator">=</span> deliver(body(other, <span class="number">202</span>, transaction));</span><br></pre></td></tr></table></figure>
 
 <p>再看一眼最后那个参数。</p>
 <p>我连变量都没换。</p>
@@ -516,7 +516,7 @@
 <p>两张都在。</p>
 <p>好家伙。</p>
 <p>连我前面那句断言都过了。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(issued(owner,transaction)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(issued(owner, transaction)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
 
 <p>第一位的券，确实还是刚才那张。主键没变，人没变，订单没变。</p>
 <p><strong>我让它别再给这个人发一张。它给另一个人发了一张。</strong></p>
@@ -648,7 +648,7 @@
 <p>六条在 V52 里备好，跑 V53，六条都在。中间两条待付的也没打起来。<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/create-index.html">MySQL 的唯一索引允许有多个 NULL</a>。</p>
 <p>那我已经写成支付成功了，交易号还给个 <code>NULL</code> 呢？</p>
 <p>光刚才贴的那行 <code>UNIQUE</code> 还真拦不住。V53 里还有个 <code>CHECK</code>，叫 <code>ck_wx_transaction_owner</code>。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">已支付，交易号给 NULL                          3819</span><br><span class="line">已支付，交易号给空串或者全是空格              3819</span><br><span class="line">有交易号，商户号缺了                          3819</span><br><span class="line">merchantA 再用一次 tx                         1062</span><br><span class="line">merchantA 再用一次 previous                   1062</span><br></pre></td></tr></table></figure>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">已支付，交易号给 NULL                          3819  (CHECK 约束违背)</span><br><span class="line">已支付，交易号给空串或者全是空格              3819  (CHECK 约束违背)</span><br><span class="line">有交易号，商户号缺了                          3819  (CHECK 约束违背)</span><br><span class="line">merchantA 再用一次 tx                         1062  (唯一键冲突)</span><br><span class="line">merchantA 再用一次 previous                   1062  (唯一键冲突)</span><br></pre></td></tr></table></figure>
 
 <p>最后一笔，我还特意挑了退过款的。</p>
 <p>支付单已经标成退款了，这个交易号以前归谁，我还得认得。不能把号腾出来给下一张支付单用。</p>
@@ -720,11 +720,11 @@
 <p>哎，券都没发，库存怎么还只有 9？</p>
 <p>他那张订单还等着付款呢。刚才拒的是这次回调。我可没替他把订单也关了。</p>
 <h2 id="这下总不能再给两个人发券了吧？"><a href="#这下总不能再给两个人发券了吧？" class="headerlink" title="这下总不能再给两个人发券了吧？"></a>这下总不能再给两个人发券了吧？</h2><p>我换了两个人，又把交易号也换了。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">deliver(body(owner,<span class="number">301</span>,<span class="string">&quot;R10-TX-ORIGINAL&quot;</span>));</span><br><span class="line"><span class="comment">// 这里查了两笔订单</span></span><br><span class="line">deliver(body(other,<span class="number">301</span>,<span class="string">&quot;R10-TX-OTHER&quot;</span>));</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">deliver(body(owner, <span class="number">301</span>, <span class="string">&quot;R10-TX-ORIGINAL&quot;</span>));</span><br><span class="line"><span class="comment">// 这里查了两笔订单</span></span><br><span class="line">deliver(body(other, <span class="number">301</span>, <span class="string">&quot;R10-TX-OTHER&quot;</span>));</span><br></pre></td></tr></table></figure>
 
 <p><code>R10-TX-ORIGINAL</code> 和 <code>R10-TX-OTHER</code>，单拿刚才那个联合唯一键来管这两行，它连句话都不会说。</p>
 <p>这回一样的是中间那个 <code>301</code>。</p>
-<p>翻回修之前的记录。开头第三组。</p>
+<p>翻回修之前的记录。开头第三组，1、2、2。</p>
 <table>
 <thead>
 <tr>
@@ -765,7 +765,7 @@
 </tr>
 </tbody></table>
 <p>最右下角这个 0，我又去看了一下当时的 SQL。</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> pay_channel,notify_id,out_trade_no,transaction_id,</span><br><span class="line">       trade_state,total_fee,process_status,error_code</span><br><span class="line"><span class="keyword">FROM</span> tb_pay_notify_record</span><br><span class="line"><span class="keyword">WHERE</span> out_trade_no<span class="operator">=</span>?</span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> id</span><br></pre></td></tr></table></figure>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> pay_channel, notify_id, out_trade_no, transaction_id,</span><br><span class="line">       trade_state, total_fee, process_status, error_code</span><br><span class="line"><span class="keyword">FROM</span> tb_pay_notify_record</span><br><span class="line"><span class="keyword">WHERE</span> out_trade_no<span class="operator">=</span>?</span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> id</span><br></pre></td></tr></table></figure>
 
 <p>没加 <code>process_status=&#39;SUCCESS&#39;</code>，失败的、处理到一半的，有一条算一条。</p>
 <p>第二位，一条都没有。</p>
@@ -831,7 +831,7 @@
 </tr>
 </tbody></table>
 <p>两边都验完，给刚才拿到 409 的那位，单独再送一条。下面的 <code>winner</code> 是拿到 204 的那位在列表里的下标，0 或者 1。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(orders.get(<span class="number">1</span>-winner),<span class="number">731</span>,tx.get(<span class="number">1</span>-winner)))).isEqualTo(<span class="number">204</span>);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(orders.get(<span class="number">1</span> - winner), <span class="number">731</span>, tx.get(<span class="number">1</span> - winner)))).isEqualTo(<span class="number">204</span>);</span><br></pre></td></tr></table></figure>
 
 <p>还是他，还是那张单，还是 <code>TX-TWO</code>。这次模拟平台给他自己一条新通知，编号 731。</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">第一位    730    TX-ONE    7583122793856761963</span><br><span class="line">第二位    731    TX-TWO    7583122793856761964</span><br></pre></td></tr></table></figure>
@@ -845,7 +845,7 @@
 
 <p>这几行是我现在写的伪代码。</p>
 <p>假设我真这么改了。301 第二次来，走到这儿就回去了，起码不会给第二个人发券。101 原文重送，回个 204，第一张券也还在。</p>
-<p>来，看看第四组。</p>
+<p>来，看看第四组，1、0、0。</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">通知 601</span><br><span class="line">第一次回调    500</span><br><span class="line"></span><br><span class="line">支付通知表    SUCCESS</span><br><span class="line">支付记录      PREPAY_CREATED</span><br><span class="line">订单          待支付</span><br><span class="line">预约          ORDER_CREATED</span><br><span class="line">券实例        0 张</span><br></pre></td></tr></table></figure>
 
 <p>我都给人家回了 500 了。</p>
@@ -1047,7 +1047,7 @@
 <td>PENDING</td>
 </tr>
 </tbody></table>
-<p>第一次，收款在本地入了账，券也写进去了，后面的活儿没干完。留了风险记录，补偿任务也落下来了。这种情况，按我这个本地接口的约定，Controller 可以回 204。</p>
+<p>第一次，收款在本地入了账，券也写进去了，后面的活儿没干完。留了风险记录，补偿任务也落下来了。收款既然已经入账、也有补偿兜底，就不用让上游一直重试了。这种情况，按我这个本地接口的约定，Controller 可以回 204。</p>
 <p>问这一条通知有没有把整件事办完？</p>
 <p>没有。<code>FAILED</code>。</p>
 <p>再来一遍，先拿订单上的请求 ID 去找。</p>
@@ -1074,7 +1074,7 @@
 
 <p>光这两句我还不太放心。万一等第二个线程干活儿，第一个都下班了呢？</p>
 <p>测试切面拦在 <code>markPaySuccessIfPending</code>，就是前面那句把待付改成已支付的 <code>UPDATE</code>。把两边的数据库连接号记下来，等到齐了再往下跑。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (gate != <span class="literal">null</span>) &#123;</span><br><span class="line">    writers.add(id);</span><br><span class="line">    gate.await(<span class="number">10</span>,TimeUnit.SECONDS);</span><br><span class="line">&#125;</span><br><span class="line"><span class="type">Object</span> <span class="variable">affected</span> <span class="operator">=</span> call.proceed();</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (gate != <span class="literal">null</span>) &#123;</span><br><span class="line">    writers.add(id);</span><br><span class="line">    gate.await(<span class="number">10</span>, TimeUnit.SECONDS);</span><br><span class="line">&#125;</span><br><span class="line"><span class="type">Object</span> <span class="variable">affected</span> <span class="operator">=</span> call.proceed();</span><br></pre></td></tr></table></figure>
 
 <p><code>gate</code> 是个 <code>CyclicBarrier(2)</code>。两个线程的结果也都要拿，分别限时 20 秒。</p>
 <table>
@@ -1323,11 +1323,11 @@
 <noscript>
   <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
 </noscript>
-<snow-fall count="38" mobile-count="16"></snow-fall>
+<script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script><snow-fall count="38" mobile-count="16"></snow-fall>
 <div class="seasonal-edge-scene" aria-hidden="true">
   <span class="christmas-edge-star">✦</span>
   <span class="christmas-edge-flake">❄</span>
 </div>
-<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script><script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script>
 </body>
 </html>

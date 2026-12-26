@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=7b74d4bf60e7">
+<link rel="stylesheet" href="/css/main.css?v=7b0d2cd9efd2">
 
 
 
@@ -75,7 +75,7 @@
 
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/"},"headline":"BugFix｜Redis 扣了库存，数据库却什么都没有","description":"TL;DR 我专门起了个 Java 进程，等它把 Redis 库存从 10 扣到 9，赶在第一条预约 SQL 执行之前，把它给杀了。重启以后，我在测试里断言库存还得是 9。 另外两次，我等预约和建单消息都插进了 MySQL，先卡着事务不让它提交。对账任务拿另一条连接去查预约，两次都查到 0 行。后来一笔建单成功，另一笔退了库存。 最后又走了一遍实际 HTTP 入口。四个多小时以后，预约 Hash…","datePublished":"2026-12-22T15:20:02.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","Redis","MySQL","Spring 事务","分布式一致性"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/"},"headline":"BugFix｜Redis 扣了库存，数据库却什么都没有","description":"TL;DR 我专门起了个 Java 进程，等它把 Redis 库存从 10 扣到 9，赶在第一条预约 SQL 执行之前，把它给杀了。重启以后，我在测试里断言库存还得是 9。 另外两次，我等预约和建单消息都插进了 MySQL，先卡着事务不让它提交。对账任务拿另一条连接去查预约，两次都查到 0 行。后来一笔建单成功，另一笔退了库存。 最后又走了一遍实际 HTTP 入口。四个多小时以后，预约 Hash…","datePublished":"2026-12-22T15:20:02.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["Redis","集成测试","MySQL","Spring 事务","分布式一致性"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
@@ -200,7 +200,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">280</span>
+          <span class="site-state-item-count">281</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -211,7 +211,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">343</span>
+        <span class="site-state-item-count">345</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -965,8 +965,8 @@
 </div>
 
           <div class="post-tags">
-              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
               <a href="/tags/Redis/" rel="tag"># Redis</a>
+              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
               <a href="/tags/MySQL/" rel="tag"># MySQL</a>
               <a href="/tags/Spring-%E4%BA%8B%E5%8A%A1/" rel="tag"># Spring 事务</a>
               <a href="/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E4%B8%80%E8%87%B4%E6%80%A7/" rel="tag"># 分布式一致性</a>
@@ -1047,11 +1047,11 @@
 <noscript>
   <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
 </noscript>
-<snow-fall count="38" mobile-count="16"></snow-fall>
+<script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script><snow-fall count="38" mobile-count="16"></snow-fall>
 <div class="seasonal-edge-scene" aria-hidden="true">
   <span class="christmas-edge-star">✦</span>
   <span class="christmas-edge-flake">❄</span>
 </div>
-<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script><script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script>
 </body>
 </html>

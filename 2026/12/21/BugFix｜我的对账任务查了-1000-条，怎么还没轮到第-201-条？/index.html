@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=7b74d4bf60e7">
+<link rel="stylesheet" href="/css/main.css?v=7b0d2cd9efd2">
 
 
 
@@ -75,7 +75,7 @@
 
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/"},"headline":"BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？","description":"TL;DR Redis 里一共 202 条待对账的记录。我让对账任务跑了 5 轮，每轮都查到了 200 条。把这 1000 条拿出来去个重，剩 200 条。 前面这 200 条我还真不能随便删。旧代码每次都从头查，排在第 201 条的那笔预约，连着 5 轮，连一次判断它该不该退库存的机会都没捞着。 修完以后，每轮还是最多处理 200 条。第一轮我让 Redis 多给我一条，拿到手，记下它是谁，先…","datePublished":"2026-12-21T11:40:22.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","Redis","ZSet","定时任务","分页"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/"},"headline":"BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？","description":"TL;DR Redis 里一共 202 条待对账的记录。我让对账任务跑了 5 轮，每轮都查到了 200 条。把这 1000 条拿出来去个重，剩 200 条。 前面这 200 条我还真不能随便删。旧代码每次都从头查，排在第 201 条的那笔预约，连着 5 轮，连一次判断它该不该退库存的机会都没捞着。 修完以后，每轮还是最多处理 200 条。第一轮我让 Redis 多给我一条，拿到手，记下它是谁，先…","datePublished":"2026-12-21T11:40:22.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["Redis","集成测试","ZSet","定时任务","分页"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
@@ -200,7 +200,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">280</span>
+          <span class="site-state-item-count">281</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -211,7 +211,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">343</span>
+        <span class="site-state-item-count">345</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -902,8 +902,8 @@
 </div>
 
           <div class="post-tags">
-              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
               <a href="/tags/Redis/" rel="tag"># Redis</a>
+              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
               <a href="/tags/ZSet/" rel="tag"># ZSet</a>
               <a href="/tags/%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1/" rel="tag"># 定时任务</a>
               <a href="/tags/%E5%88%86%E9%A1%B5/" rel="tag"># 分页</a>
@@ -984,11 +984,11 @@
 <noscript>
   <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
 </noscript>
-<snow-fall count="38" mobile-count="16"></snow-fall>
+<script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script><snow-fall count="38" mobile-count="16"></snow-fall>
 <div class="seasonal-edge-scene" aria-hidden="true">
   <span class="christmas-edge-star">✦</span>
   <span class="christmas-edge-flake">❄</span>
 </div>
-<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script><script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script>
 </body>
 </html>

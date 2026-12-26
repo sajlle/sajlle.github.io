@@ -11,7 +11,29 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-25T09:04:29.000Z</updated>
+  <updated>2026-12-26T14:13:06.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
+    <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
+    <category term="RabbitMQ" scheme="https://sajlle.github.io/tags/RabbitMQ/"/>
+    <category term="Jackson" scheme="https://sajlle.github.io/tags/Jackson/"/>
+    <category term="延迟队列" scheme="https://sajlle.github.io/tags/%E5%BB%B6%E8%BF%9F%E9%98%9F%E5%88%97/"/>
+    <category term="LocalDateTime" scheme="https://sajlle.github.io/tags/LocalDateTime/"/>
+    <id>https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/</id>
+    <link href="https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/"/>
+    <published>2026-12-26T14:13:06.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>我给六张订单各发了一条超时消息。到点以后，Listener 收了六条，六次都正常返回了。队列空了。我特意留了一张没付钱的，等着看它怎么关单。连查都没查。</li>
+<li>拿订单号去查失败记录，0 条。去掉 <code>WH]]>
+    </summary>
+    <title>BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？</title>
+    <updated>2026-12-26T14:13:06.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -60,8 +82,8 @@
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
-    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Redis" scheme="https://sajlle.github.io/tags/Redis/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
     <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
     <category term="分布式一致性" scheme="https://sajlle.github.io/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E4%B8%80%E8%87%B4%E6%80%A7/"/>
@@ -82,8 +104,8 @@
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
-    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Redis" scheme="https://sajlle.github.io/tags/Redis/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="ZSet" scheme="https://sajlle.github.io/tags/ZSet/"/>
     <category term="定时任务" scheme="https://sajlle.github.io/tags/%E5%AE%9A%E6%97%B6%E4%BB%BB%E5%8A%A1/"/>
     <category term="分页" scheme="https://sajlle.github.io/tags/%E5%88%86%E9%A1%B5/"/>
@@ -104,8 +126,8 @@
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
-    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Redis" scheme="https://sajlle.github.io/tags/Redis/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Lua" scheme="https://sajlle.github.io/tags/Lua/"/>
     <category term="幂等" scheme="https://sajlle.github.io/tags/%E5%B9%82%E7%AD%89/"/>
     <id>https://sajlle.github.io/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/</id>
@@ -549,19 +571,5 @@
     </summary>
     <title>日常记录｜夜间的随想</title>
     <updated>2026-12-01T22:04:42.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="技术与社会" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A/"/>
-    <id>https://sajlle.github.io/2026/12/01/%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A%EF%BD%9C%E5%BD%93%E5%AE%89%E5%85%A8%E6%88%90%E4%B8%BA%E5%8D%95%E5%90%91%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E4%BB%8E-Claude-%E8%BA%AB%E4%BB%BD%E9%AA%8C%E8%AF%81%E8%B0%88-AI-%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AE%89%E5%85%A8%E8%B4%A3%E4%BB%BB/</id>
-    <link href="https://sajlle.github.io/2026/12/01/%E6%8A%80%E6%9C%AF%E4%B8%8E%E7%A4%BE%E4%BC%9A%EF%BD%9C%E5%BD%93%E5%AE%89%E5%85%A8%E6%88%90%E4%B8%BA%E5%8D%95%E5%90%91%E7%8A%B6%E6%80%81%E6%9C%BA%EF%BC%9A%E4%BB%8E-Claude-%E8%BA%AB%E4%BB%BD%E9%AA%8C%E8%AF%81%E8%B0%88-AI-%E5%B9%B3%E5%8F%B0%E7%9A%84%E5%AE%89%E5%85%A8%E8%B4%A3%E4%BB%BB/"/>
-    <published>2026-12-01T10:00:25.000Z</published>
-    <summary>
-      <![CDATA[<h1 id="技术与社会｜当安全成为单向状态机：从-Claude-身份验证谈-AI-平台的安全责任"><a href="#技术与社会｜当安全成为单向状态机：从-Claude-身份验证谈-AI-平台的安全责任" class="headerlink" title="技术与社会｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任"></a>技术与社会｜当安全成为单向状态机：从 C]]>
-    </summary>
-    <title>社会观察｜当安全成为单向状态机：从 Claude 身份验证谈 AI 平台的安全责任</title>
-    <updated>2026-12-01T10:00:25.000Z</updated>
   </entry>
 </feed>

@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=7b74d4bf60e7">
+<link rel="stylesheet" href="/css/main.css?v=7b0d2cd9efd2">
 
 
 
@@ -200,7 +200,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">280</span>
+          <span class="site-state-item-count">281</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -211,7 +211,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">343</span>
+        <span class="site-state-item-count">345</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -231,6 +231,776 @@
     </div>
 
     <div class="main-inner index posts-expand">
+
+    
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content=" | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          <a href="/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/" class="post-title-link" itemprop="url">BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？</a>
+        </h2>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-26 14:13:06" itemprop="dateCreated datePublished" datetime="2026-12-26T14:13:06+00:00">2026-12-26 14:13:06</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/BugFix/" itemprop="url" rel="index"><span itemprop="name">BugFix</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+          <h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>我给六张订单各发了一条超时消息。到点以后，Listener 收了六条，六次都正常返回了。队列空了。我特意留了一张没付钱的，等着看它怎么关单。连查都没查。</li>
+<li>拿订单号去查失败记录，0 条。去掉 <code>WHERE</code>，六条。六条消息里都写着订单号，六条记录的 <code>order_id</code> 全是 <code>NULL</code>。</li>
+<li>改完又下了六单。关单明细里有两条 <code>SUCCESS</code>，一共关了一张订单。还有一条消息躺在死信队列里。这回我给它过了。</li>
+</ul>
+<h2 id="我好像写过这篇博客啊"><a href="#我好像写过这篇博客啊" class="headerlink" title="我好像写过这篇博客啊"></a>我好像写过这篇博客啊</h2><a href="/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/" title="BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？">上一篇</a>结尾，我去问了一下负责查支付结果的那个本地替身。
+
+<p>叫过你几次？</p>
+<p>0 次。</p>
+<p>我写到「队列空了」这几个字的时候，觉得有点儿眼熟，回博客里搜了一下。</p>
+<p>好家伙，<a href="/2026/09/13/BugFix%EF%BD%9CAgentV0Bug%EF%BC%9ARabbitMQ%E6%B5%8B%E8%AF%95%E3%80%8C%E9%98%9F%E5%88%97%E7%A9%BA%E4%BA%86%E3%80%8D%EF%BC%8C%E4%BD%86%E4%BA%8B%E5%8A%A1%E8%BF%98%E6%B2%A1%E6%8F%90%E4%BA%A4%EF%BD%9E/" title="BugFix｜AgentV0Bug：RabbitMQ测试「队列空了」，但事务还没提交～">9 月 13 号</a>，连标题我都给自己起好了。</p>
+<p>翻了翻，当时是我太着急了。人家事务还没提交呢，我看 RabbitMQ 队列空了，跑出去断言提交了几次。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">commitCount expected 1</span><br><span class="line">actual 0</span><br></pre></td></tr></table></figure>
+
+<p>那两次我等了多久？</p>
+<p>18 毫秒，26 毫秒。</p>
+<p>这次我倒是挺有耐心的（笑）。</p>
+<p>我把 12 月 16 号做 CouponFlow 最终验收时的记录翻出来了。验订单超时消息的这项叫 FA04。单独起的环境，重新从 HTTP 接口下了六单。上篇那条被我拒了的 202 号通知，就不劳烦它再来一趟了。</p>
+<p>我平时给人家留 15 分钟付钱。做这个实验的时候给改成了 1 分钟。支付渠道在我本地模拟，建单、MySQL、Redis、RabbitMQ、消费消息的那套代码都真的跑了。</p>
+<p>脚本等六条消息都进了延迟队列，先查一遍，停掉应用，再查一遍。RabbitMQ 一直开着。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">06:02:55.468   停应用前，delay 里有 6 条</span><br><span class="line">06:02:56.375   应用开始关数据库连接池</span><br><span class="line">06:02:56.747   应用停了，delay 里还有 6 条</span><br></pre></td></tr></table></figure>
+
+<p>我再把应用起起来，等消息到期。停着的时候和到期以后，各有多少条？时间都是 UTC，队列名省掉前面的 <code>q.coupon.order.timeout.</code>。</p>
+<table>
+<thead>
+<tr>
+<th>队列</th>
+<th align="right">06:02:56 应用停着，待取</th>
+<th align="right">06:04:18 待取</th>
+<th align="right">06:04:18 已投递未确认</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>delay</td>
+<td align="right">6</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>close</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>retry</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>dlq</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+</tbody></table>
+<p>我还在 Listener 门口等着呢。给 <code>VoucherOrderTimeoutConsumer.consume</code> 加了个切面，进去之前打一下收到的正文，出来再打一句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">log(<span class="string">&quot;listener &quot;</span>+<span class="keyword">new</span> <span class="title class_">String</span>(msg.getBody(),java.nio.charset.StandardCharsets.UTF_8));</span><br><span class="line">Object r=call.proceed();log(<span class="string">&quot;listener returned&quot;</span>);<span class="keyword">return</span> r;</span><br></pre></td></tr></table></figure>
+
+<p>有个小细节。我搜 <code>listener</code>，搜出来 12 行。</p>
+<p>差点儿又给它安上个重复消费的罪名。</p>
+<p>六行正文，六行 <code>listener returned</code>。把订单号缩成后四位，跟数据库里这六张订单的到期时间对一下。</p>
+<table>
+<thead>
+<tr>
+<th>订单</th>
+<th>订单到期</th>
+<th>进 Listener</th>
+<th align="right">晚了多少毫秒</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1226</td>
+<td>06:03:51.142</td>
+<td>06:03:53.187370</td>
+<td align="right">2045.370</td>
+</tr>
+<tr>
+<td>5821</td>
+<td>06:03:53.153</td>
+<td>06:03:55.168167</td>
+<td align="right">2015.167</td>
+</tr>
+<tr>
+<td>5822</td>
+<td>06:03:53.175</td>
+<td>06:03:55.202494</td>
+<td align="right">2027.494</td>
+</tr>
+<tr>
+<td>5823</td>
+<td>06:03:53.190</td>
+<td>06:03:55.206578</td>
+<td align="right">2016.578</td>
+</tr>
+<tr>
+<td>5824</td>
+<td>06:03:53.204</td>
+<td>06:03:55.208742</td>
+<td align="right">2004.742</td>
+</tr>
+<tr>
+<td>5825</td>
+<td>06:03:53.218</td>
+<td>06:03:55.213674</td>
+<td align="right">1995.674</td>
+</tr>
+</tbody></table>
+<p>都到了。连来早了的都没有。</p>
+<p>再等。到 <code>06:06:07</code>，我又去查了一趟。</p>
+<p>六张订单里，原来有两张已经付过钱了。剩下四张待支付。</p>
+<p>现在呢？</p>
+<p>两张付过钱了。四张待支付。</p>
+<p>关单明细 0 条。</p>
+<p>我还专门给查支付结果的那个本地替身加了句日志。哪怕我安排它这次抛异常，也得先给我打了再抛。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">log(<span class="string">&quot;query &quot;</span>+trade+<span class="string">&quot; &quot;</span>+answer);</span><br><span class="line"><span class="keyword">if</span>(answer.equals(<span class="string">&quot;TEMP&quot;</span>))<span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;isolated temporary query failure&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>六张单子的支付单号挨个儿搜过去，<code>query</code> 一行也没有。</p>
+<p>我连给 5823 备好的那句 <code>NOTPAY</code> 都没用上。</p>
+<p>这回要等谁提交事务啊？</p>
+<h2 id="这六张订单一张也没出错？"><a href="#这六张订单一张也没出错？" class="headerlink" title="这六张订单一张也没出错？"></a>这六张订单一张也没出错？</h2><p>先挑一张。5821，我故意没给它送支付成功通知，想看看它到点能不能自己把钱查回来。</p>
+<p>数据库里有张表，名儿起得挺明白的，<code>tb_voucher_order_timeout_fail_log</code>。</p>
+<p>当时我把这张表的六行都存了下来。写这篇的时候拿这份结果离线筛了一下，条件写成 SQL 是这样。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> message_id, order_id, fail_stage, manual_status</span><br><span class="line"><span class="keyword">FROM</span> tb_voucher_order_timeout_fail_log</span><br><span class="line"><span class="keyword">WHERE</span> order_id <span class="operator">=</span> <span class="number">7584146765599735821</span>;</span><br></pre></td></tr></table></figure>
+
+<p>0 条。</p>
+<p>拿掉最后那个条件。哎，有六条。</p>
+<p>我摘一条。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">message_id      ORDER_TIMEOUT_CLOSE:7584146765599735821:1</span><br><span class="line">order_id        NULL</span><br><span class="line">fail_stage      JSON_PARSE</span><br><span class="line">manual_status   PENDING</span><br></pre></td></tr></table></figure>
+
+<p>等一下。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ORDER_TIMEOUT_CLOSE:7584146765599735821:1</span><br><span class="line">                    ↑</span><br></pre></td></tr></table></figure>
+
+<p>这不就在你脑袋顶上呢吗？</p>
+<p>我又去看了一眼这条失败记录自己存下来的消息正文。摘几个字段，换个行。</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;orderId&quot;</span><span class="punctuation">:</span> <span class="number">7584146765599735821</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;reservationId&quot;</span><span class="punctuation">:</span> <span class="number">7584146757009801222</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;messageId&quot;</span><span class="punctuation">:</span> <span class="string">&quot;ORDER_TIMEOUT_CLOSE:7584146765599735821:1&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;timeoutAt&quot;</span><span class="punctuation">:</span> <span class="number">1797401033153</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;timeoutVersion&quot;</span><span class="punctuation">:</span> <span class="number">1</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;attempt&quot;</span><span class="punctuation">:</span> <span class="number">0</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p>光这一行记录里，我已经找着三遍这个订单号了。单拎出来专门放订单号的那一列，空的。</p>
+<h3 id="那这个-NULL-是谁填的？"><a href="#那这个-NULL-是谁填的？" class="headerlink" title="那这个 NULL 是谁填的？"></a>那这个 NULL 是谁填的？</h3><p>我。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">.setMessageId(resolveMessageId(message, msg))</span><br><span class="line">.setOrderId(msg == <span class="literal">null</span> ? <span class="literal">null</span> : msg.getOrderId())</span><br></pre></td></tr></table></figure>
+
+<p>我觉得这句写得还挺严谨的，知道判空。</p>
+<p>再往上找，看看 <code>msg</code> 是怎么传进来的。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">recordFailLog(message, <span class="literal">null</span>,</span><br><span class="line">        VoucherOrderTimeoutService.CloseTimeoutResult.manual(failStage, reason),</span><br><span class="line">        MANUAL_STATUS_PENDING,</span><br><span class="line">        exception);</span><br><span class="line">channel.basicAck(deliveryTag, <span class="literal">false</span>);</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p><code>message</code> 是 Spring AMQP 交给我的那条消息，正文的字节还在。发的时候我也往消息属性里放了 <code>messageId</code>，没读懂正文，还能从外头拿。</p>
+<p><code>msg</code> 是我打算拿这段正文转出来的 Java 对象，类型叫 <code>VoucherOrderTimeoutMsg</code>。</p>
+<p>转出来了吗？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">VoucherOrderTimeoutMsg msg;</span><br><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">    msg = objectMapper.readValue(body, VoucherOrderTimeoutMsg.class);</span><br><span class="line">    normalizeMessage(msg);</span><br><span class="line">&#125; <span class="keyword">catch</span> (Exception e) &#123;</span><br><span class="line">    recordPoisonAndAck(message, channel, deliveryTag, <span class="string">&quot;JSON_PARSE&quot;</span>, <span class="string">&quot;订单超时消息JSON解析失败&quot;</span>, e);</span><br><span class="line">    <span class="keyword">return</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>刚才传 <code>null</code> 的那几行，就在这个 <code>recordPoisonAndAck</code> 里。</p>
+<p>关单呢？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">result = voucherOrderTimeoutService.closeByTimeoutMessage(msg);</span><br></pre></td></tr></table></figure>
+
+<p>在这个 <code>return</code> 下面。</p>
+<p>所以那个切面老老实实打了六遍 <code>listener returned</code>。</p>
+<p>我还特意去看了下 5821 的时间。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">06:03:55.168167   listener 收到正文</span><br><span class="line">06:03:55.169      失败表 created_at</span><br><span class="line">06:03:55.174967   listener returned</span><br></pre></td></tr></table></figure>
+
+<p>9 月份，我想等的那次提交，在我断言的时候还没发生。</p>
+<p>这回我想等的那个方法，压根儿没进去。</p>
+<h2 id="我把这段-JSON-从头到尾看了好几遍"><a href="#我把这段-JSON-从头到尾看了好几遍" class="headerlink" title="我把这段 JSON 从头到尾看了好几遍"></a>我把这段 JSON 从头到尾看了好几遍</h2><p>逗号有了，双引号也有了。</p>
+<p><code>orderId</code> 那么长，该不会是……</p>
+<p>哎，我现在看见十九位的数，老想起<a href="/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/" title="BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）">第一篇</a>里那俩预约 ID（笑）。</p>
+<p>把异常摘要展开。换一下行。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">MismatchedInputException:raw timestamp (1797401033153)</span><br><span class="line">not allowed for `java.time.LocalDateTime`:</span><br><span class="line">need additional information such as an offset or time-zone</span><br><span class="line">(see class Javadocs)</span><br></pre></td></tr></table></figure>
+
+<p>它嫌弃的是那个十三位的。</p>
+<p>我拿 Java 给它换算了一下。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Instant.ofEpochMilli(<span class="number">1797401033153L</span>)</span><br><span class="line">       .atOffset(ZoneOffset.UTC)</span><br><span class="line">       .toLocalDateTime()</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">2026-12-16T06:03:53.153</span><br></pre></td></tr></table></figure>
+
+<p>往上翻，5821 那一行，订单到期时间。</p>
+<p>一毫秒都没差。</p>
+<p>那你怎么还读不出来呢？</p>
+<p>我把中间那一行删了。你要是也想试试，下面这段故意写错的。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Instant.ofEpochMilli(<span class="number">1797401033153L</span>)</span><br><span class="line">       .toLocalDateTime()</span><br></pre></td></tr></table></figure>
+
+<p>哎，连我也读不出来了。<code>Instant</code> 上哪有这个方法啊。</p>
+<p>我刚才顺手替它选了个 UTC。</p>
+<p>同一刻，按 UTC 看是早上六点零三分。按北京时间看，下午两点零三分。现在让你往下面这个字段里填。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> LocalDateTime timeoutAt;</span><br></pre></td></tr></table></figure>
+
+<p>填 6 还是填 14？</p>
+<p>我知道我这回 JVM、MySQL 会话都按 UTC 跑。可我递给 Jackson 的那个数里没写，<code>LocalDateTime</code> 自己也不带时区。我项目里这套 Jackson 读取逻辑，碰着这个裸数字就拒绝了。异常最后还很贴心地让我去看 <a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/LocalDateTime.html">Javadoc</a>。</p>
+<p>行。收的人不乐意猜，看看发的人是谁。</p>
+<h2 id="我明明用的也是-Jackson-啊"><a href="#我明明用的也是-Jackson-啊" class="headerlink" title="我明明用的也是 Jackson 啊"></a>我明明用的也是 Jackson 啊</h2><p>项目里有个类，叫 <code>OrderTimeoutMessagePublisher</code>。</p>
+<p>你说巧不巧，我要找的就是发订单超时消息的人。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">byte</span>[] body = objectMapper.writeValueAsString(msg).getBytes(StandardCharsets.UTF_8);</span><br><span class="line"><span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Message</span>(body, properties);</span><br></pre></td></tr></table></figure>
+
+<p>收的时候用 <code>objectMapper</code>，发的时候也用 <code>objectMapper</code>。</p>
+<p>我去找了下谁在调它。把两处调用摘出来。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">orderTimeoutMessagePublisher.publishRetryAndWaitConfirm(retryMsg)</span><br><span class="line">orderTimeoutMessagePublisher.publishDlqAndWaitConfirm(msg)</span><br></pre></td></tr></table></figure>
+
+<p>一个发重试，一个往死信队列发。</p>
+<p>头一条谁发的？</p>
+<p>再去看 5821。拿刚才那个 <code>message_id</code>，去 <code>tb_seckill_message_outbox</code> 翻一下建单的时候准备发出去的正文。</p>
+<table>
+<thead>
+<tr>
+<th>我在哪儿翻的</th>
+<th>读到的 timeoutAt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MySQL 订单表的 <code>timeout_at</code></td>
+<td><code>2026-12-16 06:03:53.153</code></td>
+</tr>
+<tr>
+<td>MySQL Outbox 的 <code>payload_json</code></td>
+<td><code>1797401033153</code></td>
+</tr>
+<tr>
+<td>Listener 一进门打的正文</td>
+<td><code>1797401033153</code></td>
+</tr>
+<tr>
+<td>MySQL 失败表存的正文</td>
+<td><code>1797401033153</code></td>
+</tr>
+</tbody></table>
+<p>六条 Outbox 都是 <code>SENT</code>。我按消息 ID 把六份正文一一对过了，解开 JSON 比字段，跟 Listener 收到的全对得上。</p>
+<p>RabbitMQ 还没见着这条消息的时候，它就已经长这样了。</p>
+<p>把 Outbox 里的消息往外发的 <code>SeckillOutboxRelayService</code>，取正文的时候干了这么点儿活儿。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Message</span>(outbox.getPayloadJson().getBytes(StandardCharsets.UTF_8), properties);</span><br></pre></td></tr></table></figure>
+
+<p>那往 Outbox 里写的人呢？</p>
+<p>找着了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">VoucherOrder</span> <span class="variable">timeoutOrder</span> <span class="operator">=</span> voucherOrderMapper.getById(orderId);</span><br><span class="line">createOrderTimeoutOutbox(timeoutOrder, msg);</span><br></pre></td></tr></table></figure>
+
+<p>叫 <code>SeckillVoucherConsumer</code>。</p>
+<p>我找了半天的 Producer，写在了一个叫 Consumer 的类里。哈哈哈哈。</p>
+<p>它刚消费完一条「帮我建个单」的消息，顺手又给这张订单留了条「到点了来看看他付没付钱」的消息。</p>
+<p>我对这个到期时间还真挺上心。订单存进去，再查一遍。这几单都有到期时间，拿的就是 <code>order.getTimeoutAt()</code>。订单表用的是 <code>DATETIME(3)</code>，我还专门截到了毫秒。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">timeoutAt = timeoutAt.truncatedTo(ChronoUnit.MILLIS);</span><br></pre></td></tr></table></figure>
+
+<p>把它放进 <code>VoucherOrderTimeoutMsg</code>。写正文。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">.setPayloadJson(JSONUtil.toJsonStr(timeoutMsg))</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>Hutool。</p>
+<h3 id="等会儿，那-Hutool-怎么知道的？"><a href="#等会儿，那-Hutool-怎么知道的？" class="headerlink" title="等会儿，那 Hutool 怎么知道的？"></a>等会儿，那 Hutool 怎么知道的？</h3><p>前面我还在问 Jackson，早上六点，还是下午两点？</p>
+<p>我给它的也是个 <code>LocalDateTime</code>，上头就写着 16 号早上六点零三分。它上哪儿给我算出来的 <code>1797401033153</code>？</p>
+<p>我用的 Hutool 是 5.7.17。顺着<a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/dromara/hutool/5.7.17/hutool-json/src/main/java/cn/hutool/json/serialize/JSONWriter.java">写 JSON 的地方</a>往下翻，翻到 <a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/dromara/hutool/5.7.17/hutool-core/src/main/java/cn/hutool/core/date/TemporalAccessorUtil.java">TemporalAccessorUtil.toInstant</a> 里这么一句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">result = ((LocalDateTime) temporalAccessor).atZone(ZoneId.systemDefault()).toInstant();</span><br></pre></td></tr></table></figure>
+
+<p>好家伙。</p>
+<p><strong>收消息的那位不肯替我选。发消息的这位，早就替我选完了。</strong></p>
+<p>它用的是 JVM 的默认时区。</p>
+<p>我又去翻了一下当时起应用的命令。停之前、重启以后，两回都带着这么一句。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">-Duser.timezone=UTC</span><br></pre></td></tr></table></figure>
+
+<p>难怪我刚才顺手选了个 UTC，一毫秒都没差。</p>
+<p>写到这儿，我把 5821 拎出来，又做了个小实验。没起 RabbitMQ，单独起了两个 JVM，一个用 <code>UTC</code>，一个用 <code>Asia/Shanghai</code>。还是项目里那个 <code>VoucherOrderTimeoutMsg</code>，两边填的到期时间一模一样。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">LocalDateTime.parse(<span class="string">&quot;2026-12-16T06:03:53.153&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>前面我是拿着<strong>同一个数</strong>，问北京几点，UTC 几点。</p>
+<p>这回倒过来。我两边都填<strong>早上六点零三分</strong>，让 Hutool 各写一个数给我看看。</p>
+<table>
+<thead>
+<tr>
+<th>发消息的 JVM</th>
+<th align="right">Hutool 写出的 timeoutAt</th>
+<th>我一律按 UTC 转回来</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UTC</td>
+<td align="right"><code>1797401033153</code></td>
+<td><code>12-16 06:03:53.153</code></td>
+</tr>
+<tr>
+<td>Asia&#x2F;Shanghai</td>
+<td align="right"><code>1797372233153</code></td>
+<td><code>12-15 22:03:53.153</code></td>
+</tr>
+</tbody></table>
+<p>头一行我还特意把整条消息跟当时存下来的 Outbox 正文对了一遍。每个字段都对得上。</p>
+<p>第二行，往前跑了八个钟头。我再按上海时区读它，16 号早上六点零三分，又回来了。</p>
+<p>表里最后一列是我自己拿 <code>Instant</code> 转的。把两个数原样交给刚才那个 Jackson 呢？</p>
+<p>一个嫌我没给时区，另一个也嫌我没给时区。</p>
+<p>12 月 16 号验收那会儿，六条消息都是在 UTC 下写的。这八个钟头，是我写博客的时候才给它折腾出来的（笑）。</p>
+<h3 id="那等它重试一次不就好了？"><a href="#那等它重试一次不就好了？" class="headerlink" title="那等它重试一次不就好了？"></a>那等它重试一次不就好了？</h3><p>我也觉得挺合适的。头一条用 Hutool，重试用 Jackson。给我个机会，让我重发一遍。</p>
+<p>看看我给「重试」写的第一句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">currentAttempt</span> <span class="operator">=</span> msg.getAttempt() == <span class="literal">null</span> ? <span class="number">0</span> : msg.getAttempt();</span><br></pre></td></tr></table></figure>
+
+<p><code>msg</code> 呢？</p>
+<p>刚才传了个 <code>null</code> 去写失败记录，写完 <code>return</code> 了。</p>
+<p>所以我手里确实有个能把它发对的 Publisher。</p>
+<p><strong>想用上它，得先把头一条读出来。</strong></p>
+<h2 id="我连测试都写了呀"><a href="#我连测试都写了呀" class="headerlink" title="我连测试都写了呀"></a>我连测试都写了呀</h2><p>翻了一下改之前的 <code>SeckillVoucherConsumerHappyPathTest</code>。建完单，我把要存的那条超时 Outbox 抓出来了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">SeckillMessageOutbox</span> <span class="variable">timeoutOutbox</span> <span class="operator">=</span> outboxCaptor.getValue();</span><br><span class="line">assertThat(timeoutOutbox.getMessageId()).isEqualTo(VoucherOrderTimeoutMsg.buildMessageId(ORDER_ID, <span class="number">1</span>));</span><br><span class="line">assertThat(timeoutOutbox.getExchangeName()).isEqualTo(RabbitMqConfig.EX_ORDER_TIMEOUT);</span><br><span class="line">assertThat(timeoutOutbox.getRoutingKey()).isEqualTo(RabbitMqConfig.RK_ORDER_TIMEOUT_DELAY);</span><br><span class="line">assertThat(timeoutOutbox.getStatus()).isEqualTo(<span class="string">&quot;PENDING&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>消息 ID，对。交换机，对。路由键，对。待发送，对。</p>
+<p>正文呢？</p>
+<p>我跑去翻收消息的测试。<code>VoucherOrderTimeoutConsumerTest</code> 里头，这条消息是哪儿来的？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Message</span>(objectMapper.writeValueAsBytes(msg), properties);</span><br></pre></td></tr></table></figure>
+
+<p>我自己现写的。</p>
+<p>拿收消息的那个 <code>objectMapper</code> 写的。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">建单的测试      生产代码把正文写好了  →  我没看</span><br><span class="line">关单的测试      我要看正文了          →  我另写了一份</span><br></pre></td></tr></table></figure>
+
+<p>我看着这俩测试，想起上篇最后那个帮我填交易号的方法了。</p>
+<p>怎么每回轮到我扮演对面那个人，我都这么体贴啊。</p>
+<h3 id="这回你俩传一下"><a href="#这回你俩传一下" class="headerlink" title="这回你俩传一下"></a>这回你俩传一下</h3><p>我把 5821 的订单号、预约号、到期时间拎出来，塞进了 <code>OrderTimeoutWireTest</code>。版本号我特意填了个 3，原消息是 1。要是中途谁给我顺手填了个默认值，也能看出来。</p>
+<p>还用个假的 Mapper 接一下要插进数据库的那一行。写这行的 <code>createOrderTimeoutOutbox</code> 用项目里的真方法。JSON 这边起了个很小的 Spring 上下文，加载 Boot 的 <code>JacksonAutoConfiguration</code>。</p>
+<p>这回收的人就读刚才那行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">row</span> <span class="operator">=</span> first(mapper);</span><br><span class="line"><span class="type">var</span> <span class="variable">msg</span> <span class="operator">=</span> mapper.readValue(row.getPayloadJson(), VoucherOrderTimeoutMsg.class);</span><br></pre></td></tr></table></figure>
+
+<p>除了核对消息归谁，我还加了两句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">assertThat(msg.getTimeoutAt()).isEqualTo(DUE);</span><br><span class="line">assertThat(msg.getAttempt()).isZero();</span><br></pre></td></tr></table></figure>
+
+<p>另一个测试，再拿这份正文转出对象，让项目里那个 Publisher 构造第一次重试的消息。除了 <code>attempt</code> 从 0 变成 1，别的都得一样。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(mapper.readTree(retry.getBody())).isEqualTo(initial.deepCopy().put(<span class="string">&quot;attempt&quot;</span>, <span class="number">1</span>));</span><br></pre></td></tr></table></figure>
+
+<p>改之前，两条都报 <code>raw timestamp</code>。第二条连重试消息都没来得及造。</p>
+<p>改了哪儿呢？</p>
+<figure class="highlight diff"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="deletion">-                .setPayloadJson(JSONUtil.toJsonStr(timeoutMsg))</span></span><br><span class="line"><span class="addition">+                .setPayloadJson(objectMapper.writeValueAsString(timeoutMsg))</span></span><br></pre></td></tr></table></figure>
+
+<p>这个类里本来就注入了 <code>ObjectMapper</code>。方法签名补了 <code>throws JsonProcessingException</code>，写不出来就把异常往外抛，外面建单有 <code>@Transactional(rollbackFor = Exception.class)</code>。挨着它那句写 headers 的 <code>JSONUtil</code> 我都没动。</p>
+<p>这次 5821 在测试里写出来的到期时间长这样。</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;timeoutAt&quot;</span><span class="punctuation">:</span> <span class="string">&quot;2026-12-16T06:03:53.153&quot;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p>还是那个早上六点零三分。我又让刚才那两个 JVM 都用 Jackson 写了一遍，再读回来。两回都是 <code>2026-12-16T06:03:53.153</code>。</p>
+<p>这串字儿后面没带 <code>Z</code>。我约定了这套环境里大家都按 UTC 读写，没给 <code>LocalDateTime</code> 变出个时区来。</p>
+<h3 id="能不能把后头那-153-给我去了？"><a href="#能不能把后头那-153-给我去了？" class="headerlink" title="能不能把后头那 .153 给我去了？"></a>能不能把后头那 .153 给我去了？</h3><p>我画这张表的时候真嫌它占地方。到了代码里，我可不敢给它省。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (command.getTimeoutAt() != <span class="literal">null</span></span><br><span class="line">        &amp;&amp; effectiveTimeoutAt != <span class="literal">null</span></span><br><span class="line">        &amp;&amp; !sameMillis(command.getTimeoutAt(), effectiveTimeoutAt)) &#123;</span><br><span class="line">    <span class="keyword">return</span> CloseTimeoutResult.skipped(<span class="string">&quot;timeoutAt不匹配，旧消息失效&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>拿 5821 推一遍。假如我给它改成个只写到秒的字符串，收的人也读懂了，给我读成 <code>06:03:53.000</code>。数据库里呢？<code>06:03:53.153</code>。</p>
+<p>按这几行，哪怕晚两个钟头送来，照样跳过。它拿消息上的时间跟订单上的时间比，看看还是不是同一次到期。至于现在几点了，在这段下面才问。</p>
+<p>我前面还琢磨，干脆教 Jackson 认一下那十三位的数，来了就按 UTC 转，行不行？</p>
+<p>我把项目里的 <code>sameMillis</code> 原样拎出来，拿刚才上海时区写出来的 <code>1797372233153</code> 试了下。按 UTC 转完，再跟订单上的时间比。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">消息    2026-12-15T22:03:53.153</span><br><span class="line">订单    2026-12-16T06:03:53.153</span><br><span class="line">结果    false</span><br></pre></td></tr></table></figure>
+
+<p>后头那点儿 <code>.153</code> 我倒是给人家留得好好的。</p>
+<p><strong>日子给人家换了。</strong></p>
+<p>按上海时区还原，再比一回，<code>sameMillis</code> 就给我回了个 <code>true</code>。可光看这十三位，我上哪儿知道当时发消息的那个 JVM 用的哪儿的钟啊？</p>
+<p>丢了那 153 毫秒，跟差了八个钟头，在这几行代码里倒是殊途同归，都得当旧消息跳过。</p>
+<p>时间我真转了，<code>sameMillis</code> 也真跑了。往下跳过关单这一步，是我照代码推的。原来那六条在读 JSON 的时候就报错了，一条都没走到这儿。</p>
+<p>改完初发正文，这次新加的 2 条，加上另外四个测试类里原有的 16 条，一共 18 条，全过了。</p>
+<p>哎，写到这儿，我差点儿就想收工了。</p>
+<p>可是，刚才这个新测试里连个 RabbitMQ 都没有。我上哪儿看一分钟以后消息去哪儿了？</p>
+<h2 id="这条消息正常走一趟，要死几回？"><a href="#这条消息正常走一趟，要死几回？" class="headerlink" title="这条消息正常走一趟，要死几回？"></a>这条消息正常走一趟，要死几回？</h2><p>前面有个地方我一直没提。</p>
+<p>5821 出错了，为什么 <code>dlq</code> 里一条都没有？</p>
+<p>得把这几条队列画一下。还是拿刚才那套一分钟的配置。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">初发  →  delay  ── 待 60 秒，过期 ──┐</span><br><span class="line">                                   ├──→  close  →  Listener</span><br><span class="line">重试  →  retry  ── 待 60 秒，过期 ──┘</span><br></pre></td></tr></table></figure>
+
+<p><code>delay</code> 队列后面接的什么？我把 <code>RabbitMqConfig</code> 里的几行贴出来。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> QueueBuilder.durable(Q_ORDER_TIMEOUT_DELAY)</span><br><span class="line">        .withArgument(<span class="string">&quot;x-message-ttl&quot;</span>, Math.max(<span class="number">0L</span>, timeoutMinutes) * <span class="number">60_000L</span>)</span><br><span class="line">        .withArgument(<span class="string">&quot;x-dead-letter-exchange&quot;</span>, EX_ORDER_TIMEOUT)</span><br><span class="line">        .withArgument(<span class="string">&quot;x-dead-letter-routing-key&quot;</span>, RK_ORDER_TIMEOUT_CLOSE)</span><br><span class="line">        .build();</span><br></pre></td></tr></table></figure>
+
+<p>最后那个词，<code>CLOSE</code>。</p>
+<p>消息在 <code>delay</code> 里待到过期，RabbitMQ 把它当死信，按我配的路由键往 <code>close</code> 送。我的 Listener 就在 <code>close</code> 上等它。<code>retry</code> 的出口也通这儿。这里用的是 RabbitMQ 的<a target="_blank" rel="noopener" href="https://www.rabbitmq.com/docs/4.2/ttl">消息 TTL</a>和<a target="_blank" rel="noopener" href="https://www.rabbitmq.com/docs/4.2/dlx">死信交换机</a>。</p>
+<p>也就是说，我规规矩矩地关一张完全没出过毛病的订单，消息来的路上就已经当过一回死信了（笑）。</p>
+<p>至于名字里真写着 <code>dlq</code> 的那个队列，谁往里送？</p>
+<p>前面那句 <code>publishDlqAndWaitConfirm</code>，应用自己发。比方说这条消息我读懂了，去查支付，每回都告诉我结果未知，重试次数用完了，得留给人看。</p>
+<p>5821 呢？连 <code>msg</code> 都没拿到。它走的是另一条路，记解析失败，<code>basicAck</code>，返回。</p>
+<p>我这里没抓 ACK 协议帧。能对起来的是代码、六条落库的失败记录、六次返回和队列读数。多说一句，前面那个 <code>recordFailLog</code> 其实有个布尔返回值，写失败了能返回 <code>false</code>，解析失败这条分支没接。<strong>这回六条都查着了。</strong> 至于失败表也写不进去的时候能不能把证据留住，我可不敢拿这六条给它打包票。</p>
+<p>再回头看 5821 那个 <code>1797401033153</code> 就特别有意思。</p>
+<p>RabbitMQ 要让它在队列里待一分钟，读哪个数？</p>
+<p><code>60000</code>。</p>
+<p>我的关单代码要知道这条消息说的是订单的哪一次到期，得读哪个数？</p>
+<p><code>1797401033153</code>。</p>
+<p>前一个配在队列上。后一个躺在正文里。RabbitMQ 把前一个数用得明明白白，哪儿用得着先替我把后一个数转成 Java 对象啊。</p>
+<p>所以前面那张表，我用「进 Listener 的时间」减「订单到期时间」，差了两秒上下。订单写好，Outbox 再发出去，消息才进队列。这两秒不能全算成 RabbitMQ 迟到的。</p>
+<h2 id="改完，再等一分钟"><a href="#改完，再等一分钟" class="headerlink" title="改完，再等一分钟"></a>改完，再等一分钟</h2><p>另外起一套干净的环境，还是那六种情况，重新下单。<strong>下面换订单号了。</strong> 没捞前面那六条出来改。</p>
+<p>还是等应用停了，看 <code>delay</code> 里留着六条，再启动应用。没手动调 Listener。</p>
+<p>这回我先去看 4828。跟前面 5821 一样，设定是这人付了，我故意不给他送通知。查单的本地替身那边给他备了个 <code>SUCCESS</code>。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">06:30:31.075      订单到期</span><br><span class="line">06:30:33.137826   进 Listener</span><br><span class="line">06:30:33.143446   query ... SUCCESS</span><br><span class="line">06:30:33.175914   timeout ... success=false skipped=true retry=false</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>钱都查回来了，你给我个 <code>success=false</code>？</p>
+<h3 id="你问它干吗来了"><a href="#你问它干吗来了" class="headerlink" title="你问它干吗来了"></a>你问它干吗来了</h3><p>我去翻关单明细，还真给我记了个 <code>SKIPPED</code>。</p>
+<table>
+<thead>
+<tr>
+<th>订单</th>
+<th>关单结果</th>
+<th>发生在哪一步</th>
+<th>明细里记的原订单状态</th>
+<th>原预约状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4828</td>
+<td>SKIPPED</td>
+<td>PAYMENT_SUCCESS_RECOVER</td>
+<td>INIT</td>
+<td>ORDER_CREATED</td>
+</tr>
+</tbody></table>
+<p>再换个连接，直接去查订单、支付单、预约和券实例。</p>
+<table>
+<thead>
+<tr>
+<th>订单</th>
+<th>订单状态</th>
+<th>支付状态</th>
+<th>预约状态</th>
+<th>券实例 ID</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4828</td>
+<td>PAID</td>
+<td>PAY_SUCCESS</td>
+<td>ISSUED</td>
+<td>7584153895245447199</td>
+</tr>
+</tbody></table>
+<p>发了。</p>
+<p>它是来<strong>关单</strong>的。查到人家已经付了，走支付成功的恢复流程，把券给人家发了。那关单这件事可不得赶紧给我跳过去嘛。</p>
+<p>我要是对着第一张表断言「超时任务执行完了，这单还没付」，又得多写一篇博客。</p>
+<h3 id="那张真没付钱的呢？"><a href="#那张真没付钱的呢？" class="headerlink" title="那张真没付钱的呢？"></a>那张真没付钱的呢？</h3><p>9424。</p>
+<p>先看这张单子的几行日志。去掉前缀，单号缩短，留着时间。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">06:30:35.211466   listener   9424   attempt=0</span><br><span class="line">06:30:35.215829   query      ...    NOTPAY</span><br><span class="line">06:30:35.215918   close      ...</span><br><span class="line">06:30:35.237496   timeout    9424   success=true skipped=false retry=false</span><br><span class="line">06:30:35.237920   lost response after successful close 9424</span><br><span class="line"></span><br><span class="line">06:31:35.252021   listener   9424   attempt=1</span><br><span class="line">06:31:35.263135   timeout    9424   success=true skipped=false retry=false</span><br></pre></td></tr></table></figure>
+
+<p>谁把它的返回值弄丢了？</p>
+<p>还是我。</p>
+<p>这次我没像<a href="/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/" title="BugFix｜Redis 扣了库存，数据库却什么都没有">第四篇</a>那样把 Java 进程杀了。我给关单方法外头套了个切面，等它真干完了，拿到成功结果，指定这张订单，扔一次异常。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span>(result.isSuccess() &amp;&amp; Files.deleteIfExists(Path.of(<span class="string">&quot;lost-result-&quot;</span>+msg.getOrderId())))&#123;</span><br><span class="line">  log(<span class="string">&quot;lost response after successful close &quot;</span>+msg.getOrderId());</span><br><span class="line">  <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;isolated loss of response&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>删的是我留在实验目录里的一个空文件，让它只捣一次乱。丢在关单服务把结果交还给 Listener 这一步。没去拔 RabbitMQ 的网线，也没模拟支付平台关完单以后断网。</p>
+<p>这回 Listener 手里有 <code>msg</code>。关单方法往外抛了异常，它把这次记成 <code>CONSUME_TIMEOUT_MESSAGE</code>，让刚才那个终于有活儿干了的 Publisher 发一条 <code>attempt=1</code> 的消息去 <code>retry</code>。发布确认拿到了，再 ACK 手上这条。发不成走 <code>basicNack(deliveryTag, false, true)</code>，让原消息重新入队。两边的确认，RabbitMQ <a target="_blank" rel="noopener" href="https://www.rabbitmq.com/docs/4.2/confirms">分开讲的</a>。</p>
+<p>隔了 <code>60040.555</code> 毫秒，同一个消息 ID，又来了一次。</p>
+<p>我先去日志里数了数调渠道关单的那行 <code>close</code>。</p>
+<p>光搜 <code>close</code> 还真能搜出来两行。往下一看，第二行是我自己打的 <code>lost response after successful close</code>。</p>
+<p>真叫渠道替身去关单的，只有 <code>06:30:35.215918</code> 那一行。第二回连 <code>query</code> 都没叫。</p>
+<p>又数了数关单明细里的 <code>SUCCESS</code>。</p>
+<p>两条。</p>
+<p>赶紧去看库存。</p>
+<table>
+<thead>
+<tr>
+<th>9424</th>
+<th align="right">到期前</th>
+<th align="right">头一回处理完</th>
+<th align="right">又来一回</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MySQL 库存</td>
+<td align="right">9</td>
+<td align="right">10</td>
+<td align="right">10</td>
+</tr>
+<tr>
+<td>Redis 库存</td>
+<td align="right">9</td>
+<td align="right">10</td>
+<td align="right">10</td>
+</tr>
+<tr>
+<td>MySQL 已占配额</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>Redis 已占配额</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>Redis 回补完成标记</td>
+<td align="right">无</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+<p>还好，没给我写成<a href="/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/" title="BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？">第二篇</a>。</p>
+<p>第二回进来，代码先对订单的到期版本、到期时间，时间对到毫秒，没到点也不让关。接着看订单，<code>CLOSED</code>。再看它那笔预约，也是 <code>CLOSED</code>。</p>
+<p>那直接打个 <code>return</code>？</p>
+<p>这里我还真留了点儿活儿。MySQL 里把单关了，Redis 里那份预扣退没退，得另外管。两边都读到 <code>CLOSED</code>，还要走 <code>finalizeRedisHoldAfterOrderClosed</code> 收一下尾。收完也能记一条成功明细。</p>
+<p>这回我捣乱捣得比较晚，第一次库存就已经退好了。第二次回来，那两条 <code>SUCCESS</code> 的订单号一模一样。</p>
+<p>要是拿条 SQL 数数成功记录，恭喜我，关了两次。</p>
+<p>把库存从头到尾看一遍，退了一份。</p>
+<h2 id="还差四张，去哪儿了？"><a href="#还差四张，去哪儿了？" class="headerlink" title="还差四张，去哪儿了？"></a>还差四张，去哪儿了？</h2><p>先把六张都列上。前面那位查支付结果的老兄，我又去问了他一遍。</p>
+<table>
+<thead>
+<tr>
+<th>订单</th>
+<th>我给它安排的事儿</th>
+<th align="right">Listener 收了几次</th>
+<th>查支付结果</th>
+<th>最后读到的预约</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4826</td>
+<td>正常付钱，正常发券</td>
+<td align="right">1</td>
+<td>没查</td>
+<td>ISSUED</td>
+</tr>
+<tr>
+<td>4828</td>
+<td>付了，没给通知</td>
+<td align="right">1</td>
+<td>SUCCESS</td>
+<td>ISSUED</td>
+</tr>
+<tr>
+<td>9423</td>
+<td>头一次查的时候抛异常</td>
+<td align="right">2</td>
+<td>TEMP → SUCCESS</td>
+<td>ISSUED</td>
+</tr>
+<tr>
+<td>9424</td>
+<td>没付，关完单我把返回值弄丢了</td>
+<td align="right">2</td>
+<td>NOTPAY</td>
+<td>CLOSED</td>
+</tr>
+<tr>
+<td>9425</td>
+<td>每次都告诉它我也不知道</td>
+<td align="right">6</td>
+<td>UNKNOWN × 6</td>
+<td>ORDER_CREATED</td>
+</tr>
+<tr>
+<td>9426</td>
+<td>券插进去了，后面出错了</td>
+<td align="right">1</td>
+<td>没查</td>
+<td>ISSUED</td>
+</tr>
+</tbody></table>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Listener    1 + 1 + 2 + 2 + 6 + 1 = 13</span><br><span class="line">查支付结果  0 + 1 + 2 + 1 + 6 + 0 = 10</span><br></pre></td></tr></table></figure>
+
+<p>头六条收完，<code>retry</code> 里实打实地躺了三条。9423、9424、9425，一人一条。</p>
+<p>9423 头一次进来是 <code>06:30:35.107106</code>，第二次 <code>06:31:35.214367</code>。隔了 <code>60107.261</code> 毫秒。这回查着钱了，跟 4828 一样，给人家发券，关单跳过。</p>
+<p>9425 又贡献了四次重试。七条重试的正文我都去对了。字段顺序、空格不管，按整数核对那两个长 ID，连同消息 ID、到期时间、版本号、<code>traceId</code>，跟各自的头一条都一样。就 <code>attempt</code> 往上加。</p>
+<h3 id="怎么还允许它查六次？"><a href="#怎么还允许它查六次？" class="headerlink" title="怎么还允许它查六次？"></a>怎么还允许它查六次？</h3><p>我配的上限是 5。第一次收到的时候，<code>attempt</code> 是 0。</p>
+<table>
+<thead>
+<tr>
+<th>9425 的 attempt</th>
+<th>查到什么</th>
+<th>失败表怎么记</th>
+<th>接下来</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0、1、2、3、4</td>
+<td>每回都是 UNKNOWN</td>
+<td>五条 RETRY_SCHEDULED</td>
+<td>各发一次重试</td>
+</tr>
+<tr>
+<td>5</td>
+<td>还是 UNKNOWN</td>
+<td>MANUAL &#x2F; PENDING</td>
+<td>发往 dlq，等人工核查</td>
+</tr>
+</tbody></table>
+<p>代码里，最后这回要记下人工待处理、往 <code>dlq</code> 发布并拿到确认，才给原消息 ACK。两步里有一步没办成，就 NACK 重新入队。</p>
+<p>这轮走到这一步的只有 9425。<code>06:35:36</code> 看队列，<code>delay</code>、<code>close</code>、<code>retry</code> 都空了，<code>dlq</code> 有 1 条待取。我没把它捞出来再读一遍，靠的是这笔的失败记录、发布逻辑和队列读数互相核对。</p>
+<p>9424 和 9425，我都没给它们送支付成功通知。</p>
+<p>9424 查了一次，退了。9425 查了六次，没退。</p>
+<p>一个说「没付」，一个说「不知道」。</p>
+<p>再问五遍「不知道」，也凑不出一个「没付」来啊。</p>
+<p>9425 的订单还在 <code>INIT</code>，支付单 <code>PREPAY_CREATED</code>，预约 <code>ORDER_CREATED</code>。没发券，库存 9，配额占着 1。我验到这儿。谁后来去核的、钱到底付没付，我手里没这个结果。</p>
+<h3 id="9426-连查都没查，哪儿来的券？"><a href="#9426-连查都没查，哪儿来的券？" class="headerlink" title="9426 连查都没查，哪儿来的券？"></a>9426 连查都没查，哪儿来的券？</h3><p>这张跟刚才那几张一块儿跑，翻的是同一份日志。它还兼了隔壁一项支付补偿实验的差事，编号 FA03。</p>
+<p>我在人家把券实例插进去以后，故意让它出了一回错。</p>
+<p>第一次读数据库，支付已经成功。券实例也有了，尾号 9432。预约上留着个 <code>instance_id</code>，空的。支付通知的处理状态 <code>FAILED</code>。</p>
+<p>轮到超时消息，订单已经是 <code>PAID</code>，跳过。</p>
+<p>那这个空谁填的？</p>
+<table>
+<thead>
+<tr>
+<th>我去看的时候</th>
+<th>支付补偿任务</th>
+<th>预约</th>
+<th>预约关联的券</th>
+<th>原通知处理状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>超时消息来之前</td>
+<td>PENDING</td>
+<td>ORDER_CREATED</td>
+<td>NULL</td>
+<td>FAILED</td>
+</tr>
+<tr>
+<td>头六条都收完</td>
+<td>PENDING</td>
+<td>ORDER_CREATED</td>
+<td>NULL</td>
+<td>FAILED</td>
+</tr>
+<tr>
+<td>06:31:36 再查</td>
+<td>SUCCESS</td>
+<td>ISSUED</td>
+<td>9432</td>
+<td>FAILED</td>
+</tr>
+<tr>
+<td>06:35:36 再查</td>
+<td>SUCCESS</td>
+<td>ISSUED</td>
+<td>9432</td>
+<td>FAILED</td>
+</tr>
+<tr>
+<td>把原通知合法重送一遍以后</td>
+<td>SUCCESS</td>
+<td>ISSUED</td>
+<td>9432</td>
+<td>SUCCESS</td>
+</tr>
+</tbody></table>
+<p>我又去翻了翻后台扫支付补偿任务的日志。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">06:31:00.027880   compensate begin</span><br><span class="line">06:31:00.057741   compensate end</span><br></pre></td></tr></table></figure>
+
+<p>补偿任务那行记录上，<code>SUCCESS</code>，更新时间 <code>06:31:00.033</code>。我把预约关联的券实例 ID 跟出错那会儿已经插进去的那张对了一下。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">7584153637547409432</span><br><span class="line">7584153637547409432</span><br></pre></td></tr></table></figure>
+
+<p>还是它。</p>
+<p>我把原通知重送一遍，最后一列才变成 <code>SUCCESS</code>。再看发出去的四张券，还是原来那四张。</p>
+<p>写到这儿，我发现我这篇里单一个「成功」，都得问好几遍。</p>
+<p>谁成功了？</p>
+<h2 id="这次实际测到了哪儿"><a href="#这次实际测到了哪儿" class="headerlink" title="这次实际测到了哪儿"></a>这次实际测到了哪儿</h2><p>翻的是两轮隔离实验。出错那轮的代码是 <code>899b51a</code>，改初发正文那笔提交是 <code>c02e707</code>。实验都在 12 月 16 号做的，用的 RabbitMQ 4.2.5。写博客的时候我又把日志、当时查出来的表和代码对了一遍。没拿真金白银试。</p>
+<ul>
+<li>前面那批跑出六条解析错误的实验是 <code>run2</code>。<code>run1</code> 读日志的时候文件还没建好，一单都没下就退出了。<code>run2</code> 给自己留了 185 秒，存了 232 次状态采样。脚本退出码 0，FA04 判了失败。</li>
+<li>项目里另有个每分钟跑的关单兜底扫描，要等订单过期再满 5 分钟才够时间条件。拿 5821 算，得等到 <code>06:08:53.153</code>。我前面那次 <code>06:06:07</code> 的读数还够不着。能说的是这条消息没能触发关单，说它以后永远关不掉，我没测到。</li>
+<li>改完那轮，六条初发进 Listener 的时间比各自订单到期晚 <code>2021.106</code> 到 <code>2113.401</code> 毫秒。389 次状态采样里没看见提前关单。两轮都把订单等待缩到了 1 分钟，重试还是 60 秒，没把默认的 15 分钟从头到尾再等一遍。</li>
+<li>最终验收沿用了改完这批六单的记录，没把它又算一遍。修的是全新环境里往后写的消息。开头那六条，失败就失败了，没给它改正文，也没加个专门读旧时间戳的分支再送一回。</li>
+</ul>
+<h2 id="面试的时候要是问到这个"><a href="#面试的时候要是问到这个" class="headerlink" title="面试的时候要是问到这个"></a>面试的时候要是问到这个</h2><blockquote>
+<p>我碰到过一次，RabbitMQ 的延迟消息按配置到了关单队列，消费方法也正常返回，但查支付的调用一次都没发生。我按消息 ID 把 Outbox、Listener 收到的正文和失败记录串起来，发现初发用 Hutool 把到期时间写成了毫秒数，消费端的 Jackson 读不进 LocalDateTime。解析失败分支记完日志就 ACK，业务重试根本进不去。我把初发改用跟重试、消费一致的 Jackson 配置，让测试直接读生产方法写出的正文。再过真实队列，故意把一次关单成功的返回值弄丢，重试回来，渠道只关了一次，库存只退了一份。支付结果一直未知的那单，重试耗尽留给人工核查。</p>
+</blockquote>
+<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>我把两次查 RabbitMQ 的结果并排放了一下。只看这四条队列里还剩几条待取的。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th align="right">delay</th>
+<th align="right">close</th>
+<th align="right">retry</th>
+<th align="right">dlq</th>
+<th>验收</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>改之前</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td>没过</td>
+</tr>
+<tr>
+<td>改完</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td>过了</td>
+</tr>
+</tbody></table>
+<p>我九月份写那篇博客的时候，要是有人告诉我，再过三个月，我会坐在电脑跟前，等着死信队列里多出一条消息。</p>
+<p>我肯定得问问他。</p>
+<p>哪一条啊？</p>
+<p>9425。</p>
+<hr>
+<p>哎，我刚才把六张订单的订单号、预约号、券实例 ID 都翻了个遍。有一列我从头到尾没往表里贴。</p>
+<p><code>user_id</code>。</p>
+<p>你们猜猜，改完以后这六张订单，一共几个人下的？</p>
+<p>一个。</p>
+<p>倒也不用夸我这个测试用户消费能力强。</p>
+<p>我做下一项实验的时候，去注册了第二个。</p>
+<p>发验证码，200。</p>
+<p>拿着验证码去登录。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">HTTP 500</span><br></pre></td></tr></table></figure>
+
+      
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+        <div class="post-eof"></div>
+      
+    </footer>
+  </article>
+</div>
+
+
+
 
     
 
@@ -681,7 +1451,7 @@
 <p>同一个支付单号。通知表里，处理成功的记录。</p>
 <p>我要两条。</p>
 <p>再往上翻几行。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(issued(p,tx)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(issued(p, tx)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
 
 <p>这句又生怕它多给我发一张。</p>
 <p>哎，那我到底是嫌多还是嫌少啊？</p>
@@ -726,11 +1496,11 @@
 <p>后面那两组也挂了（笑）。</p>
 <p>先交代一下这张表里的「支付」。我在隔离环境里自己造的通知，走项目的本地模拟支付入口。没连真实微信支付，没收过谁的钱。表里说的支付成功，数的是我自己 MySQL 里 <code>PAY_SUCCESS</code> 的记录。</p>
 <h2 id="我连它是不是偷偷给我换了一张都查了"><a href="#我连它是不是偷偷给我换了一张都查了" class="headerlink" title="我连它是不是偷偷给我换了一张都查了"></a>我连它是不是偷偷给我换了一张都查了</h2><p>先准备一笔订单。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Payment</span> <span class="variable">p</span> <span class="operator">=</span> prepare(<span class="number">100701</span>);</span><br><span class="line"><span class="type">String</span> <span class="variable">tx</span> <span class="operator">=</span> <span class="string">&quot;R10-TX-1&quot;</span>;</span><br><span class="line"><span class="type">String</span> <span class="variable">payload</span> <span class="operator">=</span> body(p,<span class="number">101</span>,tx);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Payment</span> <span class="variable">p</span> <span class="operator">=</span> prepare(<span class="number">100701</span>);</span><br><span class="line"><span class="type">String</span> <span class="variable">tx</span> <span class="operator">=</span> <span class="string">&quot;R10-TX-1&quot;</span>;</span><br><span class="line"><span class="type">String</span> <span class="variable">payload</span> <span class="operator">=</span> body(p, <span class="number">101</span>, tx);</span><br></pre></td></tr></table></figure>
 
 <p><code>100701</code> 是券模板 ID。我给它备了 10 份库存。</p>
 <p><code>prepare</code> 里面有两句，<a href="/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/" title="BugFix｜Redis 扣了库存，数据库却什么都没有">上一篇</a>让甲接着往下跑的时候贴过。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">f.publish();</span><br><span class="line">f.assertHold(h,<span class="literal">true</span>);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">f.publish();</span><br><span class="line">f.assertHold(h, <span class="literal">true</span>);</span><br></pre></td></tr></table></figure>
 
 <p>Redis 预扣，预约和建单消息写进 MySQL，消息经 RabbitMQ 送到建单消费者。上回到这儿，查出一张订单，甲就可以下班了。</p>
 <p>今天接着拿订单去调 <code>createAppPrepay</code>，拿回来一个 <code>outTradeNo</code>。后面我管它叫支付单号。订单还有自己的 <code>order_id</code>，先别把这两个号给我合一块儿了。</p>
@@ -739,7 +1509,7 @@
 
 <p><code>101</code> 是这条通知的编号。<code>R10-TX-1</code> 是我让模拟支付平台报过来的交易号。</p>
 <p>现在把拼好的那段 JSON 发两遍。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">first</span> <span class="operator">=</span> deliver(payload);</span><br><span class="line">read(<span class="string">&quot;first&quot;</span>,p);</span><br><span class="line"><span class="type">long</span> <span class="variable">firstId</span> <span class="operator">=</span> issued(p,tx);</span><br><span class="line"><span class="type">int</span> <span class="variable">replay</span> <span class="operator">=</span> deliver(payload);</span><br><span class="line">read(<span class="string">&quot;repeat&quot;</span>,p);</span><br><span class="line"><span class="comment">// ...</span></span><br><span class="line"><span class="type">long</span> <span class="variable">instance</span> <span class="operator">=</span> issued(p,tx);</span><br><span class="line">assertThat(instance).isEqualTo(firstId);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">first</span> <span class="operator">=</span> deliver(payload);</span><br><span class="line">read(<span class="string">&quot;first&quot;</span>, p);</span><br><span class="line"><span class="type">long</span> <span class="variable">firstId</span> <span class="operator">=</span> issued(p, tx);</span><br><span class="line"><span class="type">int</span> <span class="variable">replay</span> <span class="operator">=</span> deliver(payload);</span><br><span class="line">read(<span class="string">&quot;repeat&quot;</span>, p);</span><br><span class="line"><span class="comment">// ...</span></span><br><span class="line"><span class="type">long</span> <span class="variable">instance</span> <span class="operator">=</span> issued(p, tx);</span><br><span class="line">assertThat(instance).isEqualTo(firstId);</span><br></pre></td></tr></table></figure>
 
 <p><code>deliver</code> 用 MockMvc 把 JSON 送到 <code>POST /pay/callback/wxpay/mock</code>，接它的是 Spring 容器里的 <code>WxPayCallbackController</code>。<code>read</code> 另外拿数据库连接去查。<code>issued</code> 这个方法名字起得好像还要发一张，其实是我写来验收的（笑）。</p>
 <p>它上来先查。</p>
@@ -750,7 +1520,7 @@
 <p>要是发了一张，删掉，重发一张，最后一数，还是一张。</p>
 <p>所以我要看看两次拿回来的 <code>id</code> 是不是同一个。</p>
 <p>第三次，换个通知编号。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(p,<span class="number">102</span>,tx))).isEqualTo(<span class="number">204</span>);</span><br><span class="line">read(<span class="string">&quot;different-event&quot;</span>,p);</span><br><span class="line">assertThat(issued(p,tx)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(p, <span class="number">102</span>, tx))).isEqualTo(<span class="number">204</span>);</span><br><span class="line">read(<span class="string">&quot;different-event&quot;</span>, p);</span><br><span class="line">assertThat(issued(p, tx)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
 
 <p>这是修之前那轮的读数。</p>
 <table>
@@ -800,13 +1570,13 @@
 <h2 id="这回换-p"><a href="#这回换-p" class="headerlink" title="这回换 p"></a>这回换 p</h2><figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Payment</span> <span class="variable">owner</span> <span class="operator">=</span> prepare(<span class="number">100702</span>);</span><br><span class="line"><span class="type">Payment</span> <span class="variable">other</span> <span class="operator">=</span> prepare(<span class="number">100703</span>);</span><br><span class="line"><span class="type">String</span> <span class="variable">transaction</span> <span class="operator">=</span> <span class="string">&quot;R10-TX-OWNER&quot;</span>;</span><br></pre></td></tr></table></figure>
 
 <p>我管第一笔叫 <code>owner</code>，第二笔叫 <code>other</code>。这俩人各抢了一张不同的券，都是 100 分，用的同一个测试商户。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(owner,<span class="number">201</span>,transaction))).isEqualTo(<span class="number">204</span>);</span><br><span class="line"><span class="type">long</span> <span class="variable">instance</span> <span class="operator">=</span> issued(owner,transaction);</span><br><span class="line">read(<span class="string">&quot;tx-owner-before&quot;</span>,owner);</span><br><span class="line">read(<span class="string">&quot;tx-other-before&quot;</span>,other);</span><br><span class="line">unpaid(other);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(owner, <span class="number">201</span>, transaction))).isEqualTo(<span class="number">204</span>);</span><br><span class="line"><span class="type">long</span> <span class="variable">instance</span> <span class="operator">=</span> issued(owner, transaction);</span><br><span class="line">read(<span class="string">&quot;tx-owner-before&quot;</span>, owner);</span><br><span class="line">read(<span class="string">&quot;tx-other-before&quot;</span>, other);</span><br><span class="line">unpaid(other);</span><br></pre></td></tr></table></figure>
 
 <p>哎，<a href="/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/" title="BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？">第 201 条</a>，又见面了。</p>
 <p>这回 201 是我自己填的通知 ID，跟上回排队那位没关系。</p>
 <p>201 送完，第一位的券我拿到 ID 了。第二位呢，支付单待付，订单待付，预约 <code>ORDER_CREATED</code>，<code>instance_id</code> 还是空的，券实例查出来 0 行。</p>
 <p>然后才轮到这一句。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">result</span> <span class="operator">=</span> deliver(body(other,<span class="number">202</span>,transaction));</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">result</span> <span class="operator">=</span> deliver(body(other, <span class="number">202</span>, transaction));</span><br></pre></td></tr></table></figure>
 
 <p>再看一眼最后那个参数。</p>
 <p>我连变量都没换。</p>
@@ -880,7 +1650,7 @@
 <p>两张都在。</p>
 <p>好家伙。</p>
 <p>连我前面那句断言都过了。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(issued(owner,transaction)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(issued(owner, transaction)).isEqualTo(instance);</span><br></pre></td></tr></table></figure>
 
 <p>第一位的券，确实还是刚才那张。主键没变，人没变，订单没变。</p>
 <p><strong>我让它别再给这个人发一张。它给另一个人发了一张。</strong></p>
@@ -1012,7 +1782,7 @@
 <p>六条在 V52 里备好，跑 V53，六条都在。中间两条待付的也没打起来。<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/create-index.html">MySQL 的唯一索引允许有多个 NULL</a>。</p>
 <p>那我已经写成支付成功了，交易号还给个 <code>NULL</code> 呢？</p>
 <p>光刚才贴的那行 <code>UNIQUE</code> 还真拦不住。V53 里还有个 <code>CHECK</code>，叫 <code>ck_wx_transaction_owner</code>。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">已支付，交易号给 NULL                          3819</span><br><span class="line">已支付，交易号给空串或者全是空格              3819</span><br><span class="line">有交易号，商户号缺了                          3819</span><br><span class="line">merchantA 再用一次 tx                         1062</span><br><span class="line">merchantA 再用一次 previous                   1062</span><br></pre></td></tr></table></figure>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">已支付，交易号给 NULL                          3819  (CHECK 约束违背)</span><br><span class="line">已支付，交易号给空串或者全是空格              3819  (CHECK 约束违背)</span><br><span class="line">有交易号，商户号缺了                          3819  (CHECK 约束违背)</span><br><span class="line">merchantA 再用一次 tx                         1062  (唯一键冲突)</span><br><span class="line">merchantA 再用一次 previous                   1062  (唯一键冲突)</span><br></pre></td></tr></table></figure>
 
 <p>最后一笔，我还特意挑了退过款的。</p>
 <p>支付单已经标成退款了，这个交易号以前归谁，我还得认得。不能把号腾出来给下一张支付单用。</p>
@@ -1084,11 +1854,11 @@
 <p>哎，券都没发，库存怎么还只有 9？</p>
 <p>他那张订单还等着付款呢。刚才拒的是这次回调。我可没替他把订单也关了。</p>
 <h2 id="这下总不能再给两个人发券了吧？"><a href="#这下总不能再给两个人发券了吧？" class="headerlink" title="这下总不能再给两个人发券了吧？"></a>这下总不能再给两个人发券了吧？</h2><p>我换了两个人，又把交易号也换了。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">deliver(body(owner,<span class="number">301</span>,<span class="string">&quot;R10-TX-ORIGINAL&quot;</span>));</span><br><span class="line"><span class="comment">// 这里查了两笔订单</span></span><br><span class="line">deliver(body(other,<span class="number">301</span>,<span class="string">&quot;R10-TX-OTHER&quot;</span>));</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">deliver(body(owner, <span class="number">301</span>, <span class="string">&quot;R10-TX-ORIGINAL&quot;</span>));</span><br><span class="line"><span class="comment">// 这里查了两笔订单</span></span><br><span class="line">deliver(body(other, <span class="number">301</span>, <span class="string">&quot;R10-TX-OTHER&quot;</span>));</span><br></pre></td></tr></table></figure>
 
 <p><code>R10-TX-ORIGINAL</code> 和 <code>R10-TX-OTHER</code>，单拿刚才那个联合唯一键来管这两行，它连句话都不会说。</p>
 <p>这回一样的是中间那个 <code>301</code>。</p>
-<p>翻回修之前的记录。开头第三组。</p>
+<p>翻回修之前的记录。开头第三组，1、2、2。</p>
 <table>
 <thead>
 <tr>
@@ -1129,7 +1899,7 @@
 </tr>
 </tbody></table>
 <p>最右下角这个 0，我又去看了一下当时的 SQL。</p>
-<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> pay_channel,notify_id,out_trade_no,transaction_id,</span><br><span class="line">       trade_state,total_fee,process_status,error_code</span><br><span class="line"><span class="keyword">FROM</span> tb_pay_notify_record</span><br><span class="line"><span class="keyword">WHERE</span> out_trade_no<span class="operator">=</span>?</span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> id</span><br></pre></td></tr></table></figure>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> pay_channel, notify_id, out_trade_no, transaction_id,</span><br><span class="line">       trade_state, total_fee, process_status, error_code</span><br><span class="line"><span class="keyword">FROM</span> tb_pay_notify_record</span><br><span class="line"><span class="keyword">WHERE</span> out_trade_no<span class="operator">=</span>?</span><br><span class="line"><span class="keyword">ORDER</span> <span class="keyword">BY</span> id</span><br></pre></td></tr></table></figure>
 
 <p>没加 <code>process_status=&#39;SUCCESS&#39;</code>，失败的、处理到一半的，有一条算一条。</p>
 <p>第二位，一条都没有。</p>
@@ -1195,7 +1965,7 @@
 </tr>
 </tbody></table>
 <p>两边都验完，给刚才拿到 409 的那位，单独再送一条。下面的 <code>winner</code> 是拿到 204 的那位在列表里的下标，0 或者 1。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(orders.get(<span class="number">1</span>-winner),<span class="number">731</span>,tx.get(<span class="number">1</span>-winner)))).isEqualTo(<span class="number">204</span>);</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(deliver(body(orders.get(<span class="number">1</span> - winner), <span class="number">731</span>, tx.get(<span class="number">1</span> - winner)))).isEqualTo(<span class="number">204</span>);</span><br></pre></td></tr></table></figure>
 
 <p>还是他，还是那张单，还是 <code>TX-TWO</code>。这次模拟平台给他自己一条新通知，编号 731。</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">第一位    730    TX-ONE    7583122793856761963</span><br><span class="line">第二位    731    TX-TWO    7583122793856761964</span><br></pre></td></tr></table></figure>
@@ -1209,7 +1979,7 @@
 
 <p>这几行是我现在写的伪代码。</p>
 <p>假设我真这么改了。301 第二次来，走到这儿就回去了，起码不会给第二个人发券。101 原文重送，回个 204，第一张券也还在。</p>
-<p>来，看看第四组。</p>
+<p>来，看看第四组，1、0、0。</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">通知 601</span><br><span class="line">第一次回调    500</span><br><span class="line"></span><br><span class="line">支付通知表    SUCCESS</span><br><span class="line">支付记录      PREPAY_CREATED</span><br><span class="line">订单          待支付</span><br><span class="line">预约          ORDER_CREATED</span><br><span class="line">券实例        0 张</span><br></pre></td></tr></table></figure>
 
 <p>我都给人家回了 500 了。</p>
@@ -1411,7 +2181,7 @@
 <td>PENDING</td>
 </tr>
 </tbody></table>
-<p>第一次，收款在本地入了账，券也写进去了，后面的活儿没干完。留了风险记录，补偿任务也落下来了。这种情况，按我这个本地接口的约定，Controller 可以回 204。</p>
+<p>第一次，收款在本地入了账，券也写进去了，后面的活儿没干完。留了风险记录，补偿任务也落下来了。收款既然已经入账、也有补偿兜底，就不用让上游一直重试了。这种情况，按我这个本地接口的约定，Controller 可以回 204。</p>
 <p>问这一条通知有没有把整件事办完？</p>
 <p>没有。<code>FAILED</code>。</p>
 <p>再来一遍，先拿订单上的请求 ID 去找。</p>
@@ -1438,7 +2208,7 @@
 
 <p>光这两句我还不太放心。万一等第二个线程干活儿，第一个都下班了呢？</p>
 <p>测试切面拦在 <code>markPaySuccessIfPending</code>，就是前面那句把待付改成已支付的 <code>UPDATE</code>。把两边的数据库连接号记下来，等到齐了再往下跑。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (gate != <span class="literal">null</span>) &#123;</span><br><span class="line">    writers.add(id);</span><br><span class="line">    gate.await(<span class="number">10</span>,TimeUnit.SECONDS);</span><br><span class="line">&#125;</span><br><span class="line"><span class="type">Object</span> <span class="variable">affected</span> <span class="operator">=</span> call.proceed();</span><br></pre></td></tr></table></figure>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (gate != <span class="literal">null</span>) &#123;</span><br><span class="line">    writers.add(id);</span><br><span class="line">    gate.await(<span class="number">10</span>, TimeUnit.SECONDS);</span><br><span class="line">&#125;</span><br><span class="line"><span class="type">Object</span> <span class="variable">affected</span> <span class="operator">=</span> call.proceed();</span><br></pre></td></tr></table></figure>
 
 <p><code>gate</code> 是个 <code>CyclicBarrier(2)</code>。两个线程的结果也都要拿，分别限时 20 秒。</p>
 <table>
@@ -5299,96 +6069,8 @@
 
 
 
-    
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
-    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%BF%AB%E5%A5%BD%E4%BA%86%EF%BC%8C%E7%AE%97%E8%B5%B7%E6%9D%A5%E6%96%AD%E6%96%AD%E7%BB%AD%E7%BB%AD%E6%8A%98%E8%85%BE%E4%BA%86%E5%8D%8A%E4%B8%AA%E6%9C%88%E4%BA%86%EF%BC%8C%E7%AC%AC12%E5%A4%A9%E5%8E%BB%E5%8C%BB%E9%99%A2%E5%BC%80%E8%8D%AF%E4%B9%8B%E5%90%8E%EF%BC%8C3%E5%A4%A9%E7%97%87%E7%8A%B6%E5%B0%B1%E5%A5%BD%E5%B7%AE%E4%B8%8D%E5%A4%9A%E4%BA%86/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
-      <meta itemprop="name" content="之瑞">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="节点人生">
-      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content=" | 节点人生">
-      <meta itemprop="description" content="">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          <a href="/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%BF%AB%E5%A5%BD%E4%BA%86%EF%BC%8C%E7%AE%97%E8%B5%B7%E6%9D%A5%E6%96%AD%E6%96%AD%E7%BB%AD%E7%BB%AD%E6%8A%98%E8%85%BE%E4%BA%86%E5%8D%8A%E4%B8%AA%E6%9C%88%E4%BA%86%EF%BC%8C%E7%AC%AC12%E5%A4%A9%E5%8E%BB%E5%8C%BB%E9%99%A2%E5%BC%80%E8%8D%AF%E4%B9%8B%E5%90%8E%EF%BC%8C3%E5%A4%A9%E7%97%87%E7%8A%B6%E5%B0%B1%E5%A5%BD%E5%B7%AE%E4%B8%8D%E5%A4%9A%E4%BA%86/" class="post-title-link" itemprop="url">日常记录｜最近感冒总算快好了，算起来断断续续折腾了半个月了，第12天去医院开药之后，3天症状就好差不多了</a>
-        </h2>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">发表于</span>
-
-      <time title="创建时间：2026-12-16 08:54:22" itemprop="dateCreated datePublished" datetime="2026-12-16T08:54:22+00:00">2026-12-16 08:54:22</time>
-    </span>
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-folder"></i>
-      </span>
-      <span class="post-meta-item-text">分类于</span>
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/" itemprop="url" rel="index"><span itemprop="name">日常记录</span></a>
-        </span>
-    </span>
-
-  
-  
-</div>
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-          <p>最近几件事。<br>第一件是感冒快好了。在家折腾12天没咋好，去医院拍了片子是支气管炎，吃了三天药，几乎不怎么咳了。<br>最近好了之后得加强锻炼了，拳击恢复，毕竟这么多天因为咳嗽没打拳击，也是小小损失。</p>
-<p>开始Agent工程之前的测评Baseline验收马上结束了，今天做完Final Acceptance，就可以收工结束了。<br>然后去做早就很期待的Agent Eval Harness。</p>
-<p>其实做到这里，我也有点迷茫，一开始想做的只是把项目修好，结果一路做到Agent Runtime Harness, Agent Eval Harness。<br>我都好奇，是不是做的超纲了？毕竟我一开始的目标就是把烂单体改改能跑就行。<br>（所以，没有截止线是多么可怕的事情，现在你们算是知道了吧？）<br>不过做完Eval Harness，就直接收工了。项目不再增加新的内容。</p>
-<p>GPT这边推额度合并了。我体感是，勉强够用。<br>Astra 6.3 xhigh的话，一个任务书下去，吃掉一半的五小时窗口。正好我有2个号，一个用来专门写代码，一个用来做其他事情。<br>嗯，供应商不稳定的时候，做好可插拔是很重要的。</p>
-<p>文案+博客交给Gemini和Claude。<br>哎，为啥还有Claude？不是被封2个了嘛？那……这个别问。（笑）。</p>
-
-      
-
-
-      
-
-    </div>
-
-
-    
-    
-    
-
-    <footer class="post-footer">
-        <div class="post-eof"></div>
-      
-    </footer>
-  </article>
-</div>
-
-
-
-
   <nav class="pagination">
-    <span class="page-number current">1</span><a class="page-number" href="/page/2/">2</a><span class="space">&hellip;</span><a class="page-number" href="/page/28/">28</a><a class="extend next" rel="next" title="下一页" aria-label="下一页" href="/page/2/"><i class="fa fa-angle-right"></i></a>
+    <span class="page-number current">1</span><a class="page-number" href="/page/2/">2</a><span class="space">&hellip;</span><a class="page-number" href="/page/29/">29</a><a class="extend next" rel="next" title="下一页" aria-label="下一页" href="/page/2/"><i class="fa fa-angle-right"></i></a>
   </nav>
 
 </div>
@@ -5443,11 +6125,11 @@
 <noscript>
   <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
 </noscript>
-<snow-fall count="38" mobile-count="16"></snow-fall>
+<script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script><snow-fall count="38" mobile-count="16"></snow-fall>
 <div class="seasonal-edge-scene" aria-hidden="true">
   <span class="christmas-edge-star">✦</span>
   <span class="christmas-edge-flake">❄</span>
 </div>
-<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script><script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script>
 </body>
 </html>

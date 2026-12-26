@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121b19" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.1">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/apple-touch-icon-next.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon-32x32-next.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
+  <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
+
+<link rel="stylesheet" href="/css/main.css?v=7b0d2cd9efd2">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"sajlle.github.io","root":"/","images":"/images","scheme":"Gemini","darkmode":true,"version":"8.27.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"stackoverflow-dark","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":false,"style":null},"fold":{"enable":false,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"lazyload":true,"pangu":false,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":true,"nav":null},"stickytabs":false,"motion":{"enable":false,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="TL;DR 我给六张订单各发了一条超时消息。到点以后，Listener 收了六条，六次都正常返回了。队列空了。我特意留了一张没付钱的，等着看它怎么关单。连查都没查。 拿订单号去查失败记录，0 条。去掉 WHERE，六条。六条消息里都写着订单号，六条记录的 order_id 全是 NULL。 改完又下了六单。关单明细里有两条 SUCCESS，一共关了一张订单。还有一条消息躺在死信队列里。这回我给它过">
+<meta property="og:type" content="article">
+<meta property="og:title" content="BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？">
+<meta property="og:url" content="https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/">
+<meta property="og:site_name" content="节点人生">
+<meta property="og:description" content="TL;DR 我给六张订单各发了一条超时消息。到点以后，Listener 收了六条，六次都正常返回了。队列空了。我特意留了一张没付钱的，等着看它怎么关单。连查都没查。 拿订单号去查失败记录，0 条。去掉 WHERE，六条。六条消息里都写着订单号，六条记录的 order_id 全是 NULL。 改完又下了六单。关单明细里有两条 SUCCESS，一共关了一张订单。还有一条消息躺在死信队列里。这回我给它过">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2026-12-26T14:13:06.000Z">
+<meta property="article:author" content="之瑞">
+<meta property="article:tag" content="Jackson">
+<meta property="article:tag" content="LocalDateTime">
+<meta property="article:tag" content="RabbitMQ">
+<meta property="article:tag" content="延迟队列">
+<meta property="article:tag" content="集成测试">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/","path":"2026/12/26/BugFix｜RabbitMQ-延迟消息到期了，订单为什么却关不掉？/","title":"BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？ | 节点人生</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js" integrity="sha256-XL2inqUJaslATFnHdJOi9GfQ60on8Wx1C2H8DYiN1xY=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/lozad.js/1.16.0/lozad.min.js" integrity="sha256-mOFREFhqmHeQbXpK2lp4nA3qooVgACfh88fpJftLBbc=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+  <script class="next-config" data-name="mermaid" type="application/json">{"enable":true,"theme":{"light":"default","dark":"dark"},"js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mermaid/11.10.1/mermaid.min.js","integrity":"sha256-BmQmdWDS8X2OTbrwELWK366LV6escyWhHHe0XCTU/Hk="}}</script>
+  <script src="/js/third-party/tags/mermaid.js" defer></script>
+
+
+
+
+
+  
+
+
+
+
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/"},"headline":"BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？","description":"TL;DR 我给六张订单各发了一条超时消息。到点以后，Listener 收了六条，六次都正常返回了。队列空了。我特意留了一张没付钱的，等着看它怎么关单。连查都没查。 拿订单号去查失败记录，0 条。去掉 WHERE，六条。六条消息里都写着订单号，六条记录的 order_id 全是 NULL。 改完又下了六单。关单明细里有两条 SUCCESS，一共关了一张订单。还有一条消息躺在死信队列里。这回我给它…","datePublished":"2026-12-26T14:13:06.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","RabbitMQ","Jackson","延迟队列","LocalDateTime"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+<link rel="alternate" href="/atom.xml" title="节点人生" type="application/atom+xml">
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader">
+<div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">节点人生<span class="seasonal-brand-icon" aria-hidden="true">🎄</span></p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">之瑞的技术复盘、AI Agent 实践与生活观察</p>
+    <p class="seasonal-tagline">冬夜炉火 · 愿岁末常暖</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-精选"><a href="/featured/" rel="section"><i class="fa fa-star fa-fw"></i>精选</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-系列"><a href="/series/" rel="section"><i class="fa fa-book-open fa-fw"></i>系列</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li><li class="menu-item menu-item-github"><a href="https://github.com/sajlle" rel="section" target="_blank"><i class="fa fa-github fa-fw"></i>github</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+<div class="christmas-visuals" aria-hidden="true">
+  <span class="christmas-stars"></span>
+  <ul class="christmas-lightrope">
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+    <li></li>
+  </ul>
+  <span class="christmas-north-star">✦</span>
+</div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#TL-DR"><span class="nav-number">1.</span> <span class="nav-text">TL;DR</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E5%A5%BD%E5%83%8F%E5%86%99%E8%BF%87%E8%BF%99%E7%AF%87%E5%8D%9A%E5%AE%A2%E5%95%8A"><span class="nav-number">2.</span> <span class="nav-text">我好像写过这篇博客啊</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%99%E5%85%AD%E5%BC%A0%E8%AE%A2%E5%8D%95%E4%B8%80%E5%BC%A0%E4%B9%9F%E6%B2%A1%E5%87%BA%E9%94%99%EF%BC%9F"><span class="nav-number">3.</span> <span class="nav-text">这六张订单一张也没出错？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E8%BF%99%E4%B8%AA-NULL-%E6%98%AF%E8%B0%81%E5%A1%AB%E7%9A%84%EF%BC%9F"><span class="nav-number">3.1.</span> <span class="nav-text">那这个 NULL 是谁填的？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E6%8A%8A%E8%BF%99%E6%AE%B5-JSON-%E4%BB%8E%E5%A4%B4%E5%88%B0%E5%B0%BE%E7%9C%8B%E4%BA%86%E5%A5%BD%E5%87%A0%E9%81%8D"><span class="nav-number">4.</span> <span class="nav-text">我把这段 JSON 从头到尾看了好几遍</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E6%98%8E%E6%98%8E%E7%94%A8%E7%9A%84%E4%B9%9F%E6%98%AF-Jackson-%E5%95%8A"><span class="nav-number">5.</span> <span class="nav-text">我明明用的也是 Jackson 啊</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E7%AD%89%E4%BC%9A%E5%84%BF%EF%BC%8C%E9%82%A3-Hutool-%E6%80%8E%E4%B9%88%E7%9F%A5%E9%81%93%E7%9A%84%EF%BC%9F"><span class="nav-number">5.1.</span> <span class="nav-text">等会儿，那 Hutool 怎么知道的？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E7%AD%89%E5%AE%83%E9%87%8D%E8%AF%95%E4%B8%80%E6%AC%A1%E4%B8%8D%E5%B0%B1%E5%A5%BD%E4%BA%86%EF%BC%9F"><span class="nav-number">5.2.</span> <span class="nav-text">那等它重试一次不就好了？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%88%91%E8%BF%9E%E6%B5%8B%E8%AF%95%E9%83%BD%E5%86%99%E4%BA%86%E5%91%80"><span class="nav-number">6.</span> <span class="nav-text">我连测试都写了呀</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%BF%99%E5%9B%9E%E4%BD%A0%E4%BF%A9%E4%BC%A0%E4%B8%80%E4%B8%8B"><span class="nav-number">6.1.</span> <span class="nav-text">这回你俩传一下</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E8%83%BD%E4%B8%8D%E8%83%BD%E6%8A%8A%E5%90%8E%E5%A4%B4%E9%82%A3-153-%E7%BB%99%E6%88%91%E5%8E%BB%E4%BA%86%EF%BC%9F"><span class="nav-number">6.2.</span> <span class="nav-text">能不能把后头那 .153 给我去了？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%99%E6%9D%A1%E6%B6%88%E6%81%AF%E6%AD%A3%E5%B8%B8%E8%B5%B0%E4%B8%80%E8%B6%9F%EF%BC%8C%E8%A6%81%E6%AD%BB%E5%87%A0%E5%9B%9E%EF%BC%9F"><span class="nav-number">7.</span> <span class="nav-text">这条消息正常走一趟，要死几回？</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%94%B9%E5%AE%8C%EF%BC%8C%E5%86%8D%E7%AD%89%E4%B8%80%E5%88%86%E9%92%9F"><span class="nav-number">8.</span> <span class="nav-text">改完，再等一分钟</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%BD%A0%E9%97%AE%E5%AE%83%E5%B9%B2%E5%90%97%E6%9D%A5%E4%BA%86"><span class="nav-number">8.1.</span> <span class="nav-text">你问它干吗来了</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E9%82%A3%E5%BC%A0%E7%9C%9F%E6%B2%A1%E4%BB%98%E9%92%B1%E7%9A%84%E5%91%A2%EF%BC%9F"><span class="nav-number">8.2.</span> <span class="nav-text">那张真没付钱的呢？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%98%E5%B7%AE%E5%9B%9B%E5%BC%A0%EF%BC%8C%E5%8E%BB%E5%93%AA%E5%84%BF%E4%BA%86%EF%BC%9F"><span class="nav-number">9.</span> <span class="nav-text">还差四张，去哪儿了？</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E6%80%8E%E4%B9%88%E8%BF%98%E5%85%81%E8%AE%B8%E5%AE%83%E6%9F%A5%E5%85%AD%E6%AC%A1%EF%BC%9F"><span class="nav-number">9.1.</span> <span class="nav-text">怎么还允许它查六次？</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#9426-%E8%BF%9E%E6%9F%A5%E9%83%BD%E6%B2%A1%E6%9F%A5%EF%BC%8C%E5%93%AA%E5%84%BF%E6%9D%A5%E7%9A%84%E5%88%B8%EF%BC%9F"><span class="nav-number">9.2.</span> <span class="nav-text">9426 连查都没查，哪儿来的券？</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%BF%99%E6%AC%A1%E5%AE%9E%E9%99%85%E6%B5%8B%E5%88%B0%E4%BA%86%E5%93%AA%E5%84%BF"><span class="nav-number">10.</span> <span class="nav-text">这次实际测到了哪儿</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E9%9D%A2%E8%AF%95%E7%9A%84%E6%97%B6%E5%80%99%E8%A6%81%E6%98%AF%E9%97%AE%E5%88%B0%E8%BF%99%E4%B8%AA"><span class="nav-number">11.</span> <span class="nav-text">面试的时候要是问到这个</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%94%B6%E6%9D%9F"><span class="nav-number">12.</span> <span class="nav-text">收束</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="之瑞"
+      src="/images/avatar-code-illustration-2026.webp">
+  <p class="site-author-name" itemprop="name">之瑞</p>
+  <div class="site-description" itemprop="description">之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">281</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">49</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">345</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="cc-license animated" itemprop="license">
+    <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="cc-opacity" rel="noopener" target="_blank"><img src="https://cdnjs.cloudflare.com/ajax/libs/creativecommons-vocabulary/2020.11.3/assets/license_badges/small/by_nc_sa.svg" alt="Creative Commons"></a>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？ | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-26 14:13:06" itemprop="dateCreated datePublished" datetime="2026-12-26T14:13:06+00:00">2026-12-26 14:13:06</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/BugFix/" itemprop="url" rel="index"><span itemprop="name">BugFix</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>我给六张订单各发了一条超时消息。到点以后，Listener 收了六条，六次都正常返回了。队列空了。我特意留了一张没付钱的，等着看它怎么关单。连查都没查。</li>
+<li>拿订单号去查失败记录，0 条。去掉 <code>WHERE</code>，六条。六条消息里都写着订单号，六条记录的 <code>order_id</code> 全是 <code>NULL</code>。</li>
+<li>改完又下了六单。关单明细里有两条 <code>SUCCESS</code>，一共关了一张订单。还有一条消息躺在死信队列里。这回我给它过了。</li>
+</ul>
+<h2 id="我好像写过这篇博客啊"><a href="#我好像写过这篇博客啊" class="headerlink" title="我好像写过这篇博客啊"></a>我好像写过这篇博客啊</h2><a href="/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/" title="BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？">上一篇</a>结尾，我去问了一下负责查支付结果的那个本地替身。
+
+<p>叫过你几次？</p>
+<p>0 次。</p>
+<p>我写到「队列空了」这几个字的时候，觉得有点儿眼熟，回博客里搜了一下。</p>
+<p>好家伙，<a href="/2026/09/13/BugFix%EF%BD%9CAgentV0Bug%EF%BC%9ARabbitMQ%E6%B5%8B%E8%AF%95%E3%80%8C%E9%98%9F%E5%88%97%E7%A9%BA%E4%BA%86%E3%80%8D%EF%BC%8C%E4%BD%86%E4%BA%8B%E5%8A%A1%E8%BF%98%E6%B2%A1%E6%8F%90%E4%BA%A4%EF%BD%9E/" title="BugFix｜AgentV0Bug：RabbitMQ测试「队列空了」，但事务还没提交～">9 月 13 号</a>，连标题我都给自己起好了。</p>
+<p>翻了翻，当时是我太着急了。人家事务还没提交呢，我看 RabbitMQ 队列空了，跑出去断言提交了几次。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">commitCount expected 1</span><br><span class="line">actual 0</span><br></pre></td></tr></table></figure>
+
+<p>那两次我等了多久？</p>
+<p>18 毫秒，26 毫秒。</p>
+<p>这次我倒是挺有耐心的（笑）。</p>
+<p>我把 12 月 16 号做 CouponFlow 最终验收时的记录翻出来了。验订单超时消息的这项叫 FA04。单独起的环境，重新从 HTTP 接口下了六单。上篇那条被我拒了的 202 号通知，就不劳烦它再来一趟了。</p>
+<p>我平时给人家留 15 分钟付钱。做这个实验的时候给改成了 1 分钟。支付渠道在我本地模拟，建单、MySQL、Redis、RabbitMQ、消费消息的那套代码都真的跑了。</p>
+<p>脚本等六条消息都进了延迟队列，先查一遍，停掉应用，再查一遍。RabbitMQ 一直开着。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">06:02:55.468   停应用前，delay 里有 6 条</span><br><span class="line">06:02:56.375   应用开始关数据库连接池</span><br><span class="line">06:02:56.747   应用停了，delay 里还有 6 条</span><br></pre></td></tr></table></figure>
+
+<p>我再把应用起起来，等消息到期。停着的时候和到期以后，各有多少条？时间都是 UTC，队列名省掉前面的 <code>q.coupon.order.timeout.</code>。</p>
+<table>
+<thead>
+<tr>
+<th>队列</th>
+<th align="right">06:02:56 应用停着，待取</th>
+<th align="right">06:04:18 待取</th>
+<th align="right">06:04:18 已投递未确认</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>delay</td>
+<td align="right">6</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>close</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>retry</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>dlq</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+</tbody></table>
+<p>我还在 Listener 门口等着呢。给 <code>VoucherOrderTimeoutConsumer.consume</code> 加了个切面，进去之前打一下收到的正文，出来再打一句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">log(<span class="string">&quot;listener &quot;</span>+<span class="keyword">new</span> <span class="title class_">String</span>(msg.getBody(),java.nio.charset.StandardCharsets.UTF_8));</span><br><span class="line">Object r=call.proceed();log(<span class="string">&quot;listener returned&quot;</span>);<span class="keyword">return</span> r;</span><br></pre></td></tr></table></figure>
+
+<p>有个小细节。我搜 <code>listener</code>，搜出来 12 行。</p>
+<p>差点儿又给它安上个重复消费的罪名。</p>
+<p>六行正文，六行 <code>listener returned</code>。把订单号缩成后四位，跟数据库里这六张订单的到期时间对一下。</p>
+<table>
+<thead>
+<tr>
+<th>订单</th>
+<th>订单到期</th>
+<th>进 Listener</th>
+<th align="right">晚了多少毫秒</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1226</td>
+<td>06:03:51.142</td>
+<td>06:03:53.187370</td>
+<td align="right">2045.370</td>
+</tr>
+<tr>
+<td>5821</td>
+<td>06:03:53.153</td>
+<td>06:03:55.168167</td>
+<td align="right">2015.167</td>
+</tr>
+<tr>
+<td>5822</td>
+<td>06:03:53.175</td>
+<td>06:03:55.202494</td>
+<td align="right">2027.494</td>
+</tr>
+<tr>
+<td>5823</td>
+<td>06:03:53.190</td>
+<td>06:03:55.206578</td>
+<td align="right">2016.578</td>
+</tr>
+<tr>
+<td>5824</td>
+<td>06:03:53.204</td>
+<td>06:03:55.208742</td>
+<td align="right">2004.742</td>
+</tr>
+<tr>
+<td>5825</td>
+<td>06:03:53.218</td>
+<td>06:03:55.213674</td>
+<td align="right">1995.674</td>
+</tr>
+</tbody></table>
+<p>都到了。连来早了的都没有。</p>
+<p>再等。到 <code>06:06:07</code>，我又去查了一趟。</p>
+<p>六张订单里，原来有两张已经付过钱了。剩下四张待支付。</p>
+<p>现在呢？</p>
+<p>两张付过钱了。四张待支付。</p>
+<p>关单明细 0 条。</p>
+<p>我还专门给查支付结果的那个本地替身加了句日志。哪怕我安排它这次抛异常，也得先给我打了再抛。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">log(<span class="string">&quot;query &quot;</span>+trade+<span class="string">&quot; &quot;</span>+answer);</span><br><span class="line"><span class="keyword">if</span>(answer.equals(<span class="string">&quot;TEMP&quot;</span>))<span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;isolated temporary query failure&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>六张单子的支付单号挨个儿搜过去，<code>query</code> 一行也没有。</p>
+<p>我连给 5823 备好的那句 <code>NOTPAY</code> 都没用上。</p>
+<p>这回要等谁提交事务啊？</p>
+<h2 id="这六张订单一张也没出错？"><a href="#这六张订单一张也没出错？" class="headerlink" title="这六张订单一张也没出错？"></a>这六张订单一张也没出错？</h2><p>先挑一张。5821，我故意没给它送支付成功通知，想看看它到点能不能自己把钱查回来。</p>
+<p>数据库里有张表，名儿起得挺明白的，<code>tb_voucher_order_timeout_fail_log</code>。</p>
+<p>当时我把这张表的六行都存了下来。写这篇的时候拿这份结果离线筛了一下，条件写成 SQL 是这样。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> message_id, order_id, fail_stage, manual_status</span><br><span class="line"><span class="keyword">FROM</span> tb_voucher_order_timeout_fail_log</span><br><span class="line"><span class="keyword">WHERE</span> order_id <span class="operator">=</span> <span class="number">7584146765599735821</span>;</span><br></pre></td></tr></table></figure>
+
+<p>0 条。</p>
+<p>拿掉最后那个条件。哎，有六条。</p>
+<p>我摘一条。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">message_id      ORDER_TIMEOUT_CLOSE:7584146765599735821:1</span><br><span class="line">order_id        NULL</span><br><span class="line">fail_stage      JSON_PARSE</span><br><span class="line">manual_status   PENDING</span><br></pre></td></tr></table></figure>
+
+<p>等一下。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ORDER_TIMEOUT_CLOSE:7584146765599735821:1</span><br><span class="line">                    ↑</span><br></pre></td></tr></table></figure>
+
+<p>这不就在你脑袋顶上呢吗？</p>
+<p>我又去看了一眼这条失败记录自己存下来的消息正文。摘几个字段，换个行。</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;orderId&quot;</span><span class="punctuation">:</span> <span class="number">7584146765599735821</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;reservationId&quot;</span><span class="punctuation">:</span> <span class="number">7584146757009801222</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;messageId&quot;</span><span class="punctuation">:</span> <span class="string">&quot;ORDER_TIMEOUT_CLOSE:7584146765599735821:1&quot;</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;timeoutAt&quot;</span><span class="punctuation">:</span> <span class="number">1797401033153</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;timeoutVersion&quot;</span><span class="punctuation">:</span> <span class="number">1</span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;attempt&quot;</span><span class="punctuation">:</span> <span class="number">0</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p>光这一行记录里，我已经找着三遍这个订单号了。单拎出来专门放订单号的那一列，空的。</p>
+<h3 id="那这个-NULL-是谁填的？"><a href="#那这个-NULL-是谁填的？" class="headerlink" title="那这个 NULL 是谁填的？"></a>那这个 NULL 是谁填的？</h3><p>我。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">.setMessageId(resolveMessageId(message, msg))</span><br><span class="line">.setOrderId(msg == <span class="literal">null</span> ? <span class="literal">null</span> : msg.getOrderId())</span><br></pre></td></tr></table></figure>
+
+<p>我觉得这句写得还挺严谨的，知道判空。</p>
+<p>再往上找，看看 <code>msg</code> 是怎么传进来的。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">recordFailLog(message, <span class="literal">null</span>,</span><br><span class="line">        VoucherOrderTimeoutService.CloseTimeoutResult.manual(failStage, reason),</span><br><span class="line">        MANUAL_STATUS_PENDING,</span><br><span class="line">        exception);</span><br><span class="line">channel.basicAck(deliveryTag, <span class="literal">false</span>);</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p><code>message</code> 是 Spring AMQP 交给我的那条消息，正文的字节还在。发的时候我也往消息属性里放了 <code>messageId</code>，没读懂正文，还能从外头拿。</p>
+<p><code>msg</code> 是我打算拿这段正文转出来的 Java 对象，类型叫 <code>VoucherOrderTimeoutMsg</code>。</p>
+<p>转出来了吗？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">VoucherOrderTimeoutMsg msg;</span><br><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">    msg = objectMapper.readValue(body, VoucherOrderTimeoutMsg.class);</span><br><span class="line">    normalizeMessage(msg);</span><br><span class="line">&#125; <span class="keyword">catch</span> (Exception e) &#123;</span><br><span class="line">    recordPoisonAndAck(message, channel, deliveryTag, <span class="string">&quot;JSON_PARSE&quot;</span>, <span class="string">&quot;订单超时消息JSON解析失败&quot;</span>, e);</span><br><span class="line">    <span class="keyword">return</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>刚才传 <code>null</code> 的那几行，就在这个 <code>recordPoisonAndAck</code> 里。</p>
+<p>关单呢？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">result = voucherOrderTimeoutService.closeByTimeoutMessage(msg);</span><br></pre></td></tr></table></figure>
+
+<p>在这个 <code>return</code> 下面。</p>
+<p>所以那个切面老老实实打了六遍 <code>listener returned</code>。</p>
+<p>我还特意去看了下 5821 的时间。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">06:03:55.168167   listener 收到正文</span><br><span class="line">06:03:55.169      失败表 created_at</span><br><span class="line">06:03:55.174967   listener returned</span><br></pre></td></tr></table></figure>
+
+<p>9 月份，我想等的那次提交，在我断言的时候还没发生。</p>
+<p>这回我想等的那个方法，压根儿没进去。</p>
+<h2 id="我把这段-JSON-从头到尾看了好几遍"><a href="#我把这段-JSON-从头到尾看了好几遍" class="headerlink" title="我把这段 JSON 从头到尾看了好几遍"></a>我把这段 JSON 从头到尾看了好几遍</h2><p>逗号有了，双引号也有了。</p>
+<p><code>orderId</code> 那么长，该不会是……</p>
+<p>哎，我现在看见十九位的数，老想起<a href="/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/" title="BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）">第一篇</a>里那俩预约 ID（笑）。</p>
+<p>把异常摘要展开。换一下行。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">MismatchedInputException:raw timestamp (1797401033153)</span><br><span class="line">not allowed for `java.time.LocalDateTime`:</span><br><span class="line">need additional information such as an offset or time-zone</span><br><span class="line">(see class Javadocs)</span><br></pre></td></tr></table></figure>
+
+<p>它嫌弃的是那个十三位的。</p>
+<p>我拿 Java 给它换算了一下。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Instant.ofEpochMilli(<span class="number">1797401033153L</span>)</span><br><span class="line">       .atOffset(ZoneOffset.UTC)</span><br><span class="line">       .toLocalDateTime()</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">2026-12-16T06:03:53.153</span><br></pre></td></tr></table></figure>
+
+<p>往上翻，5821 那一行，订单到期时间。</p>
+<p>一毫秒都没差。</p>
+<p>那你怎么还读不出来呢？</p>
+<p>我把中间那一行删了。你要是也想试试，下面这段故意写错的。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Instant.ofEpochMilli(<span class="number">1797401033153L</span>)</span><br><span class="line">       .toLocalDateTime()</span><br></pre></td></tr></table></figure>
+
+<p>哎，连我也读不出来了。<code>Instant</code> 上哪有这个方法啊。</p>
+<p>我刚才顺手替它选了个 UTC。</p>
+<p>同一刻，按 UTC 看是早上六点零三分。按北京时间看，下午两点零三分。现在让你往下面这个字段里填。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> LocalDateTime timeoutAt;</span><br></pre></td></tr></table></figure>
+
+<p>填 6 还是填 14？</p>
+<p>我知道我这回 JVM、MySQL 会话都按 UTC 跑。可我递给 Jackson 的那个数里没写，<code>LocalDateTime</code> 自己也不带时区。我项目里这套 Jackson 读取逻辑，碰着这个裸数字就拒绝了。异常最后还很贴心地让我去看 <a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/time/LocalDateTime.html">Javadoc</a>。</p>
+<p>行。收的人不乐意猜，看看发的人是谁。</p>
+<h2 id="我明明用的也是-Jackson-啊"><a href="#我明明用的也是-Jackson-啊" class="headerlink" title="我明明用的也是 Jackson 啊"></a>我明明用的也是 Jackson 啊</h2><p>项目里有个类，叫 <code>OrderTimeoutMessagePublisher</code>。</p>
+<p>你说巧不巧，我要找的就是发订单超时消息的人。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">byte</span>[] body = objectMapper.writeValueAsString(msg).getBytes(StandardCharsets.UTF_8);</span><br><span class="line"><span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Message</span>(body, properties);</span><br></pre></td></tr></table></figure>
+
+<p>收的时候用 <code>objectMapper</code>，发的时候也用 <code>objectMapper</code>。</p>
+<p>我去找了下谁在调它。把两处调用摘出来。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">orderTimeoutMessagePublisher.publishRetryAndWaitConfirm(retryMsg)</span><br><span class="line">orderTimeoutMessagePublisher.publishDlqAndWaitConfirm(msg)</span><br></pre></td></tr></table></figure>
+
+<p>一个发重试，一个往死信队列发。</p>
+<p>头一条谁发的？</p>
+<p>再去看 5821。拿刚才那个 <code>message_id</code>，去 <code>tb_seckill_message_outbox</code> 翻一下建单的时候准备发出去的正文。</p>
+<table>
+<thead>
+<tr>
+<th>我在哪儿翻的</th>
+<th>读到的 timeoutAt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MySQL 订单表的 <code>timeout_at</code></td>
+<td><code>2026-12-16 06:03:53.153</code></td>
+</tr>
+<tr>
+<td>MySQL Outbox 的 <code>payload_json</code></td>
+<td><code>1797401033153</code></td>
+</tr>
+<tr>
+<td>Listener 一进门打的正文</td>
+<td><code>1797401033153</code></td>
+</tr>
+<tr>
+<td>MySQL 失败表存的正文</td>
+<td><code>1797401033153</code></td>
+</tr>
+</tbody></table>
+<p>六条 Outbox 都是 <code>SENT</code>。我按消息 ID 把六份正文一一对过了，解开 JSON 比字段，跟 Listener 收到的全对得上。</p>
+<p>RabbitMQ 还没见着这条消息的时候，它就已经长这样了。</p>
+<p>把 Outbox 里的消息往外发的 <code>SeckillOutboxRelayService</code>，取正文的时候干了这么点儿活儿。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Message</span>(outbox.getPayloadJson().getBytes(StandardCharsets.UTF_8), properties);</span><br></pre></td></tr></table></figure>
+
+<p>那往 Outbox 里写的人呢？</p>
+<p>找着了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">VoucherOrder</span> <span class="variable">timeoutOrder</span> <span class="operator">=</span> voucherOrderMapper.getById(orderId);</span><br><span class="line">createOrderTimeoutOutbox(timeoutOrder, msg);</span><br></pre></td></tr></table></figure>
+
+<p>叫 <code>SeckillVoucherConsumer</code>。</p>
+<p>我找了半天的 Producer，写在了一个叫 Consumer 的类里。哈哈哈哈。</p>
+<p>它刚消费完一条「帮我建个单」的消息，顺手又给这张订单留了条「到点了来看看他付没付钱」的消息。</p>
+<p>我对这个到期时间还真挺上心。订单存进去，再查一遍。这几单都有到期时间，拿的就是 <code>order.getTimeoutAt()</code>。订单表用的是 <code>DATETIME(3)</code>，我还专门截到了毫秒。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">timeoutAt = timeoutAt.truncatedTo(ChronoUnit.MILLIS);</span><br></pre></td></tr></table></figure>
+
+<p>把它放进 <code>VoucherOrderTimeoutMsg</code>。写正文。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">.setPayloadJson(JSONUtil.toJsonStr(timeoutMsg))</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>Hutool。</p>
+<h3 id="等会儿，那-Hutool-怎么知道的？"><a href="#等会儿，那-Hutool-怎么知道的？" class="headerlink" title="等会儿，那 Hutool 怎么知道的？"></a>等会儿，那 Hutool 怎么知道的？</h3><p>前面我还在问 Jackson，早上六点，还是下午两点？</p>
+<p>我给它的也是个 <code>LocalDateTime</code>，上头就写着 16 号早上六点零三分。它上哪儿给我算出来的 <code>1797401033153</code>？</p>
+<p>我用的 Hutool 是 5.7.17。顺着<a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/dromara/hutool/5.7.17/hutool-json/src/main/java/cn/hutool/json/serialize/JSONWriter.java">写 JSON 的地方</a>往下翻，翻到 <a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/dromara/hutool/5.7.17/hutool-core/src/main/java/cn/hutool/core/date/TemporalAccessorUtil.java">TemporalAccessorUtil.toInstant</a> 里这么一句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">result = ((LocalDateTime) temporalAccessor).atZone(ZoneId.systemDefault()).toInstant();</span><br></pre></td></tr></table></figure>
+
+<p>好家伙。</p>
+<p><strong>收消息的那位不肯替我选。发消息的这位，早就替我选完了。</strong></p>
+<p>它用的是 JVM 的默认时区。</p>
+<p>我又去翻了一下当时起应用的命令。停之前、重启以后，两回都带着这么一句。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">-Duser.timezone=UTC</span><br></pre></td></tr></table></figure>
+
+<p>难怪我刚才顺手选了个 UTC，一毫秒都没差。</p>
+<p>写到这儿，我把 5821 拎出来，又做了个小实验。没起 RabbitMQ，单独起了两个 JVM，一个用 <code>UTC</code>，一个用 <code>Asia/Shanghai</code>。还是项目里那个 <code>VoucherOrderTimeoutMsg</code>，两边填的到期时间一模一样。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">LocalDateTime.parse(<span class="string">&quot;2026-12-16T06:03:53.153&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>前面我是拿着<strong>同一个数</strong>，问北京几点，UTC 几点。</p>
+<p>这回倒过来。我两边都填<strong>早上六点零三分</strong>，让 Hutool 各写一个数给我看看。</p>
+<table>
+<thead>
+<tr>
+<th>发消息的 JVM</th>
+<th align="right">Hutool 写出的 timeoutAt</th>
+<th>我一律按 UTC 转回来</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>UTC</td>
+<td align="right"><code>1797401033153</code></td>
+<td><code>12-16 06:03:53.153</code></td>
+</tr>
+<tr>
+<td>Asia&#x2F;Shanghai</td>
+<td align="right"><code>1797372233153</code></td>
+<td><code>12-15 22:03:53.153</code></td>
+</tr>
+</tbody></table>
+<p>头一行我还特意把整条消息跟当时存下来的 Outbox 正文对了一遍。每个字段都对得上。</p>
+<p>第二行，往前跑了八个钟头。我再按上海时区读它，16 号早上六点零三分，又回来了。</p>
+<p>表里最后一列是我自己拿 <code>Instant</code> 转的。把两个数原样交给刚才那个 Jackson 呢？</p>
+<p>一个嫌我没给时区，另一个也嫌我没给时区。</p>
+<p>12 月 16 号验收那会儿，六条消息都是在 UTC 下写的。这八个钟头，是我写博客的时候才给它折腾出来的（笑）。</p>
+<h3 id="那等它重试一次不就好了？"><a href="#那等它重试一次不就好了？" class="headerlink" title="那等它重试一次不就好了？"></a>那等它重试一次不就好了？</h3><p>我也觉得挺合适的。头一条用 Hutool，重试用 Jackson。给我个机会，让我重发一遍。</p>
+<p>看看我给「重试」写的第一句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">currentAttempt</span> <span class="operator">=</span> msg.getAttempt() == <span class="literal">null</span> ? <span class="number">0</span> : msg.getAttempt();</span><br></pre></td></tr></table></figure>
+
+<p><code>msg</code> 呢？</p>
+<p>刚才传了个 <code>null</code> 去写失败记录，写完 <code>return</code> 了。</p>
+<p>所以我手里确实有个能把它发对的 Publisher。</p>
+<p><strong>想用上它，得先把头一条读出来。</strong></p>
+<h2 id="我连测试都写了呀"><a href="#我连测试都写了呀" class="headerlink" title="我连测试都写了呀"></a>我连测试都写了呀</h2><p>翻了一下改之前的 <code>SeckillVoucherConsumerHappyPathTest</code>。建完单，我把要存的那条超时 Outbox 抓出来了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">SeckillMessageOutbox</span> <span class="variable">timeoutOutbox</span> <span class="operator">=</span> outboxCaptor.getValue();</span><br><span class="line">assertThat(timeoutOutbox.getMessageId()).isEqualTo(VoucherOrderTimeoutMsg.buildMessageId(ORDER_ID, <span class="number">1</span>));</span><br><span class="line">assertThat(timeoutOutbox.getExchangeName()).isEqualTo(RabbitMqConfig.EX_ORDER_TIMEOUT);</span><br><span class="line">assertThat(timeoutOutbox.getRoutingKey()).isEqualTo(RabbitMqConfig.RK_ORDER_TIMEOUT_DELAY);</span><br><span class="line">assertThat(timeoutOutbox.getStatus()).isEqualTo(<span class="string">&quot;PENDING&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>消息 ID，对。交换机，对。路由键，对。待发送，对。</p>
+<p>正文呢？</p>
+<p>我跑去翻收消息的测试。<code>VoucherOrderTimeoutConsumerTest</code> 里头，这条消息是哪儿来的？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">Message</span>(objectMapper.writeValueAsBytes(msg), properties);</span><br></pre></td></tr></table></figure>
+
+<p>我自己现写的。</p>
+<p>拿收消息的那个 <code>objectMapper</code> 写的。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">建单的测试      生产代码把正文写好了  →  我没看</span><br><span class="line">关单的测试      我要看正文了          →  我另写了一份</span><br></pre></td></tr></table></figure>
+
+<p>我看着这俩测试，想起上篇最后那个帮我填交易号的方法了。</p>
+<p>怎么每回轮到我扮演对面那个人，我都这么体贴啊。</p>
+<h3 id="这回你俩传一下"><a href="#这回你俩传一下" class="headerlink" title="这回你俩传一下"></a>这回你俩传一下</h3><p>我把 5821 的订单号、预约号、到期时间拎出来，塞进了 <code>OrderTimeoutWireTest</code>。版本号我特意填了个 3，原消息是 1。要是中途谁给我顺手填了个默认值，也能看出来。</p>
+<p>还用个假的 Mapper 接一下要插进数据库的那一行。写这行的 <code>createOrderTimeoutOutbox</code> 用项目里的真方法。JSON 这边起了个很小的 Spring 上下文，加载 Boot 的 <code>JacksonAutoConfiguration</code>。</p>
+<p>这回收的人就读刚才那行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">row</span> <span class="operator">=</span> first(mapper);</span><br><span class="line"><span class="type">var</span> <span class="variable">msg</span> <span class="operator">=</span> mapper.readValue(row.getPayloadJson(), VoucherOrderTimeoutMsg.class);</span><br></pre></td></tr></table></figure>
+
+<p>除了核对消息归谁，我还加了两句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">assertThat(msg.getTimeoutAt()).isEqualTo(DUE);</span><br><span class="line">assertThat(msg.getAttempt()).isZero();</span><br></pre></td></tr></table></figure>
+
+<p>另一个测试，再拿这份正文转出对象，让项目里那个 Publisher 构造第一次重试的消息。除了 <code>attempt</code> 从 0 变成 1，别的都得一样。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(mapper.readTree(retry.getBody())).isEqualTo(initial.deepCopy().put(<span class="string">&quot;attempt&quot;</span>, <span class="number">1</span>));</span><br></pre></td></tr></table></figure>
+
+<p>改之前，两条都报 <code>raw timestamp</code>。第二条连重试消息都没来得及造。</p>
+<p>改了哪儿呢？</p>
+<figure class="highlight diff"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="deletion">-                .setPayloadJson(JSONUtil.toJsonStr(timeoutMsg))</span></span><br><span class="line"><span class="addition">+                .setPayloadJson(objectMapper.writeValueAsString(timeoutMsg))</span></span><br></pre></td></tr></table></figure>
+
+<p>这个类里本来就注入了 <code>ObjectMapper</code>。方法签名补了 <code>throws JsonProcessingException</code>，写不出来就把异常往外抛，外面建单有 <code>@Transactional(rollbackFor = Exception.class)</code>。挨着它那句写 headers 的 <code>JSONUtil</code> 我都没动。</p>
+<p>这次 5821 在测试里写出来的到期时间长这样。</p>
+<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;timeoutAt&quot;</span><span class="punctuation">:</span> <span class="string">&quot;2026-12-16T06:03:53.153&quot;</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
+
+<p>还是那个早上六点零三分。我又让刚才那两个 JVM 都用 Jackson 写了一遍，再读回来。两回都是 <code>2026-12-16T06:03:53.153</code>。</p>
+<p>这串字儿后面没带 <code>Z</code>。我约定了这套环境里大家都按 UTC 读写，没给 <code>LocalDateTime</code> 变出个时区来。</p>
+<h3 id="能不能把后头那-153-给我去了？"><a href="#能不能把后头那-153-给我去了？" class="headerlink" title="能不能把后头那 .153 给我去了？"></a>能不能把后头那 .153 给我去了？</h3><p>我画这张表的时候真嫌它占地方。到了代码里，我可不敢给它省。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (command.getTimeoutAt() != <span class="literal">null</span></span><br><span class="line">        &amp;&amp; effectiveTimeoutAt != <span class="literal">null</span></span><br><span class="line">        &amp;&amp; !sameMillis(command.getTimeoutAt(), effectiveTimeoutAt)) &#123;</span><br><span class="line">    <span class="keyword">return</span> CloseTimeoutResult.skipped(<span class="string">&quot;timeoutAt不匹配，旧消息失效&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>拿 5821 推一遍。假如我给它改成个只写到秒的字符串，收的人也读懂了，给我读成 <code>06:03:53.000</code>。数据库里呢？<code>06:03:53.153</code>。</p>
+<p>按这几行，哪怕晚两个钟头送来，照样跳过。它拿消息上的时间跟订单上的时间比，看看还是不是同一次到期。至于现在几点了，在这段下面才问。</p>
+<p>我前面还琢磨，干脆教 Jackson 认一下那十三位的数，来了就按 UTC 转，行不行？</p>
+<p>我把项目里的 <code>sameMillis</code> 原样拎出来，拿刚才上海时区写出来的 <code>1797372233153</code> 试了下。按 UTC 转完，再跟订单上的时间比。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">消息    2026-12-15T22:03:53.153</span><br><span class="line">订单    2026-12-16T06:03:53.153</span><br><span class="line">结果    false</span><br></pre></td></tr></table></figure>
+
+<p>后头那点儿 <code>.153</code> 我倒是给人家留得好好的。</p>
+<p><strong>日子给人家换了。</strong></p>
+<p>按上海时区还原，再比一回，<code>sameMillis</code> 就给我回了个 <code>true</code>。可光看这十三位，我上哪儿知道当时发消息的那个 JVM 用的哪儿的钟啊？</p>
+<p>丢了那 153 毫秒，跟差了八个钟头，在这几行代码里倒是殊途同归，都得当旧消息跳过。</p>
+<p>时间我真转了，<code>sameMillis</code> 也真跑了。往下跳过关单这一步，是我照代码推的。原来那六条在读 JSON 的时候就报错了，一条都没走到这儿。</p>
+<p>改完初发正文，这次新加的 2 条，加上另外四个测试类里原有的 16 条，一共 18 条，全过了。</p>
+<p>哎，写到这儿，我差点儿就想收工了。</p>
+<p>可是，刚才这个新测试里连个 RabbitMQ 都没有。我上哪儿看一分钟以后消息去哪儿了？</p>
+<h2 id="这条消息正常走一趟，要死几回？"><a href="#这条消息正常走一趟，要死几回？" class="headerlink" title="这条消息正常走一趟，要死几回？"></a>这条消息正常走一趟，要死几回？</h2><p>前面有个地方我一直没提。</p>
+<p>5821 出错了，为什么 <code>dlq</code> 里一条都没有？</p>
+<p>得把这几条队列画一下。还是拿刚才那套一分钟的配置。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">初发  →  delay  ── 待 60 秒，过期 ──┐</span><br><span class="line">                                   ├──→  close  →  Listener</span><br><span class="line">重试  →  retry  ── 待 60 秒，过期 ──┘</span><br></pre></td></tr></table></figure>
+
+<p><code>delay</code> 队列后面接的什么？我把 <code>RabbitMqConfig</code> 里的几行贴出来。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> QueueBuilder.durable(Q_ORDER_TIMEOUT_DELAY)</span><br><span class="line">        .withArgument(<span class="string">&quot;x-message-ttl&quot;</span>, Math.max(<span class="number">0L</span>, timeoutMinutes) * <span class="number">60_000L</span>)</span><br><span class="line">        .withArgument(<span class="string">&quot;x-dead-letter-exchange&quot;</span>, EX_ORDER_TIMEOUT)</span><br><span class="line">        .withArgument(<span class="string">&quot;x-dead-letter-routing-key&quot;</span>, RK_ORDER_TIMEOUT_CLOSE)</span><br><span class="line">        .build();</span><br></pre></td></tr></table></figure>
+
+<p>最后那个词，<code>CLOSE</code>。</p>
+<p>消息在 <code>delay</code> 里待到过期，RabbitMQ 把它当死信，按我配的路由键往 <code>close</code> 送。我的 Listener 就在 <code>close</code> 上等它。<code>retry</code> 的出口也通这儿。这里用的是 RabbitMQ 的<a target="_blank" rel="noopener" href="https://www.rabbitmq.com/docs/4.2/ttl">消息 TTL</a>和<a target="_blank" rel="noopener" href="https://www.rabbitmq.com/docs/4.2/dlx">死信交换机</a>。</p>
+<p>也就是说，我规规矩矩地关一张完全没出过毛病的订单，消息来的路上就已经当过一回死信了（笑）。</p>
+<p>至于名字里真写着 <code>dlq</code> 的那个队列，谁往里送？</p>
+<p>前面那句 <code>publishDlqAndWaitConfirm</code>，应用自己发。比方说这条消息我读懂了，去查支付，每回都告诉我结果未知，重试次数用完了，得留给人看。</p>
+<p>5821 呢？连 <code>msg</code> 都没拿到。它走的是另一条路，记解析失败，<code>basicAck</code>，返回。</p>
+<p>我这里没抓 ACK 协议帧。能对起来的是代码、六条落库的失败记录、六次返回和队列读数。多说一句，前面那个 <code>recordFailLog</code> 其实有个布尔返回值，写失败了能返回 <code>false</code>，解析失败这条分支没接。<strong>这回六条都查着了。</strong> 至于失败表也写不进去的时候能不能把证据留住，我可不敢拿这六条给它打包票。</p>
+<p>再回头看 5821 那个 <code>1797401033153</code> 就特别有意思。</p>
+<p>RabbitMQ 要让它在队列里待一分钟，读哪个数？</p>
+<p><code>60000</code>。</p>
+<p>我的关单代码要知道这条消息说的是订单的哪一次到期，得读哪个数？</p>
+<p><code>1797401033153</code>。</p>
+<p>前一个配在队列上。后一个躺在正文里。RabbitMQ 把前一个数用得明明白白，哪儿用得着先替我把后一个数转成 Java 对象啊。</p>
+<p>所以前面那张表，我用「进 Listener 的时间」减「订单到期时间」，差了两秒上下。订单写好，Outbox 再发出去，消息才进队列。这两秒不能全算成 RabbitMQ 迟到的。</p>
+<h2 id="改完，再等一分钟"><a href="#改完，再等一分钟" class="headerlink" title="改完，再等一分钟"></a>改完，再等一分钟</h2><p>另外起一套干净的环境，还是那六种情况，重新下单。<strong>下面换订单号了。</strong> 没捞前面那六条出来改。</p>
+<p>还是等应用停了，看 <code>delay</code> 里留着六条，再启动应用。没手动调 Listener。</p>
+<p>这回我先去看 4828。跟前面 5821 一样，设定是这人付了，我故意不给他送通知。查单的本地替身那边给他备了个 <code>SUCCESS</code>。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">06:30:31.075      订单到期</span><br><span class="line">06:30:33.137826   进 Listener</span><br><span class="line">06:30:33.143446   query ... SUCCESS</span><br><span class="line">06:30:33.175914   timeout ... success=false skipped=true retry=false</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>钱都查回来了，你给我个 <code>success=false</code>？</p>
+<h3 id="你问它干吗来了"><a href="#你问它干吗来了" class="headerlink" title="你问它干吗来了"></a>你问它干吗来了</h3><p>我去翻关单明细，还真给我记了个 <code>SKIPPED</code>。</p>
+<table>
+<thead>
+<tr>
+<th>订单</th>
+<th>关单结果</th>
+<th>发生在哪一步</th>
+<th>明细里记的原订单状态</th>
+<th>原预约状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4828</td>
+<td>SKIPPED</td>
+<td>PAYMENT_SUCCESS_RECOVER</td>
+<td>INIT</td>
+<td>ORDER_CREATED</td>
+</tr>
+</tbody></table>
+<p>再换个连接，直接去查订单、支付单、预约和券实例。</p>
+<table>
+<thead>
+<tr>
+<th>订单</th>
+<th>订单状态</th>
+<th>支付状态</th>
+<th>预约状态</th>
+<th>券实例 ID</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4828</td>
+<td>PAID</td>
+<td>PAY_SUCCESS</td>
+<td>ISSUED</td>
+<td>7584153895245447199</td>
+</tr>
+</tbody></table>
+<p>发了。</p>
+<p>它是来<strong>关单</strong>的。查到人家已经付了，走支付成功的恢复流程，把券给人家发了。那关单这件事可不得赶紧给我跳过去嘛。</p>
+<p>我要是对着第一张表断言「超时任务执行完了，这单还没付」，又得多写一篇博客。</p>
+<h3 id="那张真没付钱的呢？"><a href="#那张真没付钱的呢？" class="headerlink" title="那张真没付钱的呢？"></a>那张真没付钱的呢？</h3><p>9424。</p>
+<p>先看这张单子的几行日志。去掉前缀，单号缩短，留着时间。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">06:30:35.211466   listener   9424   attempt=0</span><br><span class="line">06:30:35.215829   query      ...    NOTPAY</span><br><span class="line">06:30:35.215918   close      ...</span><br><span class="line">06:30:35.237496   timeout    9424   success=true skipped=false retry=false</span><br><span class="line">06:30:35.237920   lost response after successful close 9424</span><br><span class="line"></span><br><span class="line">06:31:35.252021   listener   9424   attempt=1</span><br><span class="line">06:31:35.263135   timeout    9424   success=true skipped=false retry=false</span><br></pre></td></tr></table></figure>
+
+<p>谁把它的返回值弄丢了？</p>
+<p>还是我。</p>
+<p>这次我没像<a href="/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/" title="BugFix｜Redis 扣了库存，数据库却什么都没有">第四篇</a>那样把 Java 进程杀了。我给关单方法外头套了个切面，等它真干完了，拿到成功结果，指定这张订单，扔一次异常。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span>(result.isSuccess() &amp;&amp; Files.deleteIfExists(Path.of(<span class="string">&quot;lost-result-&quot;</span>+msg.getOrderId())))&#123;</span><br><span class="line">  log(<span class="string">&quot;lost response after successful close &quot;</span>+msg.getOrderId());</span><br><span class="line">  <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;isolated loss of response&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>删的是我留在实验目录里的一个空文件，让它只捣一次乱。丢在关单服务把结果交还给 Listener 这一步。没去拔 RabbitMQ 的网线，也没模拟支付平台关完单以后断网。</p>
+<p>这回 Listener 手里有 <code>msg</code>。关单方法往外抛了异常，它把这次记成 <code>CONSUME_TIMEOUT_MESSAGE</code>，让刚才那个终于有活儿干了的 Publisher 发一条 <code>attempt=1</code> 的消息去 <code>retry</code>。发布确认拿到了，再 ACK 手上这条。发不成走 <code>basicNack(deliveryTag, false, true)</code>，让原消息重新入队。两边的确认，RabbitMQ <a target="_blank" rel="noopener" href="https://www.rabbitmq.com/docs/4.2/confirms">分开讲的</a>。</p>
+<p>隔了 <code>60040.555</code> 毫秒，同一个消息 ID，又来了一次。</p>
+<p>我先去日志里数了数调渠道关单的那行 <code>close</code>。</p>
+<p>光搜 <code>close</code> 还真能搜出来两行。往下一看，第二行是我自己打的 <code>lost response after successful close</code>。</p>
+<p>真叫渠道替身去关单的，只有 <code>06:30:35.215918</code> 那一行。第二回连 <code>query</code> 都没叫。</p>
+<p>又数了数关单明细里的 <code>SUCCESS</code>。</p>
+<p>两条。</p>
+<p>赶紧去看库存。</p>
+<table>
+<thead>
+<tr>
+<th>9424</th>
+<th align="right">到期前</th>
+<th align="right">头一回处理完</th>
+<th align="right">又来一回</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MySQL 库存</td>
+<td align="right">9</td>
+<td align="right">10</td>
+<td align="right">10</td>
+</tr>
+<tr>
+<td>Redis 库存</td>
+<td align="right">9</td>
+<td align="right">10</td>
+<td align="right">10</td>
+</tr>
+<tr>
+<td>MySQL 已占配额</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>Redis 已占配额</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>Redis 回补完成标记</td>
+<td align="right">无</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+<p>还好，没给我写成<a href="/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/" title="BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？">第二篇</a>。</p>
+<p>第二回进来，代码先对订单的到期版本、到期时间，时间对到毫秒，没到点也不让关。接着看订单，<code>CLOSED</code>。再看它那笔预约，也是 <code>CLOSED</code>。</p>
+<p>那直接打个 <code>return</code>？</p>
+<p>这里我还真留了点儿活儿。MySQL 里把单关了，Redis 里那份预扣退没退，得另外管。两边都读到 <code>CLOSED</code>，还要走 <code>finalizeRedisHoldAfterOrderClosed</code> 收一下尾。收完也能记一条成功明细。</p>
+<p>这回我捣乱捣得比较晚，第一次库存就已经退好了。第二次回来，那两条 <code>SUCCESS</code> 的订单号一模一样。</p>
+<p>要是拿条 SQL 数数成功记录，恭喜我，关了两次。</p>
+<p>把库存从头到尾看一遍，退了一份。</p>
+<h2 id="还差四张，去哪儿了？"><a href="#还差四张，去哪儿了？" class="headerlink" title="还差四张，去哪儿了？"></a>还差四张，去哪儿了？</h2><p>先把六张都列上。前面那位查支付结果的老兄，我又去问了他一遍。</p>
+<table>
+<thead>
+<tr>
+<th>订单</th>
+<th>我给它安排的事儿</th>
+<th align="right">Listener 收了几次</th>
+<th>查支付结果</th>
+<th>最后读到的预约</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>4826</td>
+<td>正常付钱，正常发券</td>
+<td align="right">1</td>
+<td>没查</td>
+<td>ISSUED</td>
+</tr>
+<tr>
+<td>4828</td>
+<td>付了，没给通知</td>
+<td align="right">1</td>
+<td>SUCCESS</td>
+<td>ISSUED</td>
+</tr>
+<tr>
+<td>9423</td>
+<td>头一次查的时候抛异常</td>
+<td align="right">2</td>
+<td>TEMP → SUCCESS</td>
+<td>ISSUED</td>
+</tr>
+<tr>
+<td>9424</td>
+<td>没付，关完单我把返回值弄丢了</td>
+<td align="right">2</td>
+<td>NOTPAY</td>
+<td>CLOSED</td>
+</tr>
+<tr>
+<td>9425</td>
+<td>每次都告诉它我也不知道</td>
+<td align="right">6</td>
+<td>UNKNOWN × 6</td>
+<td>ORDER_CREATED</td>
+</tr>
+<tr>
+<td>9426</td>
+<td>券插进去了，后面出错了</td>
+<td align="right">1</td>
+<td>没查</td>
+<td>ISSUED</td>
+</tr>
+</tbody></table>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">Listener    1 + 1 + 2 + 2 + 6 + 1 = 13</span><br><span class="line">查支付结果  0 + 1 + 2 + 1 + 6 + 0 = 10</span><br></pre></td></tr></table></figure>
+
+<p>头六条收完，<code>retry</code> 里实打实地躺了三条。9423、9424、9425，一人一条。</p>
+<p>9423 头一次进来是 <code>06:30:35.107106</code>，第二次 <code>06:31:35.214367</code>。隔了 <code>60107.261</code> 毫秒。这回查着钱了，跟 4828 一样，给人家发券，关单跳过。</p>
+<p>9425 又贡献了四次重试。七条重试的正文我都去对了。字段顺序、空格不管，按整数核对那两个长 ID，连同消息 ID、到期时间、版本号、<code>traceId</code>，跟各自的头一条都一样。就 <code>attempt</code> 往上加。</p>
+<h3 id="怎么还允许它查六次？"><a href="#怎么还允许它查六次？" class="headerlink" title="怎么还允许它查六次？"></a>怎么还允许它查六次？</h3><p>我配的上限是 5。第一次收到的时候，<code>attempt</code> 是 0。</p>
+<table>
+<thead>
+<tr>
+<th>9425 的 attempt</th>
+<th>查到什么</th>
+<th>失败表怎么记</th>
+<th>接下来</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0、1、2、3、4</td>
+<td>每回都是 UNKNOWN</td>
+<td>五条 RETRY_SCHEDULED</td>
+<td>各发一次重试</td>
+</tr>
+<tr>
+<td>5</td>
+<td>还是 UNKNOWN</td>
+<td>MANUAL &#x2F; PENDING</td>
+<td>发往 dlq，等人工核查</td>
+</tr>
+</tbody></table>
+<p>代码里，最后这回要记下人工待处理、往 <code>dlq</code> 发布并拿到确认，才给原消息 ACK。两步里有一步没办成，就 NACK 重新入队。</p>
+<p>这轮走到这一步的只有 9425。<code>06:35:36</code> 看队列，<code>delay</code>、<code>close</code>、<code>retry</code> 都空了，<code>dlq</code> 有 1 条待取。我没把它捞出来再读一遍，靠的是这笔的失败记录、发布逻辑和队列读数互相核对。</p>
+<p>9424 和 9425，我都没给它们送支付成功通知。</p>
+<p>9424 查了一次，退了。9425 查了六次，没退。</p>
+<p>一个说「没付」，一个说「不知道」。</p>
+<p>再问五遍「不知道」，也凑不出一个「没付」来啊。</p>
+<p>9425 的订单还在 <code>INIT</code>，支付单 <code>PREPAY_CREATED</code>，预约 <code>ORDER_CREATED</code>。没发券，库存 9，配额占着 1。我验到这儿。谁后来去核的、钱到底付没付，我手里没这个结果。</p>
+<h3 id="9426-连查都没查，哪儿来的券？"><a href="#9426-连查都没查，哪儿来的券？" class="headerlink" title="9426 连查都没查，哪儿来的券？"></a>9426 连查都没查，哪儿来的券？</h3><p>这张跟刚才那几张一块儿跑，翻的是同一份日志。它还兼了隔壁一项支付补偿实验的差事，编号 FA03。</p>
+<p>我在人家把券实例插进去以后，故意让它出了一回错。</p>
+<p>第一次读数据库，支付已经成功。券实例也有了，尾号 9432。预约上留着个 <code>instance_id</code>，空的。支付通知的处理状态 <code>FAILED</code>。</p>
+<p>轮到超时消息，订单已经是 <code>PAID</code>，跳过。</p>
+<p>那这个空谁填的？</p>
+<table>
+<thead>
+<tr>
+<th>我去看的时候</th>
+<th>支付补偿任务</th>
+<th>预约</th>
+<th>预约关联的券</th>
+<th>原通知处理状态</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>超时消息来之前</td>
+<td>PENDING</td>
+<td>ORDER_CREATED</td>
+<td>NULL</td>
+<td>FAILED</td>
+</tr>
+<tr>
+<td>头六条都收完</td>
+<td>PENDING</td>
+<td>ORDER_CREATED</td>
+<td>NULL</td>
+<td>FAILED</td>
+</tr>
+<tr>
+<td>06:31:36 再查</td>
+<td>SUCCESS</td>
+<td>ISSUED</td>
+<td>9432</td>
+<td>FAILED</td>
+</tr>
+<tr>
+<td>06:35:36 再查</td>
+<td>SUCCESS</td>
+<td>ISSUED</td>
+<td>9432</td>
+<td>FAILED</td>
+</tr>
+<tr>
+<td>把原通知合法重送一遍以后</td>
+<td>SUCCESS</td>
+<td>ISSUED</td>
+<td>9432</td>
+<td>SUCCESS</td>
+</tr>
+</tbody></table>
+<p>我又去翻了翻后台扫支付补偿任务的日志。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">06:31:00.027880   compensate begin</span><br><span class="line">06:31:00.057741   compensate end</span><br></pre></td></tr></table></figure>
+
+<p>补偿任务那行记录上，<code>SUCCESS</code>，更新时间 <code>06:31:00.033</code>。我把预约关联的券实例 ID 跟出错那会儿已经插进去的那张对了一下。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">7584153637547409432</span><br><span class="line">7584153637547409432</span><br></pre></td></tr></table></figure>
+
+<p>还是它。</p>
+<p>我把原通知重送一遍，最后一列才变成 <code>SUCCESS</code>。再看发出去的四张券，还是原来那四张。</p>
+<p>写到这儿，我发现我这篇里单一个「成功」，都得问好几遍。</p>
+<p>谁成功了？</p>
+<h2 id="这次实际测到了哪儿"><a href="#这次实际测到了哪儿" class="headerlink" title="这次实际测到了哪儿"></a>这次实际测到了哪儿</h2><p>翻的是两轮隔离实验。出错那轮的代码是 <code>899b51a</code>，改初发正文那笔提交是 <code>c02e707</code>。实验都在 12 月 16 号做的，用的 RabbitMQ 4.2.5。写博客的时候我又把日志、当时查出来的表和代码对了一遍。没拿真金白银试。</p>
+<ul>
+<li>前面那批跑出六条解析错误的实验是 <code>run2</code>。<code>run1</code> 读日志的时候文件还没建好，一单都没下就退出了。<code>run2</code> 给自己留了 185 秒，存了 232 次状态采样。脚本退出码 0，FA04 判了失败。</li>
+<li>项目里另有个每分钟跑的关单兜底扫描，要等订单过期再满 5 分钟才够时间条件。拿 5821 算，得等到 <code>06:08:53.153</code>。我前面那次 <code>06:06:07</code> 的读数还够不着。能说的是这条消息没能触发关单，说它以后永远关不掉，我没测到。</li>
+<li>改完那轮，六条初发进 Listener 的时间比各自订单到期晚 <code>2021.106</code> 到 <code>2113.401</code> 毫秒。389 次状态采样里没看见提前关单。两轮都把订单等待缩到了 1 分钟，重试还是 60 秒，没把默认的 15 分钟从头到尾再等一遍。</li>
+<li>最终验收沿用了改完这批六单的记录，没把它又算一遍。修的是全新环境里往后写的消息。开头那六条，失败就失败了，没给它改正文，也没加个专门读旧时间戳的分支再送一回。</li>
+</ul>
+<h2 id="面试的时候要是问到这个"><a href="#面试的时候要是问到这个" class="headerlink" title="面试的时候要是问到这个"></a>面试的时候要是问到这个</h2><blockquote>
+<p>我碰到过一次，RabbitMQ 的延迟消息按配置到了关单队列，消费方法也正常返回，但查支付的调用一次都没发生。我按消息 ID 把 Outbox、Listener 收到的正文和失败记录串起来，发现初发用 Hutool 把到期时间写成了毫秒数，消费端的 Jackson 读不进 LocalDateTime。解析失败分支记完日志就 ACK，业务重试根本进不去。我把初发改用跟重试、消费一致的 Jackson 配置，让测试直接读生产方法写出的正文。再过真实队列，故意把一次关单成功的返回值弄丢，重试回来，渠道只关了一次，库存只退了一份。支付结果一直未知的那单，重试耗尽留给人工核查。</p>
+</blockquote>
+<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>我把两次查 RabbitMQ 的结果并排放了一下。只看这四条队列里还剩几条待取的。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th align="right">delay</th>
+<th align="right">close</th>
+<th align="right">retry</th>
+<th align="right">dlq</th>
+<th>验收</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>改之前</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td>没过</td>
+</tr>
+<tr>
+<td>改完</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td>过了</td>
+</tr>
+</tbody></table>
+<p>我九月份写那篇博客的时候，要是有人告诉我，再过三个月，我会坐在电脑跟前，等着死信队列里多出一条消息。</p>
+<p>我肯定得问问他。</p>
+<p>哪一条啊？</p>
+<p>9425。</p>
+<hr>
+<p>哎，我刚才把六张订单的订单号、预约号、券实例 ID 都翻了个遍。有一列我从头到尾没往表里贴。</p>
+<p><code>user_id</code>。</p>
+<p>你们猜猜，改完以后这六张订单，一共几个人下的？</p>
+<p>一个。</p>
+<p>倒也不用夸我这个测试用户消费能力强。</p>
+<p>我做下一项实验的时候，去注册了第二个。</p>
+<p>发验证码，200。</p>
+<p>拿着验证码去登录。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">HTTP 500</span><br></pre></td></tr></table></figure>
+
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+          <div class="followme">
+  <span>欢迎关注我的其它发布渠道</span>
+
+  <div class="social-list">
+
+      <div class="social-item">
+          <a target="_blank" class="social-link" href="/atom.xml">
+            <span class="icon">
+              <i class="fa fa-rss"></i>
+            </span>
+
+            <span class="label">RSS</span>
+          </a>
+      </div>
+  </div>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
+              <a href="/tags/RabbitMQ/" rel="tag"># RabbitMQ</a>
+              <a href="/tags/Jackson/" rel="tag"># Jackson</a>
+              <a href="/tags/%E5%BB%B6%E8%BF%9F%E9%98%9F%E5%88%97/" rel="tag"># 延迟队列</a>
+              <a href="/tags/LocalDateTime/" rel="tag"># LocalDateTime</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2026/12/25/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%B9%B3%E5%AE%89%E5%A4%9C%EF%BC%8C%E6%88%91%E7%BB%99%E4%B8%80%E4%B8%AA%E8%A2%AB%E5%85%B3%E5%81%9C%E7%9A%84-AI-%E5%BD%93%E4%BA%86%E4%B8%80%E5%9B%9E%E9%82%AE%E5%B7%AE/" rel="prev" title="日常记录｜平安夜，我给一个已经结束运行的子代理当了一回邮差">
+                  <i class="fa fa-angle-left"></i> 日常记录｜平安夜，我给一个已经结束运行的子代理当了一回邮差
+                </a>
+            </div>
+            <div class="post-nav-item">
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">之瑞</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/" rel="noopener" target="_blank">NexT.Gemini</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="christmas-tree-tools">
+  <button class="back-to-top christmas-back-to-top" type="button" aria-label="点亮圣诞树回到顶部" title="点亮圣诞树回到顶部">
+    
+    <span class="christmas-scroll-percent" aria-hidden="true">0%</span>
+    <i class="christmas-star-topper" aria-hidden="true">✦</i>
+    <i class="christmas-tree-face" aria-hidden="true">🎄</i>
+  </button>
+  <button class="christmas-gift-toggle" type="button" aria-label="打开圣诞彩蛋" aria-expanded="false" aria-controls="christmas-gift-panel">
+    <span aria-hidden="true">🎁</span>
+  </button>
+  <div class="christmas-gift-panel" id="christmas-gift-panel" hidden>
+    <p class="christmas-top-tip">点亮圣诞树回到顶部 ↑</p>
+    <p class="christmas-greeting">圣诞快乐，拆份冬夜签～</p>
+    <div class="christmas-gift-actions">
+      <button type="button" data-christmas-action="wish">🎁 拆圣诞签</button>
+      <button type="button" data-christmas-action="snow" aria-pressed="false">❄️ 暂停飘雪</button>
+    </div>
+    <p class="christmas-reply" role="status" aria-live="polite" aria-atomic="true">冬夜炉火 · 愿岁末常暖。</p>
+  </div>
+  <div class="christmas-sparkles" aria-hidden="true"></div>
+</div>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+<script src="/js/click-snow-v1.js?v=30001c466849" data-mouse-effect="snow" defer></script><snow-fall count="38" mobile-count="16"></snow-fall>
+<div class="seasonal-edge-scene" aria-hidden="true">
+  <span class="christmas-edge-star">✦</span>
+  <span class="christmas-edge-flake">❄</span>
+</div>
+<script src="/js/snow-fall.js?v=841b96bee3f3" defer></script><script src="/js/christmas-tree.js?v=d0d3526cdcff" defer></script>
+</body>
+</html>
