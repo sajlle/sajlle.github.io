@@ -11,7 +11,26 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-27T13:40:44.000Z</updated>
+  <updated>2026-12-27T19:46:48.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="脑洞" scheme="https://sajlle.github.io/categories/%E8%84%91%E6%B4%9E/"/>
+    <category term="当公司变成自己最不想变成的样子" scheme="https://sajlle.github.io/tags/%E5%BD%93%E5%85%AC%E5%8F%B8%E5%8F%98%E6%88%90%E8%87%AA%E5%B7%B1%E6%9C%80%E4%B8%8D%E6%83%B3%E5%8F%98%E6%88%90%E7%9A%84%E6%A0%B7%E5%AD%90/"/>
+    <id>https://sajlle.github.io/2026/12/27/%E8%84%91%E6%B4%9E%EF%BD%9C%E5%81%87%E5%A6%82%E4%B8%89%E5%A4%A7-AI-%E5%85%AC%E5%8F%B8%E5%BC%80%E5%A7%8B%E7%9B%B4%E6%92%AD%E5%B8%A6%E8%B4%A7%EF%BC%8C%E6%88%91%E5%A4%A7%E6%A6%82%E8%BF%98%E6%98%AF%E4%BC%9A%E4%BB%98%E6%AC%BE/</id>
+    <link href="https://sajlle.github.io/2026/12/27/%E8%84%91%E6%B4%9E%EF%BD%9C%E5%81%87%E5%A6%82%E4%B8%89%E5%A4%A7-AI-%E5%85%AC%E5%8F%B8%E5%BC%80%E5%A7%8B%E7%9B%B4%E6%92%AD%E5%B8%A6%E8%B4%A7%EF%BC%8C%E6%88%91%E5%A4%A7%E6%A6%82%E8%BF%98%E6%98%AF%E4%BC%9A%E4%BB%98%E6%AC%BE/"/>
+    <published>2026-12-27T19:46:48.000Z</published>
+    <summary>
+      <![CDATA[<p>同一时间：三大 AI 公司直播带货实录</p>
+<p>系列：当 AI 公司变成自己最不想变成的样子 · 特别篇</p>
+<p>本文为虚构喜剧，直播情节、人物对白及成交数据均属戏仿。</p>
+<p>一、Google DeepMind 直播间</p>
+<p>（背景墙上挂着「感恩回馈，科技普惠」。2024 年诺贝尔化学奖得主 Demis Hassabis 和 John Jumper 分坐主播两侧，]]>
+    </summary>
+    <title>脑洞｜假如三大 AI 公司开始直播带货，我大概还是会付款</title>
+    <updated>2026-12-27T19:46:48.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -83,9 +102,9 @@
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
     <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
-    <category term="幂等" scheme="https://sajlle.github.io/tags/%E5%B9%82%E7%AD%89/"/>
     <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
     <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
+    <category term="幂等" scheme="https://sajlle.github.io/tags/%E5%B9%82%E7%AD%89/"/>
     <category term="支付回调" scheme="https://sajlle.github.io/tags/%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83/"/>
     <id>https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/</id>
     <link href="https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/"/>
@@ -559,22 +578,5 @@
     </summary>
     <title>占星故事｜一颗阿修罗的头颅，落到祖先的王座上</title>
     <updated>2026-12-02T14:13:44.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="快递" scheme="https://sajlle.github.io/tags/%E5%BF%AB%E9%80%92/"/>
-    <category term="生活" scheme="https://sajlle.github.io/tags/%E7%94%9F%E6%B4%BB/"/>
-    <id>https://sajlle.github.io/2026/12/02/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%BF%AB%E9%80%92%E6%8B%BF%E5%9B%9E%E6%9D%A5%E4%BA%86%EF%BC%8C%E5%8D%88%E9%A5%AD%E8%BF%98%E6%B2%A1%E5%90%83%EF%BC%8C%E9%A1%BA%E5%98%B4%E7%9E%8E%E6%89%AF%E5%87%A0%E5%8F%A5%EF%BC%9F/</id>
-    <link href="https://sajlle.github.io/2026/12/02/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%BF%AB%E9%80%92%E6%8B%BF%E5%9B%9E%E6%9D%A5%E4%BA%86%EF%BC%8C%E5%8D%88%E9%A5%AD%E8%BF%98%E6%B2%A1%E5%90%83%EF%BC%8C%E9%A1%BA%E5%98%B4%E7%9E%8E%E6%89%AF%E5%87%A0%E5%8F%A5%EF%BC%9F/"/>
-    <published>2026-12-02T12:31:59.000Z</published>
-    <summary>
-      <![CDATA[<p>今天这边的天晴的很好。正好到了冬天，小区银杏树落叶铺到地上，很好看～<br>抬头一看，才觉得，哎，这不就是我上学的时候，觉得很温馨的住所吗？<br>顺路一瞥，忽然看到了某种小时候的幻想，其实已经存在于我所居的地方了。</p>
-<p>快递拿到了，还是动态血糖仪+袜子+棉拖+一些其他的杂七杂八的生活小物品。<br>袜子和棉拖给我的感觉是，价格比去年低，但是质量比去年好了。去年冬天我买了一个棉拖，]]>
-    </summary>
-    <title>日常记录｜快递拿回来了，午饭还没吃，顺嘴瞎扯几句？</title>
-    <updated>2026-12-02T12:31:59.000Z</updated>
   </entry>
 </feed>
