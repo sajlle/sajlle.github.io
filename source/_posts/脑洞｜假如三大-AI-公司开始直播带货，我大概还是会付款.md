@@ -346,7 +346,7 @@ Sam：对了，通知投资人，我们的 GPU 又不够了。
 
 感谢 Google 旗下的 Gemini 为 OpenAI 篇提供创作灵感。
 
-感谢 OpenAI 旗下的 ChatGPT 为 Anthropic 篇提供创作灵感，并承担全文的审校工作。
+感谢 OpenAI 旗下的 ChatGPT 为 Anthropic 篇提供创作灵感。
 
 本次创作采用交叉评议机制，三家公司均未参与对自身的初稿批判。
 
