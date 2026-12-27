@@ -342,11 +342,11 @@ Sam：对了，通知投资人，我们的 GPU 又不够了。
 
 ## 致谢
 
-感谢 OpenAI 协助完成 Anthropic 篇的构思。
+感谢 OpenAI 协助完成 Anthropic 篇的构思和撰写。
 
 感谢 Anthropic 在账号停用前协助完成 Google 篇初稿，并提供第一手研究资料。
 
-感谢 Google 协助完成 OpenAI 篇的撰写，并负责全文（含 Google 篇）的终稿排版。
+感谢 Google 协助完成 OpenAI 篇的构思和撰写。
 
 三家公司均未向作者支付任何费用。
 
