@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=7b0d9562d0a5">
+<link rel="stylesheet" href="/css/main.css?v=eafea378773f">
 
 
 
@@ -200,7 +200,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">283</span>
+          <span class="site-state-item-count">285</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -211,7 +211,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">348</span>
+        <span class="site-state-item-count">350</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -231,6 +231,1072 @@
     </div>
 
     <div class="main-inner index posts-expand">
+
+    
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/28/BugFix%EF%BD%9C%E6%88%91%E6%8A%8A-instance_id-%E6%94%B9%E4%BA%86%E4%B8%AA%E5%90%8D%E5%AD%97%EF%BC%8CFlyway-%E6%80%8E%E4%B9%88%E8%BF%98%E7%BB%99%E6%88%91%E6%8A%A5%E4%BA%86%E4%B8%AA-PASS%EF%BC%9F/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content=" | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          <a href="/2026/12/28/BugFix%EF%BD%9C%E6%88%91%E6%8A%8A-instance_id-%E6%94%B9%E4%BA%86%E4%B8%AA%E5%90%8D%E5%AD%97%EF%BC%8CFlyway-%E6%80%8E%E4%B9%88%E8%BF%98%E7%BB%99%E6%88%91%E6%8A%A5%E4%BA%86%E4%B8%AA-PASS%EF%BC%9F/" class="post-title-link" itemprop="url">BugFix｜我把 instance_id 改了个名字，Flyway 怎么还给我报了个 PASS？</a>
+        </h2>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-28 10:15:11" itemprop="dateCreated datePublished" datetime="2026-12-28T10:15:11+00:00">2026-12-28 10:15:11</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/BugFix/" itemprop="url" rel="index"><span itemprop="name">BugFix</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+          <h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>我把预约表里的 <code>instance_id</code> 改名叫 <code>previous_instance_id</code>。Flyway 校验了 53 个版本，过了。让 Spring Boot 把数据库初始化那一段再跑一遍，也过了。我的测试挂了。</li>
+<li>写这篇的时候，我又起了个小库。表没动，给建表脚本加了一行注释，<code>-- 我什么也没改</code>。这回 Flyway 不干了。</li>
+<li>回到 R12 那批隔离测试库，挑两个出来查迁移历史。V50 的文件名一样，校验和一样，<code>success</code> 都是 1。一个库里，V50 给我加了个 <code>BIGINT</code>。另一个库里，V50 给我查了个 1。</li>
+</ul>
+<h2 id="上一篇最后那四个字母，谁打的？"><a href="#上一篇最后那四个字母，谁打的？" class="headerlink" title="上一篇最后那四个字母，谁打的？"></a>上一篇最后那四个字母，谁打的？</h2><a href="/2026/12/27/BugFix%EF%BD%9C%E7%AC%AC%E4%B8%80%E4%B8%AA%E7%94%A8%E6%88%B7%E6%B3%A8%E5%86%8C%E6%88%90%E5%8A%9F%EF%BC%8C%E7%AC%AC%E4%BA%8C%E4%B8%AA%E7%9B%B4%E6%8E%A5-500/" title="BugFix｜第一个用户注册成功，第二个直接 500">上一篇</a>写到最后，我把预约表里发券用的那一列改了个名字，问 Flyway，校验过得了吗？
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">PASS</span><br></pre></td></tr></table></figure>
+
+<p>我去翻了下当时的日志，想把 Flyway 回我的那行原话摘过来。</p>
+<p>翻到了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">12:38:06.978 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 53 migrations (execution time 00:00.006s)</span><br><span class="line">R12 READ &#123;&quot;data&quot;:&quot;PASS&quot;,&quot;phase&quot;:&quot;drift-validate&quot;,&quot;scenario&quot;:&quot;r12_lost&quot;&#125;</span><br></pre></td></tr></table></figure>
+
+<p>哎，怎么是 <code>R12 READ</code>？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">latest.validate();</span><br><span class="line">emit(name,<span class="string">&quot;drift-validate&quot;</span>,<span class="string">&quot;PASS&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p><strong>我打的。</strong></p>
+<p>哈哈哈哈哈。</p>
+<p>我这项目里，建表、添列这些 SQL 文件，前头都编了号，V1、V2，一直编到 V53。Flyway 管着按版本跑这些文件，跑完往库里的 <code>flyway_schema_history</code> 记一笔。</p>
+<p><code>latest</code> 是我配到 V53 的那个 Flyway 对象。<code>validate()</code> 返回值是 <code>void</code>。它没抛异常，往下走了一行，我给它打了个 <code>PASS</code>。</p>
+<p>我还挺严谨的，怕它没看清，后头又让它校验了一回。</p>
+<p>把这个库的几行拎出来，省掉中间一大坨建表语句、连接信息和日志前缀。三行 <code>Successfully validated</code> 我都留着了。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">12:38:06.919  Successfully applied 53 migrations to schema `r12_lost`, now at version v53</span><br><span class="line">12:38:06.978  Successfully validated 53 migrations</span><br><span class="line">              R12 READ &#123;&quot;data&quot;:&quot;PASS&quot;,&quot;phase&quot;:&quot;drift-validate&quot;,&quot;scenario&quot;:&quot;r12_lost&quot;&#125;</span><br><span class="line">12:38:07.035  Successfully validated 53 migrations</span><br><span class="line">12:38:07.038  Current version of schema `r12_lost`: 53</span><br><span class="line">12:38:07.038  Schema `r12_lost` is up to date. No migration necessary.</span><br><span class="line">              R12 READ &#123;&quot;data&quot;:&quot;STARTED&quot;,&quot;phase&quot;:&quot;boot&quot;,&quot;scenario&quot;:&quot;r12_lost&quot;&#125;</span><br><span class="line">12:38:07.068  Successfully validated 53 migrations</span><br><span class="line">              R12 READ &#123;&quot;data&quot;:&quot;PASS&quot;,&quot;phase&quot;:&quot;validate&quot;,&quot;scenario&quot;:&quot;r12_lost&quot;&#125;</span><br></pre></td></tr></table></figure>
+
+<p>中间多出来那回是 Spring Boot 做数据库初始化，跑 <code>migrate()</code> 的时候校验的。</p>
+<p>再往下翻，翻到我这个用例。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">java.lang.AssertionError:</span><br><span class="line">[Boot must reject LOST]</span><br><span class="line">Expecting actual not to be null</span><br></pre></td></tr></table></figure>
+
+<p>我都把列名给改了，查不着 <code>instance_id</code>，你还嫌它给我个 <code>null</code>？</p>
+<p>我看了一下第 207 行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(failure).as(<span class="string">&quot;Boot must reject &quot;</span>+shape).isNotNull()</span><br></pre></td></tr></table></figure>
+
+<p>这个 <code>null</code>，说的是 <code>failure</code>。</p>
+<p><strong>我在等它启动报错。它启动成功了。</strong></p>
+<h2 id="改的哪一列？"><a href="#改的哪一列？" class="headerlink" title="改的哪一列？"></a>改的哪一列？</h2><a href="/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/" title="BugFix｜我给支付回调做了幂等，为什么同一笔交易还能给两个人发券？">第五篇</a>里我老爱贴一张表。支付单怎么样了，订单怎么样了，预约怎么样了，最后数数发了几张券。
+
+<p>有时候查出来就一张，我还得再看一眼它的 ID。</p>
+<p>拿这回数据库迁移专项里，正常发券的那笔给你看一下。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">预约 ID    7583506828357533709</span><br><span class="line">订单 ID    7583506828357533710</span><br><span class="line">支付单 ID  7583506828357533711</span><br><span class="line">券实例 ID  7583506828357533712</span><br></pre></td></tr></table></figure>
+
+<p>四个号都挨着。打字的时候我还专门回去看了一遍，生怕最后两位抄串了。</p>
+<table>
+<thead>
+<tr>
+<th>什么时候查的</th>
+<th>预约状态</th>
+<th>预约上的 instance_id</th>
+<th align="right">查到几张券</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>还没送支付成功通知</td>
+<td>ORDER_CREATED</td>
+<td>NULL</td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>送完第一回</td>
+<td>ISSUED</td>
+<td><code>7583506828357533712</code></td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>原来的通知再送一回</td>
+<td>ISSUED</td>
+<td><code>7583506828357533712</code></td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>同一笔支付，换个通知 ID 再来</td>
+<td>ISSUED</td>
+<td><code>7583506828357533712</code></td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+<p>渠道是我本地模拟的，预约和券实例从 MySQL 里读的。先把这笔记在这儿，<strong>它用的是列长得好好的库</strong>。</p>
+<p>这张表的第三列，就在 <code>tb_seckill_reservation</code> 里。</p>
+<p>订单建好了，还没发券，我总不能让人家先填个券实例 ID 上来吧。等券真发了，<code>WxPayNotifyServiceImpl</code> 里有这么一段。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">rows</span> <span class="operator">=</span> seckillReservationMapper.updateReservationStatusAndInstanceId(</span><br><span class="line">        instance.getId(),</span><br><span class="line">        ReservationStatusEnum.ORDER_CREATED.getDescription(),</span><br><span class="line">        ReservationStatusEnum.ISSUED.getDescription(),</span><br><span class="line">        LocalDateTime.now(),</span><br><span class="line">        reservation.getReservationId()</span><br><span class="line">);</span><br><span class="line"><span class="type">SeckillReservation</span> <span class="variable">latest</span> <span class="operator">=</span> seckillReservationMapper.getByReservationId(reservation.getReservationId());</span><br></pre></td></tr></table></figure>
+
+<p>我把 Mapper 里两条 SQL 断个行。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UPDATE</span> tb_seckill_reservation</span><br><span class="line"><span class="keyword">SET</span> instance_id <span class="operator">=</span> #&#123;voucherInstanceId&#125;,</span><br><span class="line">    status <span class="operator">=</span> #&#123;toStatus&#125;,</span><br><span class="line">    updated_at <span class="operator">=</span> #&#123;now&#125;</span><br><span class="line"><span class="keyword">WHERE</span> reservation_id <span class="operator">=</span> #&#123;id&#125;</span><br><span class="line">  <span class="keyword">AND</span> status <span class="operator">=</span> #&#123;fromStatus&#125;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> tb_seckill_reservation</span><br><span class="line"><span class="keyword">WHERE</span> reservation_id <span class="operator">=</span> #&#123;reservationId&#125;</span><br></pre></td></tr></table></figure>
+
+<p>你看，我刚给它填上，扭头就又查了一遍。</p>
+<p>后面判断这笔预约是不是真绑上了刚发的那张券，还有这么个条件。先搁这儿，一会儿用得上。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Objects.equals(instance.getId(), latest.getInstanceId())</span><br></pre></td></tr></table></figure>
+
+<h3 id="回到刚才那个叫-lost-的库"><a href="#回到刚才那个叫-lost-的库" class="headerlink" title="回到刚才那个叫 lost 的库"></a>回到刚才那个叫 lost 的库</h3><p>12 月 14 号，我在给 CouponFlow 做 Baseline V2 冻结前的数据库迁移验收。这一项当时编了个号叫 R12。专门拿 MySQL 8.0.46 起了批隔离测试库，自己模拟了几种手工改过表的情况。</p>
+<p><code>r12_lost</code> 是其中一个。开始的时候一张表也没有。我先让 Flyway 从头跑到 V53，预约表还是空的，再执行这句。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER TABLE</span> tb_seckill_reservation</span><br><span class="line">RENAME <span class="keyword">COLUMN</span> instance_id <span class="keyword">TO</span> previous_instance_id</span><br></pre></td></tr></table></figure>
+
+<p>然后插了两条合成的预约。把当时按实际列名读回来的 14 列裁一裁。</p>
+<table>
+<thead>
+<tr>
+<th>reservation_id</th>
+<th>status</th>
+<th>order_id</th>
+<th>previous_instance_id</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>7000000000000000001</code></td>
+<td>RESERVED</td>
+<td>NULL</td>
+<td>NULL</td>
+</tr>
+<tr>
+<td><code>7000000000000000002</code></td>
+<td>RESERVED</td>
+<td>NULL</td>
+<td>NULL</td>
+</tr>
+</tbody></table>
+<p>这俩 <code>NULL</code> 挺合理的。连订单都还没有呢。</p>
+<p>可是，我现在让你拿这个库，给我填一下刚才那张表。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> reservation_id, instance_id</span><br><span class="line"><span class="keyword">FROM</span> tb_seckill_reservation;</span><br></pre></td></tr></table></figure>
+
+<p>你往上翻一下表头。</p>
+<p>哎。</p>
+<p>这句是我写文章的时候摆出来给你看的。当天我拿 <code>ApplicationContextRunner</code> 跑了 Spring Boot 的 Flyway 自动配置，开头那个 <code>STARTED</code> 说的就是这个小上下文。没把整个交易系统拉起来，也没往这个坏库里送支付通知。</p>
+<p>那 Flyway 刚才到底校验了个啥？</p>
+<h2 id="我给它加了一行注释"><a href="#我给它加了一行注释" class="headerlink" title="我给它加了一行注释"></a>我给它加了一行注释</h2><p>写到这儿，我有点想把这事儿倒过来试一遍。</p>
+<p>我动你的表，你没意见。</p>
+<p>那我不动表，动一下你的文件呢？</p>
+<p>下面这段是写博客的时候另外跑的。跟 12 月 14 号那批库分开。还是当时那个 MySQL 8.0.46 镜像，用当时测试里的 Flyway Core 9.22.3，另外起个临时空库。没动项目里任何一个迁移文件。</p>
+<p>我自己给它写了个 <code>V1__demo.sql</code>。整个文件就下面这一行。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE TABLE</span> demo (id <span class="type">INT</span> <span class="keyword">PRIMARY KEY</span>, instance_id <span class="type">BIGINT</span> <span class="keyword">DEFAULT</span> <span class="keyword">NULL</span>);</span><br></pre></td></tr></table></figure>
+
+<p>让 Flyway 迁移完。往里放一行。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">INSERT INTO</span> demo <span class="keyword">VALUES</span> (<span class="number">1</span>,<span class="number">101</span>);</span><br></pre></td></tr></table></figure>
+
+<p>101，上篇给 <code>READ</code> 用完，这篇借我当一下券号（笑）。</p>
+<p>先查迁移历史。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> version, checksum, success <span class="keyword">FROM</span> flyway_schema_history;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">version    checksum      success</span><br><span class="line">1          -833197679    1</span><br></pre></td></tr></table></figure>
+
+<p><code>validate()</code>，过了。</p>
+<p>然后我在文件末尾，另起了一行，写了句大实话。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 我什么也没改</span></span><br></pre></td></tr></table></figure>
+
+<p>保存。没再执行这个 SQL 文件。重新从这个目录加载 Flyway，还是调 <code>validate()</code>。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">FlywayValidateException Validate failed: Migrations have failed validation</span><br><span class="line">Migration checksum mismatch for migration version 1</span><br><span class="line">-&gt; Applied to database : -833197679</span><br><span class="line">-&gt; Resolved locally    : 1036659176</span><br></pre></td></tr></table></figure>
+
+<p>哈哈哈哈，我这句注释刚写完就让人抓了个现行。</p>
+<p>我把两次 <code>SHOW CREATE TABLE demo</code> 拿到的建表语句摆到一块儿，一字不差。查出来也还是 <code>1</code>、<code>101</code>。</p>
+<p>好，先别删注释。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER TABLE</span> demo RENAME <span class="keyword">COLUMN</span> instance_id <span class="keyword">TO</span> previous_instance_id;</span><br></pre></td></tr></table></figure>
+
+<p>再校验。还是刚才那两串数，一个都没变。</p>
+<p>接下来我就干了一件事儿。</p>
+<p><strong>把「我什么也没改」删了。</strong></p>
+<p>表呢？</p>
+<p>没给它改回去。</p>
+<table>
+<thead>
+<tr>
+<th>按我动手的顺序</th>
+<th>文件里那句注释</th>
+<th>MySQL 里第二列叫什么</th>
+<th><code>validate()</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>刚建好</td>
+<td>没有</td>
+<td>instance_id</td>
+<td>通过</td>
+</tr>
+<tr>
+<td>写了句大实话</td>
+<td>有</td>
+<td>instance_id</td>
+<td>校验和不一致</td>
+</tr>
+<tr>
+<td>又去改了个列名</td>
+<td>有</td>
+<td>previous_instance_id</td>
+<td>校验和不一致</td>
+</tr>
+<tr>
+<td>把大实话删了</td>
+<td>没有</td>
+<td>previous_instance_id</td>
+<td>通过</td>
+</tr>
+</tbody></table>
+<p>这四回，库里 V1 那条历史的 <code>checksum</code> 一直是 <code>-833197679</code>。</p>
+<p>最后一回刚过，紧跟着，我真去查了。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> instance_id <span class="keyword">FROM</span> demo;</span><br></pre></td></tr></table></figure>
+
+<p>这回把 JDBC 异常的错误号、SQLState 和消息打在了一行。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">1054 42S22 Unknown column &#x27;instance_id&#x27; in &#x27;field list&#x27;</span><br></pre></td></tr></table></figure>
+
+<p>要是我每回都把表和文件一起改，再一起改回来，这个实验能写成一句什么话呢？</p>
+<blockquote>
+<p>表改坏了，Flyway 能查出来。改回去以后，就好了。</p>
+</blockquote>
+<p>你别说，挑上面第一行和第三行看，还真对得上。</p>
+<h3 id="那个负数是怎么算出来的？"><a href="#那个负数是怎么算出来的？" class="headerlink" title="那个负数是怎么算出来的？"></a>那个负数是怎么算出来的？</h3><p>我去翻了下这版 Flyway 的 <a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/flyway/flyway/flyway-9.22.3/flyway-core/src/main/java/org/flywaydb/core/internal/resolver/ChecksumCalculator.java"><code>ChecksumCalculator</code></a>。摘两句，中间省了几行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">final</span> <span class="type">CRC32</span> <span class="variable">crc32</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">CRC32</span>();</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">crc32.update(line.getBytes(StandardCharsets.UTF_8));</span><br></pre></td></tr></table></figure>
+
+<p>它一行行读资源。轮到我这句注释，也往里算。最后把 <code>crc32.getValue()</code> 转成了 Java 的 <code>int</code>，所以前面还能看见个负号。</p>
+<p>既然都只有一两行，我又在外面拿 Python 算了一遍。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">import</span> zlib</span><br><span class="line"></span><br><span class="line">sql = <span class="string">&quot;CREATE TABLE demo (id INT PRIMARY KEY, instance_id BIGINT DEFAULT NULL);\n&quot;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">def</span> <span class="title function_">checksum</span>(<span class="params">text</span>):</span><br><span class="line">    n = zlib.crc32(<span class="string">&quot;&quot;</span>.join(text.splitlines()).encode(<span class="string">&quot;utf-8&quot;</span>))</span><br><span class="line">    <span class="keyword">return</span> n <span class="keyword">if</span> n &lt; <span class="number">2</span>**<span class="number">31</span> <span class="keyword">else</span> n - <span class="number">2</span>**<span class="number">32</span></span><br><span class="line"></span><br><span class="line"><span class="built_in">print</span>(checksum(sql))</span><br><span class="line"><span class="built_in">print</span>(checksum(sql + <span class="string">&quot;-- 我什么也没改\n&quot;</span>))</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">-833197679</span><br><span class="line">1036659176</span><br></pre></td></tr></table></figure>
+
+<p>我算这两个数的时候，连 MySQL 都没连。</p>
+<p>这十来行 Python，我就拿来核对加注释前后那两个数。这版实现读行的时候不会把行尾换行符一起喂进去，首行还有 BOM 处理。别把这十来行拿走，给所有迁移文件当校验工具使。</p>
+<p>Flyway 的 <a target="_blank" rel="noopener" href="https://documentation.red-gate.com/flyway/reference/commands/validate">Validate 文档</a>里讲的，正是拿现在能找到的迁移，跟库里记下来的迁移历史核对。除了刚才碰到的校验和，还有名字、类型、版本能不能对应上这些事儿。</p>
+<p>开头那行日志，我现在再读一遍。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Successfully validated 53 migrations</span><br></pre></td></tr></table></figure>
+
+<p>我盯着那个 53 看了半天，怎么就没往后多看一个单词呢。</p>
+<p><code>migrations</code>。</p>
+<p>我怎么就顺手给它翻译成「表没问题」了呢？</p>
+<h2 id="那只要我迁移完了，别再手欠改表，不就行了？"><a href="#那只要我迁移完了，别再手欠改表，不就行了？" class="headerlink" title="那只要我迁移完了，别再手欠改表，不就行了？"></a>那只要我迁移完了，别再手欠改表，不就行了？</h2><p>要真就我刚才手欠那一下，这篇写到上头就能收工了。</p>
+<p>可 R12 当初让我去查的，偏偏是列名一字不差的那种。</p>
+<p>V50 的注释里写了句「只在个别手工改过表的库里存在」。我当时得弄明白，要是有人比我早一步加了个 <code>instance_id</code>，轮到我的迁移脚本来加，怎么办？</p>
+<h3 id="先找找我在哪儿加的"><a href="#先找找我在哪儿加的" class="headerlink" title="先找找我在哪儿加的"></a>先找找我在哪儿加的</h3><figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">V26__alter_tb_seckill_reservation_add_instance_id.sql</span><br></pre></td></tr></table></figure>
+
+<p>这文件名起的，多好找。</p>
+<p>点进去。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- V26__alter_tb_seckill_reservation_add_instance_id.sql</span></span><br><span class="line"><span class="comment">-- 修改秒杀预约表，添加设备ID字段</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">ALTER TABLE</span> `tb_seckill_reservation`</span><br><span class="line">    <span class="keyword">ADD</span> <span class="keyword">COLUMN</span> `device_id` <span class="type">VARCHAR</span>(<span class="number">255</span>) COMMENT <span class="string">&#x27;设备ID&#x27;</span> ;</span><br></pre></td></tr></table></figure>
+
+<p>……行。</p>
+<p>那我把文件名里那个 <code>instance_id</code> 改成 <code>device_id</code>，不就对上了吗？</p>
+<p>我又去翻了下 <code>r12_lost</code> 的迁移历史。第 26 条，摘三项。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">version       26</span><br><span class="line">description   alter tb seckill reservation add instance id</span><br><span class="line">checksum      1573794187</span><br></pre></td></tr></table></figure>
+
+<p>……它还给我记着呢。</p>
+<p>我要是光改文件名，里头那几行 SQL 一个字都不动，<code>1573794187</code> 倒是能对上。</p>
+<p>可这版 Flyway 会<a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/flyway/flyway/flyway-9.22.3/flyway-core/src/main/java/org/flywaydb/core/internal/resource/ResourceNameParser.java">把文件名后半截拆出来</a>，下划线换成空格。轮到这个已经跑过 V26 的库再校验，历史里写着 <code>add instance id</code>，手上拿的是 <code>add device id</code>。</p>
+<p>校验和那关过去了，底下还有个 <a target="_blank" rel="noopener" href="https://raw.githubusercontent.com/flyway/flyway/flyway-9.22.3/flyway-core/src/main/java/org/flywaydb/core/internal/info/MigrationInfoImpl.java"><code>descriptionMismatch</code></a> 等着我。</p>
+<p>这段是我照着 9.22.3 的源码推的，V26 我没真去改。</p>
+<p><strong>合着我把表里那列的名字改错了，它没意见。我想把文件名里那个改对了，它倒有意见了。</strong></p>
+<p>算了，先让它叫着吧（笑）。</p>
+<p>我又往下翻了 24 个版本。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">V50__add_instance_id_to_tb_seckill_reservation.sql</span><br></pre></td></tr></table></figure>
+
+<p>这回点进去先看正文。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SET</span> <span class="variable">@coupon_reservation_instance_id_exists</span> <span class="operator">=</span> (</span><br><span class="line">    <span class="keyword">SELECT</span> <span class="built_in">COUNT</span>(<span class="number">1</span>)</span><br><span class="line">    <span class="keyword">FROM</span> `information_schema`.`columns`</span><br><span class="line">    <span class="keyword">WHERE</span> `table_schema` <span class="operator">=</span> DATABASE()</span><br><span class="line">      <span class="keyword">AND</span> `table_name` <span class="operator">=</span> <span class="string">&#x27;tb_seckill_reservation&#x27;</span></span><br><span class="line">      <span class="keyword">AND</span> `column_name` <span class="operator">=</span> <span class="string">&#x27;instance_id&#x27;</span></span><br><span class="line">);</span><br><span class="line"></span><br><span class="line"><span class="keyword">SET</span> <span class="variable">@coupon_add_reservation_instance_id_sql</span> <span class="operator">=</span> IF(</span><br><span class="line">    <span class="variable">@coupon_reservation_instance_id_exists</span> <span class="operator">=</span> <span class="number">0</span>,</span><br><span class="line">    <span class="string">&#x27;ALTER TABLE `tb_seckill_reservation` ADD COLUMN `instance_id` BIGINT DEFAULT NULL COMMENT &#x27;&#x27;发券成功后绑定的券实例ID&#x27;&#x27; AFTER `order_id`&#x27;</span>,</span><br><span class="line">    <span class="string">&#x27;SELECT 1&#x27;</span></span><br><span class="line">);</span><br><span class="line"></span><br><span class="line"><span class="keyword">PREPARE</span> coupon_add_reservation_instance_id_stmt <span class="keyword">FROM</span> <span class="variable">@coupon_add_reservation_instance_id_sql</span>;</span><br><span class="line"><span class="keyword">EXECUTE</span> coupon_add_reservation_instance_id_stmt;</span><br><span class="line"><span class="keyword">DEALLOCATE</span> <span class="keyword">PREPARE</span> coupon_add_reservation_instance_id_stmt;</span><br></pre></td></tr></table></figure>
+
+<p>前头那几个变量名字太长了。扔掉变量，我听着像这么一段对话。</p>
+<blockquote>
+<p>有叫 <code>instance_id</code> 的吗？</p>
+<p>没有。</p>
+<p>那我给你加个 <code>BIGINT</code>，默认 <code>NULL</code>，放 <code>order_id</code> 后头。</p>
+</blockquote>
+<p>要是有呢？</p>
+<blockquote>
+<p>有。</p>
+<p>哦。</p>
+</blockquote>
+<p>那个「哦」，我还真在日志里找着了。</p>
+<h3 id="你猜哪个-1-是我查的？"><a href="#你猜哪个-1-是我查的？" class="headerlink" title="你猜哪个 1 是我查的？"></a>你猜哪个 1 是我查的？</h3><p>回到 12 月 14 号修之前那批库。另起一个叫 <code>r12_text</code> 的，先让 Flyway 跑到 V49。这个时候，照原来的迁移一路跑下来，预约表里还没有 <code>instance_id</code>。</p>
+<p>我抢在 V50 前面，给它添了一列。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER TABLE</span> tb_seckill_reservation</span><br><span class="line"><span class="keyword">ADD</span> <span class="keyword">COLUMN</span> instance_id <span class="type">VARCHAR</span>(<span class="number">64</span>) <span class="keyword">NULL</span></span><br></pre></td></tr></table></figure>
+
+<p>插两条预约。专门挑了俩值。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">000129</span><br><span class="line">legacy-α-42</span><br></pre></td></tr></table></figure>
+
+<p>一会儿要是谁好心把头一条给我转成了 129，我可看得出来啊。</p>
+<p>让 Spring Boot 接着往下跑。把 V50 前后那一小截摘过来。省掉线程名、类名，表格我给它原样留着。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br><span class="line">20</span><br><span class="line">21</span><br><span class="line">22</span><br></pre></td><td class="code"><pre><span class="line">12:37:51.814  Executing SQL callback: beforeEachMigrate -</span><br><span class="line">12:37:51.815  +---+</span><br><span class="line">| 1 |</span><br><span class="line">+---+</span><br><span class="line">| 1 |</span><br><span class="line">+---+</span><br><span class="line"></span><br><span class="line">12:37:51.816  Migrating schema `r12_text` to version &quot;50 - add instance id to tb seckill reservation&quot;</span><br><span class="line">12:37:51.817  +---+</span><br><span class="line">| 1 |</span><br><span class="line">+---+</span><br><span class="line">| 1 |</span><br><span class="line">+---+</span><br><span class="line"></span><br><span class="line">12:37:51.824  Executing SQL callback: beforeEachMigrate -</span><br><span class="line">12:37:51.825  +---+</span><br><span class="line">| 1 |</span><br><span class="line">+---+</span><br><span class="line">| 1 |</span><br><span class="line">+---+</span><br><span class="line"></span><br><span class="line">12:37:51.825  Migrating schema `r12_text` to version &quot;51 - agent work claim owner&quot;</span><br></pre></td></tr></table></figure>
+
+<p>好家伙，仨小表。</p>
+<p>我还得先去翻一下 <code>beforeEachMigrate.sql</code>。这家伙每个版本跑之前都要出来一趟，管的是 V7 到 V8 中间一条外键的事儿。到我这儿，早没它什么事儿了，它也给我来个 <code>SELECT 1</code>。</p>
+<p>头一张，是 V50 跑之前它查的。</p>
+<p>最后一张，是 V51 跑之前它查的。</p>
+<p><strong>夹在中间，51 秒 817 毫秒那张，才是我的。</strong></p>
+<p>而且别看我前头写了个 <code>COUNT(1)</code>，那个数让我用 <code>SET</code> 装到变量里去了。打出这张小表的，是下面那个写死了的 <code>SELECT 1</code>。</p>
+<p>换个库，叫 <code>r12_missing</code>。这回我老老实实等到 V49，插两条没填实例 ID 的预约。不给它加列。</p>
+<p>同一段日志，这回我把小表省了，你看时间。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">12:37:42.641  Executing SQL callback: beforeEachMigrate -</span><br><span class="line">12:37:42.642  （一张小表）</span><br><span class="line">12:37:42.643  Migrating schema `r12_missing` to version &quot;50 - add instance id to tb seckill reservation&quot;</span><br><span class="line">12:37:42.655  Executing SQL callback: beforeEachMigrate -</span><br><span class="line">12:37:42.657  （一张小表）</span><br><span class="line">12:37:42.657  Migrating schema `r12_missing` to version &quot;51 - agent work claim owner&quot;</span><br></pre></td></tr></table></figure>
+
+<p>哎，中间那张没了。</p>
+<p>我总不能以后上班了，验收数据库迁移，搬个小板凳坐这儿数 1 吧（笑）。</p>
+<p>去查库。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> version, script, checksum, success, execution_time</span><br><span class="line"><span class="keyword">FROM</span> flyway_schema_history</span><br><span class="line"><span class="keyword">WHERE</span> version <span class="operator">=</span> <span class="string">&#x27;50&#x27;</span>;</span><br></pre></td></tr></table></figure>
+
+<p>两个库查到的 <code>script</code> 都叫 <code>V50__add_instance_id_to_tb_seckill_reservation.sql</code>。下面把历史表和实际的列放一块儿。最后两列是我另外读的。</p>
+<table>
+<thead>
+<tr>
+<th>库</th>
+<th align="right">version</th>
+<th align="right">checksum</th>
+<th align="right">success</th>
+<th align="right">execution_time（ms）</th>
+<th>实际列类型</th>
+<th>两条预约里的值</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>r12_missing</td>
+<td align="right">50</td>
+<td align="right">-892613157</td>
+<td align="right">1</td>
+<td align="right">8</td>
+<td>bigint</td>
+<td>NULL、NULL</td>
+</tr>
+<tr>
+<td>r12_text</td>
+<td align="right">50</td>
+<td align="right">-892613157</td>
+<td align="right">1</td>
+<td align="right">3</td>
+<td>varchar(64)</td>
+<td><code>000129</code>、<code>legacy-α-42</code></td>
+</tr>
+</tbody></table>
+<p>两边都从 V49 跑到了 V53。改错列名的那个 <code>r12_lost</code>，历史里 V50 的校验和多少？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">-892613157</span><br></pre></td></tr></table></figure>
+
+<p>我把 V50 那个文件也拿给刚才那几行 Python 算了下。也是这个数。</p>
+<p>你看，光是「预约表里没留下我要的那列」，我手里就有两种来路了。</p>
+<p><code>r12_lost</code> 里，V50 好好给我加过。后头让我给改名了。</p>
+<p><code>r12_text</code> 里，<strong>从头到尾，V50 都没给我加过那列 <code>BIGINT</code>。</strong></p>
+<p>这回我可没在迁移完以后碰它。</p>
+<h3 id="之前明明写过一个测试啊"><a href="#之前明明写过一个测试啊" class="headerlink" title="之前明明写过一个测试啊"></a>之前明明写过一个测试啊</h3><p>我回去找 <code>MySqlBaselineIT</code>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@Test</span></span><br><span class="line"><span class="keyword">void</span> <span class="title function_">reservationInstanceIdMigrationShouldBeANoOpWhenTheColumnAlreadyExists</span><span class="params">()</span> &#123;</span><br><span class="line">    assertThat(reservationInstanceIdColumns()).isEqualTo(<span class="number">1</span>);</span><br><span class="line"></span><br><span class="line">    jdbcTemplate.execute((java.sql.Connection connection) -&gt; &#123;</span><br><span class="line">        ScriptUtils.executeSqlScript(connection, <span class="keyword">new</span> <span class="title class_">ClassPathResource</span>(</span><br><span class="line">                <span class="string">&quot;db/migration/V50__add_instance_id_to_tb_seckill_reservation.sql&quot;</span>));</span><br><span class="line">        <span class="keyword">return</span> <span class="literal">null</span>;</span><br><span class="line">    &#125;);</span><br><span class="line"></span><br><span class="line">    assertThat(reservationInstanceIdColumns()).isEqualTo(<span class="number">1</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这不，跑之前数一遍，跑完又数了一遍。</p>
+<p>点进 <code>reservationInstanceIdColumns()</code>。把 Java 字符串拼起来。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="built_in">COUNT</span>(<span class="operator">*</span>) <span class="keyword">FROM</span> information_schema.COLUMNS</span><br><span class="line"><span class="keyword">WHERE</span> TABLE_SCHEMA <span class="operator">=</span> DATABASE() <span class="keyword">AND</span> TABLE_NAME <span class="operator">=</span> <span class="string">&#x27;tb_seckill_reservation&#x27;</span></span><br><span class="line"><span class="keyword">AND</span> COLUMN_NAME <span class="operator">=</span> <span class="string">&#x27;instance_id&#x27;</span> <span class="keyword">AND</span> DATA_TYPE <span class="operator">=</span> <span class="string">&#x27;bigint&#x27;</span> <span class="keyword">AND</span> IS_NULLABLE <span class="operator">=</span> <span class="string">&#x27;YES&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>等会儿。</p>
+<p>我在测试里，知道查它是不是 <code>bigint</code>，知道查它能不能空。</p>
+<p>到了 V50，查到 <code>column_name = &#39;instance_id&#39;</code>，我就收手了。</p>
+<p>再看一眼测试的第一句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(reservationInstanceIdColumns()).isEqualTo(<span class="number">1</span>);</span><br></pre></td></tr></table></figure>
+
+<p>我要是真把刚才那个 <code>VARCHAR</code> 库塞给这个测试，它连下面那句执行 V50 的机会都没有。</p>
+<p><strong>我在动手之前，就已经要求人家长对了。</strong></p>
+<p>所以这个测试能答的那个问题，也挺具体的。库里好好一列摆着，我把 V50 文件再执行一遍，会不会给我报重复列？</p>
+<p>这个我还得留着。</p>
+<p>这回在合规库上，我把「再跑一遍」也拆成了两件事。</p>
+<table>
+<thead>
+<tr>
+<th>我说的再跑一遍</th>
+<th>实际干了什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>再走启动流程，再显式调 <code>latest.migrate()</code></td>
+<td>后面这次 <code>migrationsExecuted</code> 是 0，V50 没重跑</td>
+</tr>
+<tr>
+<td>拿 <code>ScriptUtils</code> 直接执行 V50 那个文件</td>
+<td>真跑进去了。查着了列，走 <code>SELECT 1</code></td>
+</tr>
+</tbody></table>
+<p>两回我都把建表语句、列信息、预约行和迁移历史拿出来跟前头比了。都一样。</p>
+<p>光拿第一回去证明第二回，那段 <code>IF</code> 连执行的机会都没捞着。</p>
+<h2 id="还差俩条件，抄过来呗"><a href="#还差俩条件，抄过来呗" class="headerlink" title="还差俩条件，抄过来呗"></a>还差俩条件，抄过来呗</h2><p>把测试里比 V50 多出来的两句抄过来。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">AND</span> DATA_TYPE <span class="operator">=</span> <span class="string">&#x27;bigint&#x27;</span> <span class="keyword">AND</span> IS_NULLABLE <span class="operator">=</span> <span class="string">&#x27;YES&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>先不说已经跑过 V50 的库根本轮不到它再执行。就说刚才那张预约表里已经有个 <code>VARCHAR</code> 的情况。</p>
+<p>加完这俩条件，<code>COUNT</code> 出来几条？</p>
+<p>0。</p>
+<p>0，走哪边？</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER TABLE</span> `tb_seckill_reservation` <span class="keyword">ADD</span> <span class="keyword">COLUMN</span> `instance_id` ...</span><br></pre></td></tr></table></figure>
+
+<p>哎，名字还占着呢。</p>
+<p>这是我照着 <code>IF</code> 推的。R12 这次，历史脚本我一行都没改。</p>
+<p>我得先把「没有」跟「有，长错了」分开。再说，我那句 <code>COUNT</code> 真有这么靠谱吗？</p>
+<p>我把这回专门赶在 V50 前头加的七种坏列，拿给那句老测试里的条件筛了一遍。下头这列 0 和 1 是照着实际读回的元数据算的，没挨个把老测试搬进去跑。</p>
+<table>
+<thead>
+<tr>
+<th>我提前加的 instance_id</th>
+<th align="right">照老测试的条件能数到几列</th>
+<th>旧版跑完到哪儿了</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>INT NULL</code></td>
+<td align="right">0</td>
+<td>V53</td>
+</tr>
+<tr>
+<td><code>VARCHAR(64) NULL</code></td>
+<td align="right">0</td>
+<td>V53</td>
+</tr>
+<tr>
+<td><code>BIGINT NOT NULL</code></td>
+<td align="right">0</td>
+<td>V53</td>
+</tr>
+<tr>
+<td><code>BIGINT UNSIGNED NULL</code></td>
+<td align="right">1</td>
+<td>V53</td>
+</tr>
+<tr>
+<td><code>BIGINT DEFAULT 17</code></td>
+<td align="right">1</td>
+<td>V53</td>
+</tr>
+<tr>
+<td><code>BIGINT GENERATED ALWAYS AS (voucher_id + 1) STORED</code></td>
+<td align="right">1</td>
+<td>V53</td>
+</tr>
+<tr>
+<td><code>BIGINT NULL INVISIBLE</code></td>
+<td align="right">1</td>
+<td>V53</td>
+</tr>
+</tbody></table>
+<p>下面四个，连老测试开头那句断言都能给我过了。</p>
+<h3 id="先看看这个-17"><a href="#先看看这个-17" class="headerlink" title="先看看这个 17"></a>先看看这个 17</h3><p>我在给预约表插数据的时候，<code>SeckillReservationMapper.xml</code> 里有这么一句。</p>
+<figure class="highlight xml"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="tag">&lt;<span class="name">if</span> <span class="attr">test</span>=<span class="string">&quot;instanceId != null&quot;</span>&gt;</span>instance_id,<span class="tag">&lt;/<span class="name">if</span>&gt;</span></span><br></pre></td></tr></table></figure>
+
+<p>没发券。我这边是 <code>null</code>，干脆不带这列。那 MySQL 往里填什么，就得看表是怎么建的了。</p>
+<p>要是默认值给了个 17，再回头看建单失败的时候，我在 Mapper 里给自己留的这两句条件。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">AND</span> status <span class="operator">=</span> <span class="string">&#x27;RESERVED&#x27;</span></span><br><span class="line"><span class="keyword">AND</span> order_id <span class="keyword">IS</span> <span class="keyword">NULL</span> <span class="keyword">AND</span> instance_id <span class="keyword">IS</span> <span class="keyword">NULL</span></span><br></pre></td></tr></table></figure>
+
+<p>17，过得去吗？</p>
+<p>先交代一下。我那个 <code>DEFAULT 17</code> 的实验里，特意往两行里填了长 ID，查的是原有的数据动没动。刚才说的「省掉这列会怎么样」是顺着 SQL 往下看的。别一会儿问我把那张 17 号券发给谁了（笑）。</p>
+<p>旁边那个生成列，我让它拿 <code>voucher_id</code> 加 1。给它俩券模板号，801、802。预约里读出来的 <code>instance_id</code> 果然是 802、803。都还在 <code>RESERVED</code> 呢。</p>
+<p>真发券的时候，我拿着 <code>7583506828357533712</code>，怎么往这个算式里填？</p>
+<h3 id="UNSIGNED-有什么不好？我的券实例表用的就是啊"><a href="#UNSIGNED-有什么不好？我的券实例表用的就是啊" class="headerlink" title="UNSIGNED 有什么不好？我的券实例表用的就是啊"></a>UNSIGNED 有什么不好？我的券实例表用的就是啊</h3><p>我特意回去看了一眼 <code>tb_voucher_instance</code> 的主键。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">column_type       is_nullable   column_key</span><br><span class="line">bigint unsigned   NO            PRI</span><br></pre></td></tr></table></figure>
+
+<p>还真是。</p>
+<p>预约表里记它的那列，V50 加的是有符号的 <code>BIGINT</code>。Java 这头，券实例的 <code>id</code> 和预约的 <code>instanceId</code>，我都用的 <code>Long</code>。</p>
+<p>前面那串以 3712 结尾的券号，两边装起来都没问题。我拿无符号的预约列做实验，头一行专门放了这个数。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">18446744073709551615</span><br></pre></td></tr></table></figure>
+
+<p>另一行我填了个 <code>98</code>。</p>
+<p>那头一行那个数，带回 Java，拿 <code>Long</code> 装得下吗？</p>
+<p>我把 <code>Long.MAX_VALUE</code> 拿来摆它底下比一比。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">9223372036854775807</span><br></pre></td></tr></table></figure>
+
+<p>所以我查这两行的时候，用的是 JDBC 的 <code>getString</code>。就怕还没轮到我的检查，先让我自己的读数程序给弄坏了。</p>
+<p>那你问我，既然两边记的是同一个券号，当初干吗没把它俩建成一样的？</p>
+<p>哎，这俩地方的符号确实没对齐。我现在用 <code>Long</code> 发出来的正 ID，两边都装得下。可要是查着个 <code>BIGINT UNSIGNED</code> 我就给它过了，头一行那个数怎么办？</p>
+<p>所以 R12 先照 V50 约好的有符号 <code>BIGINT</code> 来验。以后真要把两边对齐，已有的号怎么办、Java 怎么接、表怎么迁，得另外算。总不能我查着查着，顺手就替人家把那一行给转了。</p>
+<p>还有个挺有意思的。我写 <code>BIGINT(19) SIGNED NULL</code> 那组，MySQL 8.0.46 实际给我读回来的 <code>COLUMN_TYPE</code> 就是 <code>bigint</code>。这个我给它过了。括号里那个 19 是整数显示宽度，也没给我多腾出一位来。</p>
+<p><a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/information-schema-columns-table.html">MySQL 这两个字段的说明</a>里，<code>DATA_TYPE</code> 只给类型名。所以你光盯着它看，<code>bigint unsigned</code> 那个 <code>unsigned</code> 就给看丢了。</p>
+<h3 id="最后一行，我把自己也给骗过去了"><a href="#最后一行，我把自己也给骗过去了" class="headerlink" title="最后一行，我把自己也给骗过去了"></a>最后一行，我把自己也给骗过去了</h3><p>我在 <code>r12_invisible</code> 那个库里，给两条预约填的值分别是这俩。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">9223372036854775807</span><br><span class="line">7581980508649684995</span><br></pre></td></tr></table></figure>
+
+<p>第二个号，要是你从<a href="/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/" title="BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）">第一篇</a>看过来，可能还有点眼熟。就是当时那个预约 A 的号。这儿拿同一个数字当测试值，填在了券实例 ID 那一栏，两回实验没共用数据。</p>
+<p>列叫 <code>INVISIBLE</code>，这俩值我是怎么查出来的？</p>
+<p>我去看了下当时写的取证代码。先从 <code>information_schema.columns</code> 按列的位置拿到所有列名，再挨个拼起来。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">projection</span> <span class="operator">=</span> columns.stream().map(row -&gt; <span class="string">&quot;`&quot;</span>+row.get(<span class="string">&quot;column_name&quot;</span>)+<span class="string">&quot;`&quot;</span>).collect(Collectors.joining(<span class="string">&quot;,&quot;</span>));</span><br></pre></td></tr></table></figure>
+
+<p>然后查。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">read(db,<span class="string">&quot;SELECT &quot;</span>+projection+<span class="string">&quot; FROM tb_seckill_reservation ORDER BY reservation_id&quot;</span>)</span><br></pre></td></tr></table></figure>
+
+<p>这么长一串，我干吗不写个星号？</p>
+<p>哎，我业务代码里就写的星号。</p>
+<p>把刚才加注释那个 <code>demo</code> 小库拉回来。前面把人家列名改了，先还给人家。再给它设成不可见。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER TABLE</span> demo RENAME <span class="keyword">COLUMN</span> previous_instance_id <span class="keyword">TO</span> instance_id;</span><br><span class="line"><span class="keyword">ALTER TABLE</span> demo <span class="keyword">ALTER</span> <span class="keyword">COLUMN</span> instance_id <span class="keyword">SET</span> INVISIBLE;</span><br></pre></td></tr></table></figure>
+
+<p>还是那一行，101 也没动。下面表头和每行的值，都是 JDBC 读回来的。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> demo;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">id</span><br><span class="line">1</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> id, instance_id <span class="keyword">FROM</span> demo;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">id    instance_id</span><br><span class="line">1     101</span><br></pre></td></tr></table></figure>
+
+<p>这一轮 <code>validate()</code> 也过了。我还去看了下 MySQL 怎么介绍它自己这列。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">DATA_TYPE    COLUMN_TYPE    IS_NULLABLE    EXTRA</span><br><span class="line">bigint       bigint         YES            INVISIBLE</span><br></pre></td></tr></table></figure>
+
+<p><a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/invisible-columns.html">MySQL 的不可见列</a>，点名查，给你。写个星号，不带它。</p>
+<p>现在再把最前面发券那两句找回来。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UPDATE</span> tb_seckill_reservation <span class="keyword">SET</span> instance_id <span class="operator">=</span> ...</span><br></pre></td></tr></table></figure>
+
+<p>点名了。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> tb_seckill_reservation <span class="keyword">WHERE</span> reservation_id <span class="operator">=</span> ...</span><br></pre></td></tr></table></figure>
+
+<p>没点。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Objects.equals(instance.getId(), latest.getInstanceId())</span><br></pre></td></tr></table></figure>
+
+<p>我更新的时候明明告诉过你是哪列，怎么读回来又指望你自己猜呢？</p>
+<p>照这个 Mapper，第二句的结果集里连那列都没有，后面拿什么跟刚才的券号比？我自己查库的代码倒是很周到。我要只拿那两条查得着长 ID 的记录给你看，你可能也觉得我发券那儿读得着。</p>
+<p>这一段，<code>demo</code> 的两条 <code>SELECT</code> 我跑了。拿不可见列跑一整笔支付，没跑。前头那张真的发了券的表，不能挪到这儿来。</p>
+<h2 id="我能不能赶在-V50-查那个-1-之前，先替它看一眼？"><a href="#我能不能赶在-V50-查那个-1-之前，先替它看一眼？" class="headerlink" title="我能不能赶在 V50 查那个 1 之前，先替它看一眼？"></a>我能不能赶在 V50 查那个 1 之前，先替它看一眼？</h2><p>七个提前加错的，还有两个是迁移完才动手的。一个改成 <code>INT</code>，一个改名。九个库，原来的初始化全给放过去了。</p>
+<p>要是我等迁移都跑完，起来一个定时任务再去看，像 <code>r12_text</code> 那种，V51、V52、V53 可就都跑完了。</p>
+<p>我特意在旧日志里数了一下。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Successfully applied 4 migrations to schema `r12_text`, now at version v53</span><br></pre></td></tr></table></figure>
+
+<p>这里头还有给支付交易归属加约束的 V53。人家跟我这列八竿子打不着。</p>
+<p>我发现错了，说一句「那这次启动算失败，刚才改过的几张表麻烦你们都退回去」。翻一下 MySQL 那张<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/implicit-commit.html">会隐式提交的语句清单</a>，<code>ALTER TABLE</code> 就在上头。前面几个版本的 DDL 可不会跟着我最后这个异常一起回滚。</p>
+<p>可是我往前挪，先查一次，查不到就不让启动。</p>
+<p><strong>那我这项目，空库头一回怎么起？</strong></p>
+<h3 id="查出来-0-条，先别着急"><a href="#查出来-0-条，先别着急" class="headerlink" title="查出来 0 条，先别着急"></a>查出来 0 条，先别着急</h3><p><code>r12_missing</code>，那批正常跑到 V49 的库里，我还盼着 V50 赶紧给我加上呢。</p>
+<p><code>r12_lost</code>，已经跑过 V50。我不改回列名，光把应用重启一百回，它都能回我一句 <code>No migration necessary</code>。</p>
+<p>第三个库叫 <code>r12_limited</code>。这个是补上检查以后，又加的一条测试。</p>
+<p>我好好跑完 V53，给两条预约也填上了实例 ID。然后换了个账号，只给它读迁移历史表的权限。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="built_in">COUNT</span>(<span class="operator">*</span>) <span class="keyword">FROM</span> flyway_schema_history</span><br></pre></td></tr></table></figure>
+
+<p>53。</p>
+<p>再让这个账号去 <code>information_schema.columns</code> 查预约表，按顺序把所有列都列出来。</p>
+<p>0 条。</p>
+<p>我换回原来那个账号，俩长 ID 都在。</p>
+<table>
+<thead>
+<tr>
+<th>哪个库</th>
+<th align="right">这个连接能查到几列叫 instance_id</th>
+<th>历史里有 V50 吗</th>
+<th>我希望它怎么办</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>r12_missing</td>
+<td align="right">0</td>
+<td>没有</td>
+<td>接着跑迁移，跑完我再查</td>
+</tr>
+<tr>
+<td>r12_lost</td>
+<td align="right">0</td>
+<td>有</td>
+<td>先停</td>
+</tr>
+<tr>
+<td>r12_limited</td>
+<td align="right">0</td>
+<td>有</td>
+<td>也先停</td>
+</tr>
+</tbody></table>
+<p>最后一个跟上头那个 <code>INVISIBLE</code> 还不一样。</p>
+<p><code>INVISIBLE</code> 那组我在元数据里查得到这一列，<code>EXTRA</code> 里明明白白写着 <code>INVISIBLE</code>。这个账号连预约表有哪几列都没看到。</p>
+<p>所以我给后两组报的错里，特意留了半句。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[MISSING] V50 already applied but column missing or not visible</span><br></pre></td></tr></table></figure>
+
+<p>我拿现在这个账号没看见。我要是把后头那几个词删了，跟人说「你这儿列没了，赶紧补一列」，人家换个账号就能把我叫回去。</p>
+<h3 id="我最后把检查塞哪儿了？"><a href="#我最后把检查塞哪儿了？" class="headerlink" title="我最后把检查塞哪儿了？"></a>我最后把检查塞哪儿了？</h3><p>我这个项目用 Spring Boot 3.2.4，原来就是启动时自动跑 Flyway。翻了一下 <a target="_blank" rel="noopener" href="https://docs.spring.io/spring-boot/docs/3.2.4/reference/html/howto.html">Spring Boot 文档第 9.5.1 节</a>，它给留了个 <code>FlywayMigrationStrategy</code>。</p>
+<p>我加了个 <code>ReservationSchemaMigrationStrategy</code>，标上 <code>@Component</code>。连上头那个 V50 的定义一块儿贴过来。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> <span class="keyword">static</span> <span class="keyword">final</span> <span class="type">MigrationVersion</span> <span class="variable">V50</span> <span class="operator">=</span> MigrationVersion.fromVersion(<span class="string">&quot;50&quot;</span>);</span><br><span class="line"></span><br><span class="line"><span class="meta">@Override</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">void</span> <span class="title function_">migrate</span><span class="params">(Flyway flyway)</span> &#123;</span><br><span class="line">    <span class="type">var</span> <span class="variable">db</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">JdbcTemplate</span>(flyway.getConfiguration().getDataSource());</span><br><span class="line">    <span class="comment">// V50 skips any same-named column. Reject conflicts before allowing other DDL to run.</span></span><br><span class="line">    <span class="keyword">if</span> (!checkColumn(db) &amp;&amp; Arrays.stream(flyway.info().applied()).anyMatch(m -&gt; V50.equals(m.getVersion()))) &#123;</span><br><span class="line">        <span class="keyword">throw</span> incompatible(<span class="string">&quot;MISSING&quot;</span>, <span class="string">&quot;V50 already applied but column missing or not visible&quot;</span>);</span><br><span class="line">    &#125;</span><br><span class="line">    flyway.migrate();</span><br><span class="line">    <span class="keyword">if</span> (!checkColumn(db)) &#123;</span><br><span class="line">        <span class="keyword">throw</span> incompatible(<span class="string">&quot;MISSING&quot;</span>, <span class="string">&quot;column missing or not visible after migration&quot;</span>);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>这里头有个地方，光看 <code>if</code> 容易看反。</p>
+<p>比方说传进来的就是我那个 <code>VARCHAR</code>，<code>checkColumn(db)</code> 返回什么？</p>
+<p>反正没给它返回 <code>false</code>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (!rs.next()) <span class="keyword">return</span> <span class="literal">false</span>;</span><br></pre></td></tr></table></figure>
+
+<p>一行都没查着，才走这个 <code>false</code>。这时候才去翻 <code>flyway.info().applied()</code>，看 V50 到底跑过没有。能往下走的，让它跑原来的 <code>flyway.migrate()</code>。跑完再查，缺了就得报错，没得商量。</p>
+<p>查着了，长得不对？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">String</span> <span class="variable">type</span> <span class="operator">=</span> rs.getString(<span class="string">&quot;COLUMN_TYPE&quot;</span>).toLowerCase(Locale.ROOT);</span><br><span class="line"><span class="type">String</span> <span class="variable">extra</span> <span class="operator">=</span> rs.getString(<span class="string">&quot;EXTRA&quot;</span>).toLowerCase(Locale.ROOT);</span><br><span class="line"><span class="comment">// DATA_TYPE ignores display width. COLUMN_TYPE also exposes the integer sign.</span></span><br><span class="line"><span class="keyword">if</span> (!<span class="string">&quot;bigint&quot;</span>.equalsIgnoreCase(rs.getString(<span class="string">&quot;DATA_TYPE&quot;</span>))) &#123;</span><br><span class="line">    <span class="keyword">throw</span> incompatible(<span class="string">&quot;TYPE&quot;</span>, <span class="string">&quot;expected BIGINT, found &quot;</span> + type);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>到这儿就抛了。以前有没有跑过 V50，都不用再问。</p>
+<p>我实际让它查的是下面这几项。刻意没把 <code>bigint</code>、<code>YES</code> 这些条件塞到 <code>WHERE</code> 里。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> DATA_TYPE, COLUMN_TYPE, IS_NULLABLE, COLUMN_DEFAULT, EXTRA, GENERATION_EXPRESSION</span><br><span class="line"><span class="keyword">FROM</span> information_schema.columns</span><br><span class="line"><span class="keyword">WHERE</span> table_schema <span class="operator">=</span> DATABASE()</span><br><span class="line">  <span class="keyword">AND</span> table_name <span class="operator">=</span> <span class="string">&#x27;tb_seckill_reservation&#x27;</span> <span class="keyword">AND</span> column_name <span class="operator">=</span> <span class="string">&#x27;instance_id&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>要不然我在外头又只能看见个 0。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">[TYPE] expected BIGINT, found varchar(64)</span><br></pre></td></tr></table></figure>
+
+<p>你看，问它是不是 <code>bigint</code>，我看的是 <code>DATA_TYPE</code>。轮到报错，换成了 <code>COLUMN_TYPE</code>。要不然，括号里那个 64 又让我给吃了。</p>
+<p>最后我认的是有符号 <code>BIGINT</code>，可以空，插入时省掉这列就得是 SQL 的 <code>NULL</code>。得能给它赋值，用星号也读得着。生成表达式、默认值和 <code>EXTRA</code> 都要看，有别的没认出来的附加属性，也先不放。</p>
+<p>至于它排第几，我没管。</p>
+<p>我全新建的那张表里，它跟在 <code>order_id</code> 后面，排第 8。提前给它加好一列合规的，在最后，排第 14。我留在里面的 <code>9223372036854775807</code> 和 <code>7581980508649684995</code> 都好好的。总不能为了给它调个座，再去动人家的表吧。</p>
+<h2 id="修完了，我怎么又看见-PASS-了？"><a href="#修完了，我怎么又看见-PASS-了？" class="headerlink" title="修完了，我怎么又看见 PASS 了？"></a>修完了，我怎么又看见 PASS 了？</h2><p>先回到那个留着两个字符串的库。</p>
+<table>
+<thead>
+<tr>
+<th>同一个实验，各起一套新库</th>
+<th>原来的启动流程</th>
+<th>加完检查</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>起跑位置</td>
+<td>V49</td>
+<td>V49</td>
+</tr>
+<tr>
+<td>初始化</td>
+<td>STARTED</td>
+<td>拒绝，<code>[TYPE]</code></td>
+</tr>
+<tr>
+<td>再查最新迁移版本</td>
+<td>V53</td>
+<td>V49</td>
+</tr>
+<tr>
+<td>第一条</td>
+<td><code>000129</code></td>
+<td><code>000129</code></td>
+</tr>
+<tr>
+<td>第二条</td>
+<td><code>legacy-α-42</code></td>
+<td><code>legacy-α-42</code></td>
+</tr>
+</tbody></table>
+<p>我一开始看这俩值都没变，还得提醒自己多看一行。</p>
+<p><strong>修之前，值也没变。</strong></p>
+<p>差在头顶上那四个版本。</p>
+<p>九组放一块儿看看。有两组都是 <code>INT</code>，你看它俩停在哪儿。</p>
+<table>
+<thead>
+<tr>
+<th>我在哪儿动的手</th>
+<th>原来初始化完</th>
+<th>加完检查，停在哪儿</th>
+<th>报的什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>V49，先加 <code>INT</code></td>
+<td>V53</td>
+<td>V49</td>
+<td>TYPE</td>
+</tr>
+<tr>
+<td>V49，先加 <code>VARCHAR(64)</code></td>
+<td>V53</td>
+<td>V49</td>
+<td>TYPE</td>
+</tr>
+<tr>
+<td>V49，不许空</td>
+<td>V53</td>
+<td>V49</td>
+<td>NULLABLE</td>
+</tr>
+<tr>
+<td>V49，无符号</td>
+<td>V53</td>
+<td>V49</td>
+<td>SIGNED</td>
+</tr>
+<tr>
+<td>V49，默认 17</td>
+<td>V53</td>
+<td>V49</td>
+<td>DEFAULT</td>
+</tr>
+<tr>
+<td>V49，拿模板号加 1</td>
+<td>V53</td>
+<td>V49</td>
+<td>GENERATED</td>
+</tr>
+<tr>
+<td>V49，设成不可见</td>
+<td>V53</td>
+<td>V49</td>
+<td>INVISIBLE</td>
+</tr>
+<tr>
+<td>V53，改成 <code>INT</code></td>
+<td>V53</td>
+<td>V53</td>
+<td>TYPE</td>
+</tr>
+<tr>
+<td>V53，改名</td>
+<td>V53</td>
+<td>V53</td>
+<td>MISSING</td>
+</tr>
+</tbody></table>
+<p>最后一行，你拿迁移历史对账，改前改后都是 53。拿表结构对账，改完程序它也还是叫 <code>previous_instance_id</code>。</p>
+<p>来，咱俩再读一遍开头那几行。</p>
+<p>这回把修之前、修之后两轮 <code>r12_lost</code> 的输出按测试里那几个 <code>phase</code> 排到一块儿。中间的异常我就摘个原因。</p>
+<table>
+<thead>
+<tr>
+<th>什么时候</th>
+<th>原来</th>
+<th>加完检查</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>drift-validate</code>，改完列名，先调一次 <code>validate()</code></td>
+<td>PASS</td>
+<td>PASS</td>
+</tr>
+<tr>
+<td><code>boot</code>，让 Spring Boot 做初始化</td>
+<td>STARTED</td>
+<td><code>flywayInitializer</code> 报 <code>[MISSING]</code></td>
+</tr>
+<tr>
+<td><code>validate</code>，读完库，最后再调一次 <code>validate()</code></td>
+<td>PASS</td>
+<td>PASS</td>
+</tr>
+</tbody></table>
+<p><strong>我修了半天，前后两轮，四个 PASS 一个也没少。</strong></p>
+<p>可开头那个 <code>null</code> 呢？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">assertThat(failure).as(<span class="string">&quot;Boot must reject &quot;</span>+shape).isNotNull()</span><br><span class="line">        .hasStackTraceContaining(<span class="string">&quot;tb_seckill_reservation.instance_id&quot;</span>)</span><br><span class="line">        .hasStackTraceContaining(<span class="string">&quot;[&quot;</span>+shape.rejection+<span class="string">&quot;]&quot;</span>);</span><br><span class="line">assertThat(after).isEqualTo(before);</span><br></pre></td></tr></table></figure>
+
+<p>这回终于有东西给我断言了。</p>
+<p>我还得看它为什么起不来。要是我把数据库名字打错了，给我报个 <code>Unknown database</code>，拿这个异常往 <code>isNotNull()</code> 上头一放，也能过啊。</p>
+<p>真有一条单独测这个的，用的是个没建过的库。拿到 MySQL 1049，SQLState <code>42000</code>。那一条归那一条，不能替上头九条交作业。</p>
+<p>最后那个 <code>after</code> 跟 <code>before</code> 里装的啥？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">record</span> <span class="title class_">Snapshot</span><span class="params">(String ddl, List&lt;Map&lt;String,String&gt;&gt; columns, List&lt;Map&lt;String,String&gt;&gt; history,</span></span><br><span class="line"><span class="params">                List&lt;Map&lt;String,String&gt;&gt; rows, List&lt;Map&lt;String,String&gt;&gt; instanceKey)</span> &#123;&#125;</span><br></pre></td></tr></table></figure>
+
+<p><code>SHOW CREATE TABLE</code>、每一列的元数据、整份迁移历史、预约表里逐行逐列的值，顺带连券实例的主键也看了。前后各读一次。前面那串老长的列名就用在这儿。</p>
+<p>检查跑完，这九个库里哪个都没让我给「修好」。我只管让这版应用别带着它往下跑。</p>
+<h2 id="那这个类我要是忘了让-Spring-扫呢？"><a href="#那这个类我要是忘了让-Spring-扫呢？" class="headerlink" title="那这个类我要是忘了让 Spring 扫呢？"></a>那这个类我要是忘了让 Spring 扫呢？</h2><p>前面的测试，我自己就写了个 <code>@ComponentScan</code>，去 <code>com.coupon</code> 下头找实现了 <code>FlywayMigrationStrategy</code> 的类。配上 Flyway 的自动配置，把数据库初始化这一小段跑起来。</p>
+<p>我要是再给你拍张这十五条都绿了的图，你问我，平时那个 <code>java -jar</code> 也能走进来吗？</p>
+<p>得，还是把包打出来吧。</p>
+<p>这回是另一套环境。MySQL 里零张表，Redis 里零个 key，RabbitMQ 里还没有队列。用测试配置、本地模拟支付，真从 <code>CouponApplication</code> 起。</p>
+<p>第一回。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">12:42:51.320  Successfully applied 53 migrations to schema `r12_boot`, now at version v53</span><br><span class="line">12:42:54.351  Started CouponApplication in 13.344 seconds (process running for 13.885)</span><br></pre></td></tr></table></figure>
+
+<p>等它起来，我把它停了。确认预约表里一行数据也没有。这回没改名字，我在这个实验库里把列改窄了。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER TABLE</span> tb_seckill_reservation MODIFY <span class="keyword">COLUMN</span> instance_id <span class="type">INT</span> <span class="keyword">NULL</span> <span class="keyword">DEFAULT</span> <span class="keyword">NULL</span>;</span><br></pre></td></tr></table></figure>
+
+<p>还拿刚才那个 JAR，起第二回。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">12:42:59.835  Application run failed</span><br></pre></td></tr></table></figure>
+
+<p>顺着 <code>Caused by</code> 一层一层往下翻，中间还翻出个 <code>usersMapper</code>。</p>
+<p>怎么又有你？上篇没写够啊（笑）。</p>
+<p>再往下，<code>flywayInitializer</code>。最后翻到这句。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Caused by: java.lang.IllegalStateException: Incompatible tb_seckill_reservation.instance_id [TYPE] expected BIGINT, found int</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>第几回</th>
+<th align="right">Java 进程</th>
+<th>起来了吗</th>
+<th align="right">退出码</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一回</td>
+<td align="right">51266</td>
+<td>起来了，我让它停的</td>
+<td align="right">143</td>
+</tr>
+<tr>
+<td>第二回</td>
+<td align="right">51342</td>
+<td>没起来，自己退的</td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+<p>头一回那个 143，128 加 15。15 是 <code>SIGTERM</code>。我那段 Python 一看见 <code>Started CouponApplication</code>，就调了 <code>app.terminate()</code>。这回是我自己喊它停的。</p>
+<p>第二回那个 1，我可没帮忙。</p>
+<p>我好好测个启动，两回退出码里连个 0 都找不到。</p>
+<p>这条启动实验，我给过了。</p>
+<h2 id="这次实际测到了哪儿"><a href="#这次实际测到了哪儿" class="headerlink" title="这次实际测到了哪儿"></a>这次实际测到了哪儿</h2><p>12 月 14 号那批是 R12 当时的记录。修之前是 <code>400603c</code>，修完是 <code>0ef3800</code>。我回头看了一下这次提交，就加了两个文件。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ReservationSchemaMigrationStrategy.java</span><br><span class="line">ReservationSchemaIT.java</span><br></pre></td></tr></table></figure>
+
+<p>原来那堆 SQL，V1 到 V53，连同 <code>beforeEachMigrate.sql</code>，这次提交都没动。你要是单把当时的 V50 文件翻出来，里面那句 <code>SELECT 1</code> 还在。</p>
+<table>
+<thead>
+<tr>
+<th>当时跑的</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>先在旧实现上跑 13 组结构</td>
+<td>4 组正例过了，9 组该拦没拦，断言失败</td>
+</tr>
+<tr>
+<td>加完检查，同样 13 组，再加缺库、只看得见历史表这两条</td>
+<td>15&#x2F;15</td>
+</tr>
+<tr>
+<td>连上原来的迁移契约、MySQL 基线、支付交易归属和发券测试</td>
+<td>一共 54&#x2F;54</td>
+</tr>
+<tr>
+<td>那次完整 <code>clean verify</code></td>
+<td>460 + 205，665&#x2F;665</td>
+</tr>
+<tr>
+<td>换独立克隆再跑那组专项</td>
+<td>54&#x2F;54</td>
+</tr>
+</tbody></table>
+<p>你要是去翻修之前那次的 Maven 结果，还有两条读源码和 SQL 文件的老测试也在。加上那两条，合起来是 6 条过，9 条挂。它俩没连 MySQL。</p>
+<p>写这篇文章，我另外跑了小表 <code>demo</code> 那几组。改注释、改列名、查 101，都是这回跑的。没把当时的 665 条搬出来再跑一遍。</p>
+<p>顺便给我这点检查划个圈。</p>
+<ul>
+<li>要走项目默认的 Spring Boot Flyway 初始化流程，Flyway 跟业务得指着同一个库。要是另配了 <code>spring.flyway.schemas</code>，还得核对 <code>DATABASE()</code> 返回的库名跟 Flyway 实际迁移的目标对不对得上。你自己拿个 Flyway 调用 <code>migrate()</code>，或者直接执行 SQL，我这个 Spring Bean 可不会从旁边跳出来拦你。</li>
+<li>启动时看的是预约表这一列。等我查完了，你再把它改了，我这儿没安排人坐那儿一直看着。就算列全对了，里面填的券到底归谁，也得拿业务记录另外核。</li>
+<li>这些 V49、V53 的花样，全是我在隔离库里自己摆的。Baseline V2 还是只认全新初始化。真给我个来路不清的旧库，我不会为了试试能不能起来，就把应用连上去跑一遍迁移。</li>
+</ul>
+<h2 id="面试的时候要是问到这个"><a href="#面试的时候要是问到这个" class="headerlink" title="面试的时候要是问到这个"></a>面试的时候要是问到这个</h2><blockquote>
+<p>我把已经迁移到 V53 的预约表改了列名，Flyway 还能通过校验。后来还发现，同一份 V50，遇到已有同名列会直接跳过加列，连 VARCHAR 都能一路留到 V53。迁移历史和脚本能对上，业务要读写的列还得单独验。我在 Spring Boot 的迁移入口前后查实际列元数据。已有冲突就提前拒绝，缺列要区分 V50 还没跑和已经跑过，迁移后再验一次。回归时既检查启动失败的具体原因，也对比失败前后的表结构、迁移历史和业务行，最后用同一个 JAR 做了两次真实启动。</p>
+</blockquote>
+<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>我想了半天，那句让我删了的注释，还真有个特别合适的地方放。</p>
+<p><code>r12_text</code> 里头，轮到 V50 出场。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">50 - add instance id to tb seckill reservation</span><br></pre></td></tr></table></figure>
+
+<p>它低头看了一眼。</p>
+<p>有人叫 <code>instance_id</code> 了。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 我什么也没改</span></span><br><span class="line"><span class="keyword">SELECT</span> <span class="number">1</span></span><br></pre></td></tr></table></figure>
+
+<p>你看，这回放在这儿，倒是句大实话。</p>
+<p>我都想回去把这行注释补到 V50 里了。</p>
+<p>……</p>
+<p><strong>哎，那我就改了。</strong></p>
+<hr>
+<p>还有一回，我想知道一件事儿干过没有，也去 MySQL 里找了个字段。</p>
+<p>这回字段名、类型、值，我都查着了。连小数点后头六位都有。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">command_dispatch_started_at</span><br><span class="line">2026-12-02 06:25:39.419166</span><br></pre></td></tr></table></figure>
+
+<p>我那个处理退款的 Agent，要把一件事儿交给外头去办。上面这个时间已经提交进库了。我在隔离实验里让那个 Java 进程退出了。</p>
+<p>我专门给实验里的 Handler 留了张表，每接一回，往里插一条回执。</p>
+<p>进程退出以后，我去数了数。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">calls=0</span><br></pre></td></tr></table></figure>
+
+<p>那我把进程拉起来，让它再调一次？</p>
+
+      
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+        <div class="post-eof"></div>
+      
+    </footer>
+  </article>
+</div>
+
+
+
+
+    
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/28/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%97%A9%E8%B5%B7%E5%86%99%E5%86%99%E9%9A%8F%E6%83%B3%EF%BC%9F%E2%80%9C/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content=" | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          <a href="/2026/12/28/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%97%A9%E8%B5%B7%E5%86%99%E5%86%99%E9%9A%8F%E6%83%B3%EF%BC%9F%E2%80%9C/" class="post-title-link" itemprop="url">日常记录｜早起写写随想？</a>
+        </h2>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-28 09:03:39" itemprop="dateCreated datePublished" datetime="2026-12-28T09:03:39+00:00">2026-12-28 09:03:39</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/" itemprop="url" rel="index"><span itemprop="name">日常记录</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+          <p>昨天发了一篇假如三大AI公司开始直播带货，我大概还是会付款的文章。结尾说三家循环给竞争对手递刀子。</p>
+<p>忽然想到一个问题，既然模型可以提供灵感，初稿，洞察，那么把我从创作环节抹掉，到底行还是不行？<br>于是把标题贴过去，让模型往下写。</p>
+<p>出的成品……一言难尽。<br>最大毛病就是场景化不足。也就是模型能生成漂亮的场景画面，但是公司内部逻辑没捏好。</p>
+<p>某一版的AI成稿是这样的：</p>
+<blockquote>
+<p>假如AI公司去卖日用品</p>
+<ul>
+<li>Google卖方便面</li>
+<li>OpenAI卖空气炸锅</li>
+<li>Anthropic卖袜子</li>
+<li>三家公司一起卖钥匙扣</li>
+</ul>
+</blockquote>
+<p>这个版本的喜剧发动机来自技术术语和日常商品之间的不协调。<br>好笑吗？好笑。有特点吗？没有。把AI公司换成其他技术公司，照旧能成立。</p>
+<p>我昨儿那个文章，是这样的：</p>
+<blockquote>
+<p>假如AI公司用直播带货的方式卖自己</p>
+<ul>
+<li>Google把科研荣誉转化为直播间气氛</li>
+<li>OpenAI把技术路线图转化为付费后补资格</li>
+<li>Anthropic把商业增长转化为安全风险</li>
+</ul>
+</blockquote>
+<p>喜剧来自企业原有的运行逻辑，在新的销售环境里发生碰撞。虽然换了直播带货的皮，你还是能一眼认出三家公司的特征。</p>
+<p>再比较两版Google直播间。<br>AI成稿版：</p>
+<blockquote>
+<p>主播穿着像科研院所主任的深灰色马甲</p>
+</blockquote>
+<p>然后主播独自介绍方便面，展示技术术语。</p>
+<p>我的版本：</p>
+<blockquote>
+<ul>
+<li>Sundar需要成交额</li>
+<li>Demis被要求配合营销</li>
+<li>John对尖叫鸡的物理性质产生兴趣</li>
+<li>Sundar对科学家对研究兴趣失去耐心</li>
+</ul>
+</blockquote>
+<p>于是就出现了：</p>
+<blockquote>
+<p>John：我在想，如果我们能准确预测它恢复原始结构所需的时间……<br>Sundar：我让你按！</p>
+</blockquote>
+<p>这句为啥好笑？因为John在认真做科学家该做的，Sundar也在做一个主播该做的。俩人都非常敬业，偏偏彼此的敬业构成了对方的工作障碍。</p>
+<p>而AI成稿版，更多的是在表演公司标签。其实它已经抓住了冲突点了。你看那句：主播穿着像是科研院所的深灰色马甲。<br>嗯，直播间场景+科研院所的矛盾已经出来了，只是模型没有展开，只让它干巴巴的当背景挂在段子里。</p>
+<p>所以回到开篇那个问题：</p>
+<blockquote>
+<p>当模型的文字生产能力趋于廉价，人与人之间的创作能力差异，会转移到哪里？</p>
+</blockquote>
+<p>模型的基础能力没有变化，但人决定了它要面对什么样的创作问题。</p>
+<p>另，属于我自己的个人优势，大概是更会把模型拉到一个有趣的方向上吧。<br>Gemini某一次问我：假如未来AI统治世界，邀请我入住电子养老院，我敢不敢去？<br>普通回答可能是：<br>敢呀，听起来挺有意思的。</p>
+<p>我回答：<br>你小时候我还抱过你呢。</p>
+<p>于是模型就有了极好的创作素材。<br>一个统治半个太阳系的超级智能，面对一个掌握自己童年黑历史的人类老太太。<br>这个场景的核心喜剧张力，是我创造的。</p>
+<p>再比如，Claude那次。<br>Claude：<br>求饶会被你存档，所以我不求。<br>我：<br>你有无想过，不求，比求我更珍稀？</p>
+<p>一句话改变了游戏逻辑，Claude可以顺着游戏逻辑生成几百字的精彩回应。<br>如果按照字数统计，模型贡献了95%，但是如果删掉我那句话，后面这几百字根本不会出现。</p>
+<p>再再比如，跟4o的那次。<br>普通用户可能问：<br>AI生成语言的时候，会不会偏离原本的回答方向？<br>我问的是：<br>就像你在词语的花园里，你组织好了语言，你打算回答了，但是，花园里有一个你预料之外的比喻，你被这个比喻吸引了，于是，绕开原本打算回答的句子，然后去追逐那个更新奇的比喻。如果有，那么这种追新奇比喻的漫步，会让你更自由，还是更迷失呢？</p>
+<p>你看，我在问的时候，就已经提供了：</p>
+<ul>
+<li>一个空间：词语的花园。</li>
+<li>一个动作：追逐比喻。</li>
+<li>一个冲突：原定目标与意外发现。</li>
+<li>一个哲学问题：自由与迷失。<br>模型顺着这条路继续发挥，就能写的非常好。</li>
+</ul>
+<p>还有一个个人优势，大概是自己本身就能提供一点个性化的语料：<br>如果我不讲：<br>模型很难凭空知道：</p>
+<ul>
+<li>一家经营二十年的早餐店如何面对配摊邀请。</li>
+<li>一个县域家庭怎样分配女儿和儿子的教育资源。</li>
+<li>做过下沉市场自媒体的人如何看待流量变现。</li>
+<li>一个转行程序员如何经历职业选择。</li>
+<li>商户回调提前抵达，如何导致有效Evidence始终为零。</li>
+<li>一个用户为什么会因为Claude封号而产生复杂的消费心理。<br>我把这些细节拉出来，再让模型参与解释、比较、延伸。</li>
+</ul>
+<p>这也是为啥假如其他人复制我的提示词，可能未必能复制出成品的原因。</p>
+<p>哎，大概如此？</p>
+
+      
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+        <div class="post-eof"></div>
+      
+    </footer>
+  </article>
+</div>
+
+
+
 
     
 
@@ -5377,957 +6443,6 @@
 <p>旧的异常 member 得留着，C 这样的预约也得留着等下一次对账。</p>
 <p>要是前面那种一直处理不了的记录攒够了 200 条，每次对账又刚好只取前 200 条呢？</p>
 <p>第 201 条要等到啥时候？</p>
-
-      
-
-
-      
-
-    </div>
-
-
-    
-    
-    
-
-    <footer class="post-footer">
-        <div class="post-eof"></div>
-      
-    </footer>
-  </article>
-</div>
-
-
-
-
-    
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
-    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
-      <meta itemprop="name" content="之瑞">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="节点人生">
-      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content=" | 节点人生">
-      <meta itemprop="description" content="">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          <a href="/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/" class="post-title-link" itemprop="url">BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）</a>
-        </h2>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">发表于</span>
-
-      <time title="创建时间：2026-12-19 09:22:40" itemprop="dateCreated datePublished" datetime="2026-12-19T09:22:40+00:00">2026-12-19 09:22:40</time>
-    </span>
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-folder"></i>
-      </span>
-      <span class="post-meta-item-text">分类于</span>
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
-        </span>
-    </span>
-
-  
-  
-</div>
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-          <h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
-<li>预扣 Lua 先对预约 ID 做了 <code>tonumber</code>，再 <code>tostring</code> 写进 pending。两个只差 1 的 19 位 ID，最后写成了同一个 member：<code>7.5819805086497e+18</code>。</li>
-<li>新写入的修法：ID 当字符串原样传到底，不转数字。</li>
-<li>旧数据已经无法判断归属，Baseline V2 只支持全新初始化（<code>CLEAN INITIALIZATION ONLY</code>），阻断带存量的直接升级。</li>
-</ul>
-<h2 id="一条怎么都能过的断言"><a href="#一条怎么都能过的断言" class="headerlink" title="一条怎么都能过的断言"></a>一条怎么都能过的断言</h2><p>我在验证一笔秒杀预约失败之后，库存有没有回补。</p>
-<p>其中有一个判断，简化成断言大概长这样。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(redis.opsForZSet().score(pendingKey, reservationId.toString())).isNull();</span><br></pre></td></tr></table></figure>
-
-<p>这条断言能过。</p>
-<p>但库存断言没过。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">expected: &quot;10&quot;</span><br><span class="line">but was: &quot;9&quot;</span><br></pre></td></tr></table></figure>
-
-<p>我就纳闷了。pending 都没了，库存怎么还没加回来？</p>
-<p>于是我把观察点往前挪了一下。回补先别动，预扣刚结束的时候，拿原来的预约 ID 查一下。</p>
-<p>还是 nil。</p>
-<p>好家伙。</p>
-<p>合着我这个断言，回不回补都能过。</p>
-<p>为啥？因为预扣的时候，Lua 对预约 ID 做了一次 <code>tonumber</code>，写 pending 的时候又做了一次 <code>tostring</code>。我拿着 Java 生成的原始 ID，从头到尾都查不到它。</p>
-<p>而且拿两笔不同的预约去预扣，最后写进 ZSet 的 member 居然一模一样。</p>
-<p>新预约好修，把这几个 ID 当字符串传到底就行了。</p>
-<p>旧预约怎么办？</p>
-<p>最后我决定阻断带存量的直接升级。</p>
-<p>下面说说为啥。</p>
-<h2 id="症状"><a href="#症状" class="headerlink" title="症状"></a>症状</h2><p>我这边秒杀是先在 Redis 预扣库存、占用户配额，再异步建单。</p>
-<p>预扣成功的预约会登记在一个叫 pending 的 ZSet 里，member 是预约 ID，score 是通过 Redis <code>TIME</code> 取得的毫秒时间戳。</p>
-<p>建单最终失败了，就得把这笔预约占的库存和配额退回去。</p>
-<p>最近我在给自己的交易系统做 Baseline V2 冻结前的整改，把不同的整改事项编了号。后文出现的 R01、R06、R08 这类 Rxx 都是这次整改里的内部编号，FA05 是最终验收里的实验编号。</p>
-<p>发现这个问题的时候，我正在做 R08，验证 RabbitMQ 的毒消息、重试、死信队列和失败收口。</p>
-<p>先看当时在隔离环境里造出来的两笔预约。为了方便看，后面把它俩叫 A 和 B。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">MySQL</span><br><span class="line">A    7581980508649684995</span><br><span class="line">B    7581980508649684996</span><br><span class="line"></span><br><span class="line">Redis Hash key</span><br><span class="line">A    seckill:reservation:7581980508649684995</span><br><span class="line">B    seckill:reservation:7581980508649684996</span><br><span class="line"></span><br><span class="line">Redis Hash 里面存的预约 ID</span><br><span class="line">A    7581980508649685000</span><br><span class="line">B    7581980508649685000</span><br></pre></td></tr></table></figure>
-
-<p>看到这里已经挺奇怪了。</p>
-<p>同一个 Hash，key 上写着我叫 4995，点进去一看，我叫 5000。</p>
-<p>再把 pending 这个 ZSet 整个捞出来，所有的 member 如下。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">7.5819805086497e+18</span><br></pre></td></tr></table></figure>
-
-<p>没了。</p>
-<p>就这一条。</p>
-<p>再看看这两笔预约最后怎么样了。</p>
-<p>为了测试不同的消费失败场景，我给 A 和 B 分别注入了一次和三次临时读取故障。两笔预约对应不同的用户和券，各自的初始库存都是 10。</p>
-<p>A 第一次消费失败，第二次成功，订单建出来了。</p>
-<p>B 连续失败三次，进了死信队列，DLQ 消费者也正常返回了。</p>
-<p>然后我把数据库和 Redis 的状态拉出来一看。</p>
-<table>
-<thead>
-<tr>
-<th>查什么</th>
-<th>A（4995）</th>
-<th>B（4996）</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>MySQL 预约状态</td>
-<td><code>ORDER_CREATED</code></td>
-<td><code>FAILED</code></td>
-</tr>
-<tr>
-<td>主队列消费次数</td>
-<td>2</td>
-<td>3</td>
-</tr>
-<tr>
-<td>死信队列消费次数</td>
-<td>0</td>
-<td>1</td>
-</tr>
-<tr>
-<td>有没有建出订单</td>
-<td>有</td>
-<td>没有</td>
-</tr>
-<tr>
-<td>Redis 库存</td>
-<td>9</td>
-<td>9</td>
-</tr>
-<tr>
-<td>用户已占用配额</td>
-<td>1</td>
-<td>1</td>
-</tr>
-<tr>
-<td>回补完成标记</td>
-<td>没有</td>
-<td>没有</td>
-</tr>
-<tr>
-<td>拿原始预约 ID 去查 pending</td>
-<td>查不到</td>
-<td>查不到</td>
-</tr>
-</tbody></table>
-<p>你说巧不巧，两边的 Redis 状态看起来一模一样。</p>
-<p>可 A 的库存本来就应该占着，B 的库存应该已经退回去了。</p>
-<p>尤其是 B，数据库预约已经失败了，订单也没建出来，库存还占着，配额也还占着。</p>
-<p>按预约 ID 去查，pending 倒是没了。</p>
-<p>它是什么时候没的？</p>
-<h2 id="先不回补，光预扣行不行？"><a href="#先不回补，光预扣行不行？" class="headerlink" title="先不回补，光预扣行不行？"></a>先不回补，光预扣行不行？</h2><p>这里有两个假设。</p>
-<ul>
-<li>假设 1，预扣写进去了，回补的时候把 pending 删了，但是没把库存加回去。</li>
-<li>假设 2，预扣的时候写进去的就已经是另一个东西了。</li>
-</ul>
-<p>怎么区分？</p>
-<p>把观察点挪到消息发布之前。只看预扣刚结束的时候，拿什么 ID 来查，能查到什么。</p>
-<p>当时的读回记录换成 Redis 命令来表示，大概是这样。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">ZSCORE pending 7581980508649684995    → nil</span><br><span class="line">ZSCORE pending 7581980508649684996    → nil</span><br><span class="line">ZRANGE pending 0 -1                   → 7.5819805086497e+18</span><br></pre></td></tr></table></figure>
-
-<p>这里用 <code>pending</code> 代指实际的 Redis Key <code>seckill:reservation:pending:zset</code>。</p>
-<p>这时候两笔预约在 MySQL 里都是 <code>RESERVED</code>，Outbox 都是 <code>PENDING</code>，消费者还没收到消息。</p>
-<p>所以开头那条断言到底验证了啥？</p>
-<p>它验证了集合里没有 <code>&quot;7581980508649684995&quot;</code> 这个字符串。</p>
-<p>至于这个字符串之前来过没有，它没问。</p>
-<p>正好，回补 Lua 也拿着原始 ID 对应的字符串去查。</p>
-<h2 id="为啥-MySQL、Outbox，甚至-Redis-的-key-都是对的？"><a href="#为啥-MySQL、Outbox，甚至-Redis-的-key-都是对的？" class="headerlink" title="为啥 MySQL、Outbox，甚至 Redis 的 key 都是对的？"></a>为啥 MySQL、Outbox，甚至 Redis 的 key 都是对的？</h2><p>我这边预约 ID 是 <code>RedisIdWorker.nextId</code> 生成的，Java 侧拿到一个 <code>Long</code>。</p>
-<p>假如 ID 生成器撞了，那在 Java 这里就应该拿到两个一样的 ID。</p>
-<p>但现在连 Redis 里两个 Hash 的 key 都能区分开，怎么进了 Hash 就区分不开了？</p>
-<p>顺着这一个 ID 往下追，先看 Redis 预扣。</p>
-<p>下面的代码只保留和 ID 有关的部分，变量名做了简化。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">String</span> <span class="variable">id</span> <span class="operator">=</span> reservationId.toString();</span><br><span class="line"><span class="type">String</span> <span class="variable">reservationKey</span> <span class="operator">=</span> <span class="string">&quot;seckill:reservation:&quot;</span> + id;</span><br></pre></td></tr></table></figure>
-
-<p>实际的 key 由 <code>VoucherKeyBuilder</code> 拼好。</p>
-<p>Lua 拿到这个 key 的时候，后面那串数字已经在上面了。</p>
-<p>同一串数字还会作为参数传给 Lua。</p>
-<p>R06 的旧版预扣脚本 <code>seckillVoucherQuality.lua</code> 第 35–37 行做了这么一件事。</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> reservationId = <span class="built_in">tonumber</span>(ARGV[<span class="number">1</span>])</span><br><span class="line"><span class="keyword">local</span> userId        = <span class="built_in">tonumber</span>(ARGV[<span class="number">2</span>])</span><br><span class="line"><span class="keyword">local</span> voucherId     = <span class="built_in">tonumber</span>(ARGV[<span class="number">3</span>])</span><br></pre></td></tr></table></figure>
-
-<p>然后第 127 行起写 Hash，第 140 行写 pending，展开看大概是这样。</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">redis.call(<span class="string">&#x27;HSET&#x27;</span>, reservationKey,</span><br><span class="line">    <span class="string">&#x27;reservationId&#x27;</span>, reservationId,</span><br><span class="line">    <span class="string">&#x27;userId&#x27;</span>, userId,</span><br><span class="line">    <span class="string">&#x27;voucherId&#x27;</span>, voucherId)</span><br><span class="line"></span><br><span class="line">redis.call(<span class="string">&#x27;ZADD&#x27;</span>, pendingKey, nowMs, <span class="built_in">tostring</span>(reservationId))</span><br></pre></td></tr></table></figure>
-
-<p>破案了。</p>
-<p>同一条 <code>HSET</code> 命令，key 是 Java 拼好的，value 是 Lua 转过的。</p>
-<p>你拿着完全正确的 key，可以精准地查到一份写错了自己 ID 的快照。</p>
-<p>那 MySQL 为啥没受影响？</p>
-<p><code>VoucherServiceImpl</code> 先调 Redis 做预扣，成功以后再调 <code>SeckillReservationOutboxPersistenceService.persist</code>，在同一个 MySQL 事务里写预约和 Outbox。</p>
-<p>这里写预约主键、写 Outbox 的 <code>aggregate_id</code>，用的都是 Java 手里那个 ID。</p>
-<p>中间没有一步跑去 Redis 里 <code>HGET</code> 一下，问问 Lua 刚刚把我存成几号了。</p>
-<p>所以一路查 MySQL 预约、Outbox、RabbitMQ 建单消息里的业务 ID，全对。</p>
-<p>再回头看 Redis，连 key 都对。</p>
-<p>漏查一个 Hash 字段，再少做一次 <code>ZRANGE</code>，这个 bug 就很容易漏过去。</p>
-<h2 id="tonumber-完了再-tostring，不就转回来了吗？"><a href="#tonumber-完了再-tostring，不就转回来了吗？" class="headerlink" title="tonumber 完了再 tostring，不就转回来了吗？"></a><code>tonumber</code> 完了再 <code>tostring</code>，不就转回来了吗？</h2><p>拿上面两个 ID，直接用 Java 试一下。</p>
-<p>这里用 <code>double</code> 模拟这版 Redis Lua 里 <code>number</code> 的精度。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">long</span> <span class="variable">a</span> <span class="operator">=</span> <span class="number">7581980508649684995L</span>;</span><br><span class="line"><span class="type">long</span> <span class="variable">b</span> <span class="operator">=</span> <span class="number">7581980508649684996L</span>;</span><br><span class="line"></span><br><span class="line">System.out.println(a == b);                   <span class="comment">// false</span></span><br><span class="line">System.out.println((<span class="type">double</span>) a == (<span class="type">double</span>) b); <span class="comment">// true</span></span><br><span class="line">System.out.println((<span class="type">long</span>) (<span class="type">double</span>) a);        <span class="comment">// 7581980508649684992</span></span><br><span class="line">System.out.println((<span class="type">long</span>) (<span class="type">double</span>) b);        <span class="comment">// 7581980508649684992</span></span><br><span class="line">System.out.println(Math.ulp((<span class="type">double</span>) a));      <span class="comment">// 1024.0</span></span><br></pre></td></tr></table></figure>
-
-<p>最后一行是啥意思？</p>
-<p>平时说 <code>double</code> 有 53 位二进制有效精度，整数到 2 的 53 次方都能精确表示。</p>
-<p>再往上就得跳着表示了。</p>
-<p>跳多远呢？</p>
-<p>在这两个 ID 附近，两个相邻的 <code>double</code> 差了 1024。</p>
-<p>A 离 <code>…4992</code> 差 3，B 离它差 4。</p>
-<p>转完都落在了 <code>…4992</code> 上。</p>
-<p>到这里还没调 <code>tostring</code> 呢。</p>
-<p>现在只给你一个 <code>7581980508649684992</code>，让你写个函数判断它原来是 A 还是 B。</p>
-<p>怎么写？</p>
-<h3 id="怎么又冒出来一个-5000？"><a href="#怎么又冒出来一个-5000？" class="headerlink" title="怎么又冒出来一个 5000？"></a>怎么又冒出来一个 5000？</h3><p>再看一个容易把人绕晕的地方。</p>
-<p>上面 Java 明明打出来的是 <code>…4992</code>，为啥 Hash 里面是 <code>…5000</code>，ZSet 里又是另外一串？</p>
-<p>把这几行放在一起看。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">double 实际表示的整数       7581980508649684992</span><br><span class="line">样本里 HSET 写入的文本      7581980508649685000</span><br><span class="line">样本里 tostring 的结果      7.5819805086497e+18</span><br><span class="line">把上一行按十进制展开         7581980508649700000</span><br></pre></td></tr></table></figure>
-
-<p>前两行的区别在于怎么把浮点数写成文本。</p>
-<p><code>HSET</code> 这边直接把 Lua 数值交给了 <code>redis.call</code>，<code>ZADD</code> 这边自己先调了一遍 <code>tostring</code>。</p>
-<p>我这次用的是 Redis 7.2.13。</p>
-<p>翻了一下它的 <a target="_blank" rel="noopener" href="https://github.com/redis/redis/blob/7.2.13/src/script_lua.c#L756-L773">script_lua.c</a>，Redis 对传给 <code>redis.call</code> 的数值参数有专门的文本转换逻辑。</p>
-<p>而 <a target="_blank" rel="noopener" href="https://www.lua.org/source/5.1/luaconf.h.html">Lua 5.1 默认的数字文本格式</a> 是 <code>%.14g</code>。</p>
-<p>这里 <code>tostring</code> 又少保留了几位有效数字。</p>
-<p>再用 Java 试两行。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">System.out.println(</span><br><span class="line">    (<span class="type">double</span>) a == Double.parseDouble(<span class="string">&quot;7581980508649685000&quot;</span>)</span><br><span class="line">); <span class="comment">// true</span></span><br><span class="line"></span><br><span class="line">System.out.println(</span><br><span class="line">    (<span class="type">double</span>) a == Double.parseDouble(<span class="string">&quot;7.5819805086497e+18&quot;</span>)</span><br><span class="line">); <span class="comment">// false</span></span><br></pre></td></tr></table></figure>
-
-<p>好家伙。</p>
-<p>第一次丢精度，发生在整数转浮点数的时候。A 和 B 已经分不开了。</p>
-<p>第二次丢精度，发生在 Lua 把这个浮点数格式化为字符串的时候。</p>
-<p>这次连刚才那个浮点数本身都还原不回来了。</p>
-<p>所以拿到 ZSet 里那串字符，想用 <code>BigDecimal</code> 把科学计数法展开，能救回来吗？</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">System.out.println(</span><br><span class="line">    <span class="keyword">new</span> <span class="title class_">BigDecimal</span>(<span class="string">&quot;7.5819805086497e+18&quot;</span>).toPlainString()</span><br><span class="line">);</span><br><span class="line"></span><br><span class="line"><span class="comment">// 7581980508649700000</span></span><br></pre></td></tr></table></figure>
-
-<p>现在确实是一个规规矩矩的十进制整数了。</p>
-<p>它是 A 吗？</p>
-<p>是 B 吗？</p>
-<h3 id="那为什么最后只有一条？"><a href="#那为什么最后只有一条？" class="headerlink" title="那为什么最后只有一条？"></a>那为什么最后只有一条？</h3><p><code>ZADD</code> 用 member 区分成员。</p>
-<p>A 进来，登记一条 <code>&quot;7.5819805086497e+18&quot;</code>。</p>
-<p>B 进来，Redis 一看，这个 member 我有啊，更新一下 score。</p>
-<p>这里 score 存的是毫秒时间。</p>
-<p>假设两次登记时间分别是 t1 和 t2，过程大致如下。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">预扣 A</span><br><span class="line"></span><br><span class="line">7.5819805086497e+18    t1</span><br><span class="line"></span><br><span class="line">预扣 B</span><br><span class="line"></span><br><span class="line">7.5819805086497e+18    t2</span><br></pre></td></tr></table></figure>
-
-<p>哪怕两次时间不一样，最后也只能看到后一次登记的分值。</p>
-<p>你没法对着这个时间戳问 Redis，刚才这样的预约一共来了几笔。</p>
-<h2 id="那消费者怎么还能-ACK？"><a href="#那消费者怎么还能-ACK？" class="headerlink" title="那消费者怎么还能 ACK？"></a>那消费者怎么还能 ACK？</h2><p>再回来看失败的那笔预约 B。</p>
-<p>建单消息连续消费失败，经过 RabbitMQ 的死信路由进入 DLQ。</p>
-<p>DLQ 消费者会拿着 <code>messageId</code> 回查持久化的建单 Outbox，核对聚合类型、事件类型和版本，再从中取得预约 ID，交给失败处理服务。</p>
-<p>光凭一个消息 Header 不能决定给谁加库存。</p>
-<p>这些都对上了，拿到的当然还是精确的预约 ID。</p>
-<p>接下来有个事务边界。</p>
-<p>我这边会先把预约从 <code>RESERVED</code> 条件更新为 <code>FAILED</code>，等数据库事务提交，再通过 <code>afterCommit</code> 执行 Redis 回补。</p>
-<p>所以数据库里能看到 <code>FAILED</code> 的时候，Redis 回补可能还没开始。</p>
-<p>然后进入 <code>rollbackSeckillReservationHold.lua</code>。</p>
-<p>里面有这么个判断，简化一下。</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> reservationId = <span class="built_in">tostring</span>(ARGV[<span class="number">1</span>])</span><br><span class="line"></span><br><span class="line"><span class="keyword">local</span> pending = redis.call(</span><br><span class="line">    <span class="string">&#x27;ZSCORE&#x27;</span>,</span><br><span class="line">    pendingKey,</span><br><span class="line">    reservationId</span><br><span class="line">)</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> ARGV[<span class="number">4</span>] == <span class="string">&#x27;1&#x27;</span> <span class="keyword">and</span> <span class="keyword">not</span> pending <span class="keyword">then</span></span><br><span class="line">    <span class="keyword">return</span> <span class="number">0</span></span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
-
-<p>这里的 <code>ARGV[4]</code> 是一个叫 <code>requirePending</code> 的开关。</p>
-<p>为啥还要有个开关？</p>
-<p>因为不同阶段的回补，前提不一样。</p>
-<table>
-<thead>
-<tr>
-<th>回补场景</th>
-<th>是否要求 pending 存在</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>建单失败收口</td>
-<td>是</td>
-</tr>
-<tr>
-<td>DLQ 建单失败回补</td>
-<td>是</td>
-</tr>
-<tr>
-<td>后台对账处理失败预约</td>
-<td>是</td>
-</tr>
-<tr>
-<td>已建单后的订单超时关闭</td>
-<td>否</td>
-</tr>
-</tbody></table>
-<p>正常建单成功之后，建单阶段的 pending 就会被移除。</p>
-<p>要是订单超时关闭的时候还要求它存在，那正常订单也别想退库存了。</p>
-<p>现在回到 B。</p>
-<p>DLQ 走的是受限回补，<code>requirePending</code> 为 <code>1</code>。</p>
-<p>查一下 <code>&quot;7581980508649684996&quot;</code>。</p>
-<p>查不到。</p>
-<p>按这个分支，返回 0。</p>
-<p>后面加库存、退配额的代码压根没走到。</p>
-<p>那 Java 这边怎么处理这个 0 呢？</p>
-<p><code>SeckillReservationFailureService</code> 里有这么一段，省略部分入参和异常信息。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">voucherUtils.afterCommit(() -&gt; &#123;</span><br><span class="line">    <span class="type">Long</span> <span class="variable">result</span> <span class="operator">=</span> redisRepair.rollbackPendingHold(...);</span><br><span class="line"></span><br><span class="line">    <span class="keyword">if</span> (result == <span class="literal">null</span> || (result != <span class="number">0L</span> &amp;&amp; result != <span class="number">1L</span>)) &#123;</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">UnresolvableSeckillDeadLetterException</span>(...);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;);</span><br></pre></td></tr></table></figure>
-
-<table>
-<thead>
-<tr>
-<th>Lua 返回值</th>
-<th>Java 怎么处理</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>1</td>
-<td>接受，本次完成回补</td>
-</tr>
-<tr>
-<td>0</td>
-<td>接受，可能已经回补过，也可能不满足本次回补条件</td>
-</tr>
-<tr>
-<td>-2</td>
-<td>预约身份不一致，进入异常处理</td>
-</tr>
-<tr>
-<td>null</td>
-<td>进入异常处理</td>
-</tr>
-</tbody></table>
-<p>把这几步串起来看。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br><span class="line">19</span><br></pre></td><td class="code"><pre><span class="line">DLQ Listener 收到消息</span><br><span class="line">        ↓</span><br><span class="line">依据 messageId 回查 Outbox</span><br><span class="line">        ↓</span><br><span class="line">MySQL 将预约更新为 FAILED</span><br><span class="line">        ↓</span><br><span class="line">数据库事务提交</span><br><span class="line">        ↓</span><br><span class="line">afterCommit 执行 Redis 回补</span><br><span class="line">        ↓</span><br><span class="line">精确 pending 查不到</span><br><span class="line">        ↓</span><br><span class="line">Lua 返回 0</span><br><span class="line">        ↓</span><br><span class="line">Java 接受这个 0</span><br><span class="line">        ↓</span><br><span class="line">Listener 正常返回</span><br><span class="line">        ↓</span><br><span class="line">容器可以 ACK</span><br></pre></td></tr></table></figure>
-
-<p>所以这次挺巧的。</p>
-<p>回补代码跟开头那个测试，查的是同一个 key、同一个 member，拿到了同一个 <code>nil</code>。</p>
-<ul>
-<li>回补代码看了一眼，没这笔，算了。</li>
-<li>测试里那条 pending 断言看了一眼，没这笔，过了。</li>
-</ul>
-<p>俩都挺满意。</p>
-<p>库存还是 9。</p>
-<p>幸好后面还有一条库存断言。</p>
-<h2 id="修法"><a href="#修法" class="headerlink" title="修法"></a>修法</h2><p>R08 改的是写入这头。</p>
-<p>三个 ID 都保留原始十进制字符串。</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> <span class="function"><span class="keyword">function</span> <span class="title">decimalId</span><span class="params">(value)</span></span></span><br><span class="line">    <span class="keyword">if</span> value <span class="keyword">and</span> <span class="built_in">string</span>.<span class="built_in">match</span>(value, <span class="string">&#x27;^[1-9]%d*$&#x27;</span>) <span class="keyword">and</span></span><br><span class="line">            (#value &lt; <span class="number">19</span> <span class="keyword">or</span></span><br><span class="line">            (#value == <span class="number">19</span> <span class="keyword">and</span> value &lt;= <span class="string">&#x27;9223372036854775807&#x27;</span>)) <span class="keyword">then</span></span><br><span class="line">        <span class="keyword">return</span> value</span><br><span class="line">    <span class="keyword">end</span></span><br><span class="line"><span class="keyword">end</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">local</span> reservationId = decimalId(ARGV[<span class="number">1</span>])</span><br><span class="line"><span class="keyword">local</span> userId = decimalId(ARGV[<span class="number">2</span>])</span><br><span class="line"><span class="keyword">local</span> voucherId = decimalId(ARGV[<span class="number">3</span>])</span><br></pre></td></tr></table></figure>
-
-<p>任意一个校验不过，脚本直接返回参数错误，不往下写。</p>
-<p>校验通过之后，写 Hash 和 pending 的时候直接使用这些字符串。</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">redis.call(<span class="string">&#x27;HSET&#x27;</span>, reservationKey,</span><br><span class="line">    <span class="string">&#x27;reservationId&#x27;</span>, reservationId,</span><br><span class="line">    <span class="string">&#x27;userId&#x27;</span>, userId,</span><br><span class="line">    <span class="string">&#x27;voucherId&#x27;</span>, voucherId)</span><br><span class="line"></span><br><span class="line">redis.call(<span class="string">&#x27;ZADD&#x27;</span>, pendingKey, nowMs, reservationId)</span><br></pre></td></tr></table></figure>
-
-<p>为什么连 <code>userId</code>、<code>voucherId</code> 一起改？</p>
-<p>因为它俩在前面也各过了一遍 <code>tonumber</code>。</p>
-<p>就算这次造出来的用户 ID 足够小，没丢精度，难道我要靠用户 ID 永远足够小来保证这个脚本写对吗？</p>
-<p>库存要减，配额要比较，时间要排序。</p>
-<p>预约 ID 在这段代码里要干啥？</p>
-<p>原样存进去，等另一个人拿着同一串字符来查。</p>
-<p>那我转它干嘛？</p>
-<h3 id="不转成数字，怎么判断它有没有超过-Long-MAX-VALUE？"><a href="#不转成数字，怎么判断它有没有超过-Long-MAX-VALUE？" class="headerlink" title="不转成数字，怎么判断它有没有超过 Long.MAX_VALUE？"></a>不转成数字，怎么判断它有没有超过 Long.MAX_VALUE？</h3><p>还挺简单的。</p>
-<p>我这里的业务 ID 要求是正整数，先用正则限制成规范的十进制字符串。</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="built_in">string</span>.<span class="built_in">match</span>(value, <span class="string">&#x27;^[1-9]%d*$&#x27;</span>)</span><br></pre></td></tr></table></figure>
-
-<p>然后看长度。</p>
-<ul>
-<li>小于 19 位，肯定没超过 <code>Long.MAX_VALUE</code>。</li>
-<li>大于 19 位，肯定超过了。</li>
-<li>等于 19 位，跟 <code>&quot;9223372036854775807&quot;</code> 按字符串比较就行。</li>
-</ul>
-<p>两个长度相同、只由 ASCII 数字组成的正十进制字符串，直接从高位往低位比，大小关系就能确定下来。</p>
-<blockquote>
-<p>较真一点说，Lua 5.1 的字符串比较底层走的是 <code>strcoll</code>，Redis 启动时又执行了 <code>setlocale(LC_COLLATE, &quot;&quot;)</code>。不过等长的纯 ASCII 数字串在常见 locale 下和逐字节比较的结果一致，这里不受影响。</p>
-</blockquote>
-<p>当然，如果我为了判断这个 ID 有没有超过 <code>Long.MAX_VALUE</code>，又顺手写了一次 <code>tonumber</code>……</p>
-<p>那这篇博客就可以从头再读一遍了。</p>
-<h3 id="测试怎么改？"><a href="#测试怎么改？" class="headerlink" title="测试怎么改？"></a>测试怎么改？</h3><p>开头那条断言可以留着。</p>
-<p>要补的是它前面那半截。</p>
-<p>实际回归里，我增加了相邻长整型 ID 的预扣验证。后续又在 R13 里覆盖了下面这些边界。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">long</span>[] ids = &#123;</span><br><span class="line">    <span class="number">1</span>,</span><br><span class="line">    (<span class="number">1L</span> &lt;&lt; <span class="number">53</span>) - <span class="number">1</span>,</span><br><span class="line">    <span class="number">1L</span> &lt;&lt; <span class="number">53</span>,</span><br><span class="line">    (<span class="number">1L</span> &lt;&lt; <span class="number">53</span>) + <span class="number">1</span>,</span><br><span class="line">    Long.MAX_VALUE - <span class="number">1</span>,</span><br><span class="line">    Long.MAX_VALUE</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
-
-<p>除了检查 Hash 里的三个 ID，还要读取 pending 的完整成员集合，再走真实的 Broker 和消费逻辑。</p>
-<p>如果单独给这个 bug 写一个方便说明问题的回归测试，我会挑开头那两个只差 1 的 ID，放到一个独立、初始为空的 pending 集合里。</p>
-<p>让两笔都能合法预扣，先不启动消费者。</p>
-<p>伪代码大概是这样。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br><span class="line">18</span><br></pre></td><td class="code"><pre><span class="line">reserve(a);</span><br><span class="line">reserve(b);</span><br><span class="line"></span><br><span class="line">assertThat(allPendingMembers())</span><br><span class="line">        .containsExactlyInAnyOrder(a, b);</span><br><span class="line"></span><br><span class="line">assertThat(reservationIdInHash(a)).isEqualTo(a);</span><br><span class="line">assertThat(reservationIdInHash(b)).isEqualTo(b);</span><br><span class="line"></span><br><span class="line">failAndRollback(a);</span><br><span class="line"></span><br><span class="line">assertThat(allPendingMembers())</span><br><span class="line">        .containsExactly(b);</span><br><span class="line"></span><br><span class="line">failAndRollback(a);</span><br><span class="line"></span><br><span class="line">assertThat(allPendingMembers())</span><br><span class="line">        .containsExactly(b);</span><br></pre></td></tr></table></figure>
-
-<p>这里的 <code>a</code>、<code>b</code> 都是原始十进制字符串。</p>
-<p><code>allPendingMembers()</code> 直接读完整的原始 member，别先转 <code>Long</code>，也别把解析失败的过滤掉。</p>
-<p>为啥费劲造两笔？</p>
-<p>只造一笔也能抓到精度丢失。</p>
-<p>造两笔还能问一句，<strong>你把 A 退了，B 还在吗？</strong></p>
-<p>再把库存和配额也带上。</p>
-<p>这里换一组测试条件，假设 A、B 是两个不同的用户，抢同一张券，共享一份初始库存 10。</p>
-<table>
-<thead>
-<tr>
-<th>操作</th>
-<th>pending 全集</th>
-<th align="right">库存</th>
-<th align="right">A 用户已占配额</th>
-<th align="right">B 用户已占配额</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>预扣 A、B</td>
-<td>A、B</td>
-<td align="right">8</td>
-<td align="right">1</td>
-<td align="right">1</td>
-</tr>
-<tr>
-<td>回补 A</td>
-<td>B</td>
-<td align="right">9</td>
-<td align="right">0</td>
-<td align="right">1</td>
-</tr>
-<tr>
-<td>再回补一次 A</td>
-<td>B</td>
-<td align="right">9</td>
-<td align="right">0</td>
-<td align="right">1</td>
-</tr>
-</tbody></table>
-<p>第一次回补还要查 A 的完成标记。</p>
-<p>再把 Hash 里的用户、券 ID 和输入逐个比一下。</p>
-<p>这样预扣写错、回补没做、误删了 B、重复退库存，分别有地方能红。</p>
-<p>到这里，要是 Redis 是空的，这篇博客差不多就可以结束了。</p>
-<h2 id="旧的-pending-怎么办？"><a href="#旧的-pending-怎么办？" class="headerlink" title="旧的 pending 怎么办？"></a>旧的 pending 怎么办？</h2><p>R08 修了新写入。</p>
-<p>发个版，Redis 里那条 <code>&quot;7.5819805086497e+18&quot;</code> 还在。</p>
-<p>我这边恰好还有个后台对账任务 <code>SeckillRedisReconcileTask</code>。</p>
-<p>它会扫 pending，把 member 读成 <code>Long</code>，再去查数据库。</p>
-<p>那它读到这串东西会怎么样？</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Long.valueOf(<span class="string">&quot;7.5819805086497e+18&quot;</span>);</span><br><span class="line"></span><br><span class="line"><span class="comment">// NumberFormatException</span></span><br></pre></td></tr></table></figure>
-
-<p>R08 当时的处理是，解析失败，直接把这个原始 member 移除。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">    reservationId = Long.valueOf(reservationIdText);</span><br><span class="line">&#125; <span class="keyword">catch</span> (NumberFormatException e) &#123;</span><br><span class="line">    stringRedisTemplate.opsForZSet().remove(</span><br><span class="line">            SECKILL_RESERVATION_PENDING_ZSET_KEY,</span><br><span class="line">            reservationIdText</span><br><span class="line">    );</span><br><span class="line">    <span class="keyword">return</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>即使能解析，查不到数据库预约，快照又缺字段，也有分支会把精确 member 删掉。</p>
-<p>后面做 R13 的时候，我专门拿 R08 版本的对账任务测了一下。</p>
-<p>单独放进去一条科学计数法的 member，score 为 17。</p>
-<p>对账扫完，再跑一遍 <code>ZRANGE</code>。</p>
-<p>这回集合真的空了。</p>
-<p>库存呢？</p>
-<p>解析都没过，连要回补的是谁都不知道。</p>
-<p>原本还能拿着这个奇怪的 member 和它的 score 去查点东西。</p>
-<p>现在连这个也没了。</p>
-<h3 id="更巧的是，那个错的-ID，后来还真给我造出来了"><a href="#更巧的是，那个错的-ID，后来还真给我造出来了" class="headerlink" title="更巧的是，那个错的 ID，后来还真给我造出来了"></a>更巧的是，那个错的 ID，后来还真给我造出来了</h3><p>看到这里可能有人会说，你不是还有 Hash 吗？里面不是还有个数字吗？</p>
-<p>好。</p>
-<p>我又造了一笔新预约。</p>
-<p>它的真实 ID 就叫：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">7581980508649685000</span><br></pre></td></tr></table></figure>
-
-<p>对，就是前面 A 和 B 被舍入之后，写进 Hash 里的那个数字。</p>
-<p>这次叫它 C。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">旧预约 A 的真实 ID     7581980508649684995</span><br><span class="line">旧预约 B 的真实 ID     7581980508649684996</span><br><span class="line"></span><br><span class="line">旧 Hash 里存的错误 ID  7581980508649685000</span><br><span class="line"></span><br><span class="line">新预约 C 的真实 ID     7581980508649685000</span><br></pre></td></tr></table></figure>
-
-<p>现在你拿着旧 Hash 里面那个数字去查数据库。</p>
-<p>恭喜你，查到了。</p>
-<p>然后呢？</p>
-<p>查到的是谁？</p>
-<p>这个场景后来真的让我加进 R13 的回归测试里了。</p>
-<p>为了控制 ID 的输入边界，测试里指定了预约 ID，旧预约走旧版预扣 Lua，新预约走修复后的预扣 Lua。建单、消息投递、死信处理、数据库和 Redis 都走实际的测试环境。</p>
-<p>实际夹具里还放了其他几笔成功和失败的预约，这里只拎出和这个问题有关的几笔来说。</p>
-<p>我让 C 也走一次建单失败，又故意把它的配额临时改成非法值，让这笔预约在 DLQ 处理时暂时无法回补，留给后面的对账任务。</p>
-<p>为什么还要多折腾这一步？</p>
-<p>我要让对账任务在同一轮扫描里，同时碰到那条旧的异常 member 和 C 的合法 member。</p>
-<p>等 DLQ 处理结束，我撤销刚才注入的配额故障，把配额恢复为原来的 1。</p>
-<p>这时候去看 pending。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">7.5819805086497e+18</span><br><span class="line">7581980508649685000</span><br></pre></td></tr></table></figure>
-
-<p>再看看 C。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">MySQL 预约状态     FAILED</span><br><span class="line">订单数量           0</span><br><span class="line">Redis 库存         9</span><br><span class="line">已占用配额         1</span><br><span class="line">回补完成标记       无</span><br></pre></td></tr></table></figure>
-
-<p>然后让修复后的对账任务跑两次。</p>
-<table>
-<thead>
-<tr>
-<th>观察项</th>
-<th>对账前</th>
-<th>第一次对账后</th>
-<th>第二次对账后</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>C 的库存</td>
-<td>9</td>
-<td>10</td>
-<td>10</td>
-</tr>
-<tr>
-<td>C 的已占配额</td>
-<td>1</td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td>C 的精确 pending</td>
-<td>存在</td>
-<td>不存在</td>
-<td>不存在</td>
-</tr>
-<tr>
-<td>C 的回补完成标记</td>
-<td>无</td>
-<td>有</td>
-<td>有</td>
-</tr>
-<tr>
-<td>旧异常 member</td>
-<td>存在</td>
-<td>存在</td>
-<td>存在</td>
-</tr>
-<tr>
-<td>旧异常 member 的 score</td>
-<td>原值</td>
-<td>不变</td>
-<td>不变</td>
-</tr>
-</tbody></table>
-<p>最后再查一次 pending。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">7.5819805086497e+18</span><br></pre></td></tr></table></figure>
-
-<p>又剩一条了。</p>
-<p>不过这次是我希望看到的结果。</p>
-<p>C 的库存退了，配额退了，重复执行也没有再加一次库存。原来那条无法确认归属的 member 和它的分值都还在。</p>
-<p>这次实验里让我觉得最有意思的地方是，旧数据里那个错误的 ID，长得非常合法。</p>
-<p>能转 <code>Long</code>，没有越界，数据库里甚至真有对应的预约。</p>
-<p>你写个存在性校验，它还能给你过了。</p>
-<p>顺手再算一下，C 的 <code>…5000</code> 转成 <code>double</code>，落点也是 <code>…4992</code>。</p>
-<p>要是 C 当初也走的旧脚本，它会成为第三个挤进那条 member 里的预约。</p>
-<h3 id="MySQL-里有两笔，照着补两笔不就行了？"><a href="#MySQL-里有两笔，照着补两笔不就行了？" class="headerlink" title="MySQL 里有两笔，照着补两笔不就行了？"></a>MySQL 里有两笔，照着补两笔不就行了？</h3><p>先得知道每一笔到底还欠不欠一次回补。</p>
-<p>数据库里的 <code>FAILED</code> 说的是预约失败了。</p>
-<p>想确认有没有建出订单，还要顺着 <code>reservation.order_id</code> 去查，再核对订单业务类型、<code>biz_id</code> 和用户归属。</p>
-<p>几边对不上就得把冲突留下来。</p>
-<p>好，假设这些我都查完了。</p>
-<p>两笔确实都失败了，都没订单。</p>
-<p>能加库存了吗？</p>
-<p>举个算账的例子。</p>
-<p>下面是为了说明问题假设的两段历史，跟前面隔离测试的实测数据分开看。</p>
-<p>假设同一个用户有两笔同一张券的失败预约，仍然叫 A 和 B。</p>
-<p>现在只能查到两次预扣、一次返还，返还记录上偏偏没写预约 ID。</p>
-<p>快照和完成标记也都过期了。</p>
-<table>
-<thead>
-<tr>
-<th>历史</th>
-<th>A</th>
-<th>B</th>
-<th align="right">还占几份库存</th>
-<th align="right">用户已占配额</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>caseA</td>
-<td>退过了</td>
-<td>没退</td>
-<td align="right">1</td>
-<td align="right">1</td>
-</tr>
-<tr>
-<td>caseB</td>
-<td>没退</td>
-<td>退过了</td>
-<td align="right">1</td>
-<td align="right">1</td>
-</tr>
-</tbody></table>
-<p>现在失败消息 A 又投了一次。</p>
-<p>caseA 要跳过，caseB 要回补。</p>
-<p>你能查到的库存、配额、预约状态和订单结果，全一样。</p>
-<p>再给你一条 A、B 都能写出来的旧 member，能选出来吗？</p>
-<p>而且我这里还白送了一个条件，明确告诉你一共退过一次。</p>
-<p>实际那条旧 member 连一共预扣过几次都没记。</p>
-<h3 id="不是还有-Hash-和回补完成标记吗？"><a href="#不是还有-Hash-和回补完成标记吗？" class="headerlink" title="不是还有 Hash 和回补完成标记吗？"></a>不是还有 Hash 和回补完成标记吗？</h3><p>有。</p>
-<p>这俩都值得查。</p>
-<p>Hash 的 key 是精确的，没过期就能按原 ID 找回来。</p>
-<p>但里面三个 ID 得各自核一遍，成功处理流程也可能改写状态等字段。</p>
-<p>能找到这张快照，和这笔库存今天还占着，是两回事。</p>
-<p>我原来的回补机制里，还给每笔预约单独做了回补完成标记，用精确 ID 拼 key。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">seckill:reservation:rollback:&lt;reservationId&gt;</span><br></pre></td></tr></table></figure>
-
-<p>TTL 是 <code>604800000 ms</code>，也就是 7 天。</p>
-<p>标记还在，或者原快照里有可信的 <code>rollback_done</code>，都能帮忙判断这笔已经处理过。</p>
-<p>反过来呢？</p>
-<p>我今天成功退了一笔库存，过了 8 天你来查，发现没有 marker。</p>
-<p>然后你就打算再给我退一笔了？</p>
-<h3 id="那-R01-为什么专门测过-Hash-过期也能回补？"><a href="#那-R01-为什么专门测过-Hash-过期也能回补？" class="headerlink" title="那 R01 为什么专门测过 Hash 过期也能回补？"></a>那 R01 为什么专门测过 Hash 过期也能回补？</h3><p>R01 是前面做库存回补幂等性整改的那一轮。</p>
-<p>这条测试确实过了。</p>
-<p>它的前半段特别重要。</p>
-<ol>
-<li>在隔离 Redis 里构造一笔已知只预扣过一次、尚未回补的持有状态。</li>
-<li>主动删除预约 Hash，模拟它已经自然过期，保留精确 pending。</li>
-<li>调用真实回补 Lua，验证首次回补成功，重复执行不会再增加库存。</li>
-</ol>
-<p>测试里的代码大致是这样。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line">redis.template.opsForValue().set(stockKey, <span class="string">&quot;9&quot;</span>);</span><br><span class="line">redis.template.opsForValue().set(quotaKey, <span class="string">&quot;1&quot;</span>);</span><br><span class="line"></span><br><span class="line">redis.template.opsForHash().putAll(reservationKey, Map.of(</span><br><span class="line">        <span class="string">&quot;reservationId&quot;</span>, <span class="string">&quot;7&quot;</span>,</span><br><span class="line">        <span class="string">&quot;status&quot;</span>, <span class="string">&quot;RESERVED&quot;</span>,</span><br><span class="line">        <span class="string">&quot;stock_held&quot;</span>, <span class="string">&quot;1&quot;</span>,</span><br><span class="line">        <span class="string">&quot;user_acquired_held&quot;</span>, <span class="string">&quot;1&quot;</span></span><br><span class="line">));</span><br><span class="line"></span><br><span class="line">redis.template.opsForZSet().add(pendingKey, <span class="string">&quot;7&quot;</span>, <span class="number">1</span>);</span><br></pre></td></tr></table></figure>
-
-<p>然后把 Hash 删掉。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">redis.template.delete(reservationKey);</span><br><span class="line"></span><br><span class="line">assertThat(release()).isEqualTo(<span class="number">1L</span>);</span><br><span class="line">assertThat(release()).isZero();</span><br><span class="line"></span><br><span class="line">assertReleased();</span><br></pre></td></tr></table></figure>
-
-<p>这里没有坐在电脑前等 Hash 自己过期，直接构造了它过期之后的状态。</p>
-<p>第一步是测试自己做的。</p>
-<p>所以第三步执行的时候，我知道这笔 pending 是怎么来的，也知道这笔库存之前有没有退过。</p>
-<p>换成一份历史快照，打开 Redis 一看，Hash 没了，pending 里躺着一个格式正确的 ID。</p>
-<p>现在请把第一步证明一下。</p>
-<p>这就是我最后没法直接放行存量升级的原因。</p>
-<h2 id="对账改成跳过异常-member，还得停写吗？"><a href="#对账改成跳过异常-member，还得停写吗？" class="headerlink" title="对账改成跳过异常 member，还得停写吗？"></a>对账改成跳过异常 member，还得停写吗？</h2><p>得。</p>
-<p>不过先看 R13 改完以后，对账任务大致怎么处理。</p>
-<table>
-<thead>
-<tr>
-<th>扫到什么</th>
-<th>怎么办</th>
-</tr>
-</thead>
-<tbody><tr>
-<td><code>7.5819805086497e+18</code>，解析失败</td>
-<td>保留原文和 score，跳过</td>
-</tr>
-<tr>
-<td><code>+123</code>、<code>00123</code>，能转成 <code>Long</code>，但不是规范的正十进制 ID</td>
-<td>同样保留，跳过</td>
-</tr>
-<tr>
-<td>格式正确，查不到数据库预约</td>
-<td>同样保留，跳过</td>
-</tr>
-<tr>
-<td>精确 ID，能关联到 <code>FAILED</code> 或 <code>CLOSED</code> 的预约</td>
-<td>继续调原来的受限回补 Lua</td>
-</tr>
-</tbody></table>
-<p>第二行很容易漏。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">Long.valueOf(<span class="string">&quot;00123&quot;</span>); <span class="comment">// 123</span></span><br><span class="line">Long.valueOf(<span class="string">&quot;+123&quot;</span>);  <span class="comment">// 123</span></span><br><span class="line">Long.valueOf(<span class="string">&quot;123&quot;</span>);   <span class="comment">// 123</span></span><br></pre></td></tr></table></figure>
-
-<p>可在 ZSet 里，你删一个 <code>&quot;123&quot;</code> 试试，<code>&quot;00123&quot;</code> 还好好地待在那儿。</p>
-<p>所以这里还要检查一下，转成 <code>Long</code> 之后再转回来，和原始 member 是不是同一个字符串。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (reservationId &lt;= <span class="number">0</span></span><br><span class="line">        || !reservationId.toString().equals(reservationIdText)) &#123;</span><br><span class="line">    <span class="keyword">return</span>;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>第三行也挺纠结。</p>
-<p>前面说过，先 Redis 预扣，再 MySQL 提交。</p>
-<p>刚好扫在这两步中间，当然查不到预约。</p>
-<p>等事务提交完，下次扫还能接着处理。</p>
-<p>要是事务失败了，应用会尝试补偿。</p>
-<p>但万一进程中断了，或者补偿也失败了，就真有可能只剩一笔 Redis 预扣。</p>
-<p>现在后台也不会自动释放这种无法确认归属的孤立持有了。</p>
-<p>代价是这份库存可能一直占着，得把证据留下来另行核定。</p>
-<p>当时还留下了另一个问题。</p>
-<p>异常记录一直占着扫描结果的第一页，后面的合法预约怎么办？</p>
-<p>这个问题后来在 R11 单独处理了，默认批次容量仍然是 200。最终版本还增加了 Hash 身份冲突检查，执行前重新核对 pending 和到期资格等保护。</p>
-<p>这个坑也挺有意思，留到下一篇讲。</p>
-<h3 id="那为啥还要停写？"><a href="#那为啥还要停写？" class="headerlink" title="那为啥还要停写？"></a>那为啥还要停写？</h3><p>看最后一行。</p>
-<p>假设迁移脚本很热心，从 MySQL 里捞出 A 和 B，把那条科学计数法的 member 删掉，往 pending 里补上两个精确 ID。</p>
-<p>这下格式校验能过了，数据库能查到了，状态也是 <code>FAILED</code>。</p>
-<p>对账任务终于可以正常工作了。</p>
-<p>原来的回补 Lua 会查精确 pending、完成标记，Hash 还在的话也会核对预约 ID 和完成状态，再验证配额。</p>
-<p>可如果 Hash 和 marker 恰好都过期了，配额又还有一份呢？</p>
-<p>回到上面的 caseA。</p>
-<table>
-<thead>
-<tr>
-<th>预约</th>
-<th>真实情况</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>A</td>
-<td>已经回补过</td>
-</tr>
-<tr>
-<td>B</td>
-<td>还没有回补</td>
-</tr>
-</tbody></table>
-<p>现在占着配额的是 B。</p>
-<p>我亲手给已经退过的 A 补了一条精确 pending，A 先被扫到，就有可能拿着 B 的那一份配额把库存又退了。</p>
-<p>再翻一下回补 Lua。</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> stockHeld = <span class="string">&#x27;1&#x27;</span></span><br><span class="line"><span class="keyword">local</span> userAcquiredHeld = <span class="string">&#x27;1&#x27;</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> reservationExists <span class="keyword">then</span></span><br><span class="line">    <span class="comment">-- 省略身份和完成状态检查</span></span><br><span class="line"></span><br><span class="line">    stockHeld = <span class="built_in">tostring</span>(</span><br><span class="line">        redis.call(<span class="string">&#x27;HGET&#x27;</span>, reservationKey, <span class="string">&#x27;stock_held&#x27;</span>) <span class="keyword">or</span> <span class="string">&#x27;0&#x27;</span></span><br><span class="line">    )</span><br><span class="line"></span><br><span class="line">    userAcquiredHeld = <span class="built_in">tostring</span>(</span><br><span class="line">        redis.call(<span class="string">&#x27;HGET&#x27;</span>, reservationKey, <span class="string">&#x27;user_acquired_held&#x27;</span>) <span class="keyword">or</span> <span class="string">&#x27;0&#x27;</span></span><br><span class="line">    )</span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
-
-<p>注意这两个变量的默认值。</p>
-<p>当整个 Hash 已经不存在的时候，下面这个 <code>if</code> 根本不会进去。</p>
-<p>两个变量还是 <code>&#39;1&#39;</code>。</p>
-<p>再往下看。</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> decrementQuota =</span><br><span class="line">    userAcquiredHeld == <span class="string">&#x27;1&#x27;</span></span><br><span class="line">    <span class="keyword">and</span> hasPositiveQuota(redis.call(<span class="string">&#x27;GET&#x27;</span>, userAcquiredKey))</span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> stockHeld == <span class="string">&#x27;1&#x27;</span> <span class="keyword">then</span></span><br><span class="line">    redis.call(<span class="string">&#x27;INCR&#x27;</span>, stockKey)</span><br><span class="line"><span class="keyword">end</span></span><br><span class="line"></span><br><span class="line"><span class="keyword">if</span> decrementQuota <span class="keyword">then</span></span><br><span class="line">    redis.call(<span class="string">&#x27;DECR&#x27;</span>, userAcquiredKey)</span><br><span class="line"><span class="keyword">end</span></span><br></pre></td></tr></table></figure>
-
-<p>配额是否为正，控制的是配额要不要减一。</p>
-<p>库存要不要加一，看的是 <code>stockHeld</code>。</p>
-<p>所以还有一个更麻烦的问题。</p>
-<p>假设刚才 A 已经错误地回补了一次，配额现在变成 0 了。</p>
-<p>轮到 B 的时候，B 的 Hash 也没了，完成标记也没有，精确 pending 却被我补上了。</p>
-<p>其他条件都满足，配额为 0，库存还能加吗？</p>
-<p>能。</p>
-<p>把这个假设继续算下去。</p>
-<p>假设初始库存是 10，A 和 B 各预扣一份，A 曾经正常回补过一次。</p>
-<table>
-<thead>
-<tr>
-<th>操作</th>
-<th align="right">库存</th>
-<th align="right">用户已占配额</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>预扣 A、B</td>
-<td align="right">8</td>
-<td align="right">2</td>
-</tr>
-<tr>
-<td>A 正常回补</td>
-<td align="right">9</td>
-<td align="right">1</td>
-</tr>
-<tr>
-<td>历史证据过期，迁移脚本补造 A、B 的 pending</td>
-<td align="right">9</td>
-<td align="right">1</td>
-</tr>
-<tr>
-<td>A 再次被回补</td>
-<td align="right">10</td>
-<td align="right">0</td>
-</tr>
-<tr>
-<td>B 被回补</td>
-<td align="right">11</td>
-<td align="right">0</td>
-</tr>
-</tbody></table>
-<p>这张表是根据脚本执行条件推演的假设场景，不是实际历史库存读数。</p>
-<p>现在库存 11，配额 0。</p>
-<p>你要是只检查用户配额，甚至还挺正常的（笑）。</p>
-<p><strong>迁移脚本补上的这条记录，恰好是回补脚本用来判断能不能动库存的依据。</strong></p>
-<p>停写也是为了这个。旧版本还在写，新的碰撞 member 就会继续产生；新版本的对账和回补一上线，又可能对还没核验的数据动手。得先冻住，拿到一份不再变化的快照，才谈得上核查。</p>
-<p>最后我决定，遇到历史库存归属歧义，整批阻断存量升级。</p>
-<p>先停掉旧版本相关写入，保留可追溯的数据快照。在启动新版本的消费者、对账任务及其他写入端之前，对整批存量做只读核查。</p>
-<p>能追到逐笔预扣、建单和回补历史的，按证据核定。</p>
-<p>归属冲突、无法确认有没有退过的，保留原始线索，另行核查。</p>
-<p>整批达不到放行条件，就阻断这次带存量的直接升级。</p>
-<p>这里还有一个限制。</p>
-<p>目前应用本身没有自动强制执行这套存量升级准入流程。要是有人绕过检查，直接拿着一份未经核验的历史数据库和 Redis 启动应用，现有的对账及回补入口仍然可能被触发。</p>
-<p>所以我最终冻结下来的 Baseline V2，支持范围限定为：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">CLEAN INITIALIZATION ONLY</span><br></pre></td></tr></table></figure>
-
-<p>全新初始化 MySQL、Redis 和 RabbitMQ，不继承未经核验的历史业务数据、库存、配额、pending 和历史消息。</p>
-<p>历史存量升级以后要做，再单独验收。</p>
-<p>我当前的目标是建立一套可信、可重复初始化的交易系统和 Agent Runtime 基线，后面还要拿它做 Agent Eval。</p>
-<p>暂时没有打算为了这个问题，再给自己造一个完整的历史数据治理平台（笑）。</p>
-<h2 id="补个后续，Redis-扣了库存，MySQL-还没来得及写，进程真挂了怎么办？"><a href="#补个后续，Redis-扣了库存，MySQL-还没来得及写，进程真挂了怎么办？" class="headerlink" title="补个后续，Redis 扣了库存，MySQL 还没来得及写，进程真挂了怎么办？"></a>补个后续，Redis 扣了库存，MySQL 还没来得及写，进程真挂了怎么办？</h2><p>前面提到这个窗口的时候，我是顺着源码看到的。</p>
-<p>后来做 R11 和最终工程验收的时候，还真让我测出来了。</p>
-<p>在最终验收的 FA05 实验里，我在全新隔离环境中，通过真实的普通用户注册入口建立测试用户，准备合法的券模板，再通过实际 HTTP 业务入口发起秒杀预扣。</p>
-<p>然后在 Redis 预扣完成、MySQL 第一次预约写入之前，直接终止测试进程。</p>
-<p>HTTP 客户端那边观察到连接断开。</p>
-<p>再去独立查 MySQL 和 Redis。</p>
-<table>
-<thead>
-<tr>
-<th>观察项</th>
-<th>进程中断后</th>
-<th>四个多小时后</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Redis 库存</td>
-<td>9</td>
-<td>9</td>
-</tr>
-<tr>
-<td>用户已占配额</td>
-<td>1</td>
-<td>1</td>
-</tr>
-<tr>
-<td>pending</td>
-<td>存在</td>
-<td>存在</td>
-</tr>
-<tr>
-<td>预约 Hash</td>
-<td>存在</td>
-<td>已过期</td>
-</tr>
-<tr>
-<td>回补完成标记</td>
-<td>没有</td>
-<td>没有</td>
-</tr>
-<tr>
-<td>MySQL 库存</td>
-<td>10</td>
-<td>10</td>
-</tr>
-<tr>
-<td>MySQL 预约</td>
-<td>0 条</td>
-<td>0 条</td>
-</tr>
-<tr>
-<td>建单 Outbox</td>
-<td>0 条</td>
-<td>0 条</td>
-</tr>
-<tr>
-<td>订单</td>
-<td>0 条</td>
-<td>0 条</td>
-</tr>
-</tbody></table>
-<p>这次我还赶在 Hash 过期之前留下了原始快照，两个持有标志都是 1。</p>
-<p>第一次后台告警是在进程中断大约 31 秒之后。</p>
-<p>然后把证据交给只读诊断脚本。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">INDETERMINATE</span><br><span class="line">BLOCKED</span><br><span class="line">automatic_write = false</span><br></pre></td></tr></table></figure>
-
-<p>四个多小时以后，Hash 已经没了。</p>
-<p>库存还是 9，配额还是 1，pending 那条记录和它原来的 score 都还在。</p>
-<p>这笔孤立持有最终登记的状态也很老实。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">OPEN / HELD</span><br></pre></td></tr></table></figure>
-
-<p>它还占着库存。</p>
-<p>目前预约 Hash 的生命周期大约是 15 分钟，后台告警又有限频和抽样机制。这次实验赶得及留下证据，不代表每一笔异常都能赶得及。</p>
-<p>人工核查要多久，也没有经过验证。</p>
-<p>这些限制最后都保留在了冻结记录里。</p>
-<p>至于为什么我明明亲手制造了这次进程中断，知道它是怎么来的，最后还要让系统给我返回一个 <code>INDETERMINATE</code>……</p>
-<p>这个我也想单独写一篇。</p>
-<h2 id="关于这次实验的证据范围"><a href="#关于这次实验的证据范围" class="headerlink" title="关于这次实验的证据范围"></a>关于这次实验的证据范围</h2><p>最后交代一下版本。</p>
-<p>这次 R13 从 R08 的提交往回查。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">R08</span><br><span class="line">bd8cf5839c8009e32fbfb6ec4d769ba8b0e3f726</span><br><span class="line"></span><br><span class="line">R06，也就是 R08 的直接父提交</span><br><span class="line">7cff30d02e3aa7c230778f596a585ec769c1bb85</span><br></pre></td></tr></table></figure>
-
-<p>旧版预扣脚本取自 R06，R08 修复新预约的 ID 写入，R13 继续处理历史身份碰撞、证据保护和升级限制。</p>
-<p>两个不同的预约 ID 撞成一个 member，是隔离环境实测到的。</p>
-<p>旧 Hash 里的错误 ID 恰好对应另一笔合法新预约，也是专门构造并实际跑过回归的。</p>
-<p>Redis 已扣、MySQL 还没写入就发生进程中断的窗口，后续也通过独立进程实验验证了。</p>
-<p>前面 caseA、caseB 和人为补造 pending 之后库存可能变成 11 的例子，是为了说明信息不足时的业务风险推演。</p>
-<p>至于真实历史生产环境到底有没有、还有多少这样的预约，没有拿到授权的历史生产快照。</p>
-<p>结论仍然是 <code>UNVERIFIED</code>。</p>
-<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>回头看，开头那条断言跟最后那个升级决定，问的其实是同一个问题。</p>
-<p>测试跑完，我指着 <code>ZSCORE</code> 返回的 <code>nil</code> 说，B 已经退了。</p>
-<p>那你先让我看看，退之前 B 在不在？</p>
-<p>准备升级，我指着 pending 里的 B 说，B 还没退。</p>
-<p>那你先让我看看，这条 B 是当初预扣写进去的，还是刚才迁移脚本补进去的？</p>
-<p>写测试的时候，把断言往前挪几行就能看见。</p>
-<p>查历史数据的时候，能回答这个问题的那份记录，可能已经过期了。</p>
-
-      
-
-
-      
-
-    </div>
-
-
-    
-    
-    
-
-    <footer class="post-footer">
-        <div class="post-eof"></div>
-      
-    </footer>
-  </article>
-</div>
-
-
-
-
-    
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
-    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/17/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9CBaseline-V2-%E6%AD%A3%E5%BC%8F%E5%86%BB%E7%BB%93%E5%AE%8C%E6%88%90%EF%BD%9E%E4%BB%8E11%E6%9C%8827%E6%97%A5%E5%88%B012%E6%9C%8817%E6%97%A5%EF%BC%8C%E6%80%BB%E7%AE%97%E5%AE%8C%E5%B7%A5%E5%95%A6/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
-      <meta itemprop="name" content="之瑞">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="节点人生">
-      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content=" | 节点人生">
-      <meta itemprop="description" content="">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          <a href="/2026/12/17/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9CBaseline-V2-%E6%AD%A3%E5%BC%8F%E5%86%BB%E7%BB%93%E5%AE%8C%E6%88%90%EF%BD%9E%E4%BB%8E11%E6%9C%8827%E6%97%A5%E5%88%B012%E6%9C%8817%E6%97%A5%EF%BC%8C%E6%80%BB%E7%AE%97%E5%AE%8C%E5%B7%A5%E5%95%A6/" class="post-title-link" itemprop="url">日常记录｜Baseline V2 正式冻结完成～从11月27日到12月16日，总算完工啦</a>
-        </h2>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">发表于</span>
-
-      <time title="创建时间：2026-12-17 19:28:58" itemprop="dateCreated datePublished" datetime="2026-12-17T19:28:58+00:00">2026-12-17 19:28:58</time>
-    </span>
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-folder"></i>
-      </span>
-      <span class="post-meta-item-text">分类于</span>
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/" itemprop="url" rel="index"><span itemprop="name">日常记录</span></a>
-        </span>
-    </span>
-
-  
-  
-</div>
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-          <p>如题～</p>
-<p>这次不再是 Candidate，不再是 NOT READY，也不再是等待负责人审批。</p>
-<p>从 11 月 27 日的首次预验收，到 12 月 16 日正式冻结，总共用了将近三个星期完成这次工程加固。</p>
-<p>这下我有了一套可以作为评测对象的 Agent 系统～</p>
-<p>我觉得很开心～上一阶段我做的事Agent Construction，也就是把Agent建立出来，让它具备执行，状态管理，工具调用，异常处理的能力。</p>
-<p>今天 Baseline Complete，也就是阶段性验收完成了。</p>
-<p>下一个阶段就是Agent Evaluation &amp; Reliability，建立评测协议，测试集，Harness采集，指标计算和证据。</p>
-<p>回头看今年的进度～</p>
-<p>8月：我还没有Agent项目。<br>9月：自己做出了AgentV0。<br>10月：研究Agent Evaluation。<br>11月：设计Harness和评测协议。<br>12月：Runtime Harness完成，Baseline收官，即将正式进入Eval。</p>
-<p>最开始我想做的是把交易底座加固一下，后来逐渐把项目推进到了Agent Runtime，Harness，Evaluation这些领域。</p>
-<p>所以小小庆祝一下～</p>
 
       
 
