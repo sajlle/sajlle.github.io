@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=ad9a7d85a52e">
+<link rel="stylesheet" href="/css/main.css?v=982be4b5a8a3">
 
 
 
@@ -75,7 +75,7 @@
 
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/"},"headline":"BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？","description":"TL;DR 我给六张订单各发了一条超时消息。到点以后，Listener 收了六条，六次都正常返回了。队列空了。我特意留了一张没付钱的，等着看它怎么关单。连查都没查。 拿订单号去查失败记录，0 条。去掉 WHERE，六条。六条消息里都写着订单号，六条记录的 order_id 全是 NULL。 改完又下了六单。关单明细里有两条 SUCCESS，一共关了一张订单。还有一条消息躺在死信队列里。这回我给它…","datePublished":"2026-12-26T14:13:06.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["RabbitMQ","集成测试","Jackson","延迟队列","LocalDateTime"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/"},"headline":"BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？","description":"TL;DR 我给六张订单各发了一条超时消息。到点以后，Listener 收了六条，六次都正常返回了。队列空了。我特意留了一张没付钱的，等着看它怎么关单。连查都没查。 拿订单号去查失败记录，0 条。去掉 WHERE，六条。六条消息里都写着订单号，六条记录的 order_id 全是 NULL。 改完又下了六单。关单明细里有两条 SUCCESS，一共关了一张订单。还有一条消息躺在死信队列里。这回我给它…","datePublished":"2026-12-26T14:13:06.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","RabbitMQ","Jackson","延迟队列","LocalDateTime"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
@@ -200,7 +200,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">286</span>
+          <span class="site-state-item-count">287</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -211,7 +211,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">351</span>
+        <span class="site-state-item-count">352</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -1010,8 +1010,8 @@
 </div>
 
           <div class="post-tags">
-              <a href="/tags/RabbitMQ/" rel="tag"># RabbitMQ</a>
               <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
+              <a href="/tags/RabbitMQ/" rel="tag"># RabbitMQ</a>
               <a href="/tags/Jackson/" rel="tag"># Jackson</a>
               <a href="/tags/%E5%BB%B6%E8%BF%9F%E9%98%9F%E5%88%97/" rel="tag"># 延迟队列</a>
               <a href="/tags/LocalDateTime/" rel="tag"># LocalDateTime</a>
