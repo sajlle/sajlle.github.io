@@ -16,6 +16,7 @@ tags:
 
 - 我等着处理退款异常的 Agent 把派发时间写进 MySQL。事务刚提交，Handler 还没进，我就把 Java 进程给停了。回执 0 张。重启，0 张。再重启，还是 0 张。谁要是好心帮我调了一次，这条测试就挂了。
 - 我把停进程的地方往下挪了几行。这回 Handler 都跟我说办成了。重启以后，两笔进了同一个地方，等人来查。
+- 有一笔我连进程都没停。Handler 说办成了，我把记结果那笔事务给回滚了。行，那转人工吧。转人工那笔我也给回滚了。
 - 还有一笔，重启的时候我去查了下库。事情办成了，任务失败了。我让它再跑一遍，任务也办成了。失败原因还在。
 
 ## 上一篇最后那句话，我想删个字
@@ -41,7 +42,13 @@ calls=0
 
 我去翻了一下当时写的测试，想看看我是怎么拦着它，连头一回都没让它调的。
 
-搜 `calls=0`，往上翻了几行。
+我在那份测试报告里搜 `calls=0`，从 `419166` 那儿往上翻。
+
+翻到一笔 `71005`，时间尾巴上是 `762968`。
+
+这笔先放一放。待会儿我还得回来找它。
+
+再往上翻，`71004`。
 
 ```text
 DISPATCH-IT pid=25002 case=71004 stage=handler-entry DispatchDatabase[caseStatus=EXECUTING, version=0, stopReason=null, recommendation=APPROVED, work=PROCESSING, action=DISPATCHING, actionId=5, marker=2026-12-02 06:25:25.553879, response=null, actionError=null, workError=null, audits=null, calls=0]
@@ -155,9 +162,11 @@ VALUES (?,?,?,1000,2,'SUCCESS',?,1000)
 
 俩 `71004` 是我准备数据的时候图省事儿，给的同一个数。
 
-这是 CouponFlow 做 Baseline V2 的时候，编号 R07 的一组隔离实验。订单、券、退款、风险记录都是我自己摆的。拿项目里的诊断服务去查这批数据，算出当时的事实指纹，连同 `APPROVED` 的建议一块儿备好。再走项目里的队列服务，把 Work 放进去。
+CouponFlow 就是我拿来练 Agent 的那个券系统。给它做第二版基线（Baseline V2）的时候，这组隔离实验编了个号，叫 R07。
 
-所以别看我写了句「批过了」，这六条新测试里，我上来就把批准后的样子给它了。没在前头坐个人点六回同意，也没找模型给我出六回主意。
+订单、券、退款、风险记录都是我自己摆的。拿项目里的诊断服务去查这批数据，算出当时的事实指纹，连同 `APPROVED` 的建议一块儿备好。再走项目里的队列服务，把 Work 放进去。
+
+所以别看我写了句「批过了」，这次新加的六条测试里，我上来就把批准后的样子给它了。没在前头坐个人点六回同意，也没找模型给我出六回主意。
 
 至于我给它批了个什么建议……
 
@@ -165,7 +174,7 @@ VALUES (?,?,?,1000,2,'SUCCESS',?,1000)
 public boolean supports(String type) { return type.equals("TEST_RESOLUTION"); }
 ```
 
-批了个测试用的（笑）。
+批了个测试用的。
 
 那一版，我在 `src/main` 里顺着 `DeterministicResolutionHandler` 找，找到了接口，找到了挑 Handler 的代码。没找着一个替我出去办这件事的实现。挑不着合适的，原来就会走 `NO_SAFE_DETERMINISTIC_HANDLER` 转人工。
 
@@ -233,23 +242,19 @@ UNIQUE KEY `uk_agent_action_logical` (`case_id`, `action_type`, `requirement_key
 UNIQUE KEY `uk_agent_action_idempotency` (`idempotency_key`),
 ```
 
-前一个，拿这笔来说，`71004`、`EXECUTE_RESOLUTION`、`APPROVED_RESOLUTION`、第 1 轮复核，四样合起来认一条 Action。
-
-后一个，刚才回执里那串。
+前一个，`71004`、`EXECUTE_RESOLUTION`、`APPROVED_RESOLUTION`、第 1 轮复核，合起来认一条 Action。后一个，认刚才回执里那串。
 
 ```java
 .setIdempotencyKey("agent-resolution:" + caseId + ":" + recommendation.getId())
 ```
 
-哎，你要是觉得我都有俩唯一键了，怎么还担心调两回。
-
-假设我先查出来 `id=5` 这条 Action，拿着它的键，调了两回 `handler.execute`。
+可我要是查出 `id=5` 这条 Action，拿着它的键，调两回 `handler.execute` 呢？
 
 你猜这两回加起来，往 Action 表里插了几条？
 
-一条都没插。刚才那俩唯一键连面都没露。
+一条都没插。那俩唯一键连面都没露。
 
-这是我照着代码举的例子。下面看实际跑的。
+下面看实际跑的。
 
 ## 这俩进程，我是怎么停的
 
@@ -551,13 +556,23 @@ assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFals
 
 前面 `71004` 那个 `553879` 也是这么抄回来的。
 
-我费了这么大劲儿，先把一个时间写得结结实实，才肯让它出去。
+所以刚才问，那个时间究竟管什么用？
 
-那肯定有这么个时候。
+在我这回验的这条调用链上，写派发时间那笔事务没交成，这一趟就走不到 Handler 那儿。
+
+交成了呢？
+
+这中间有那么一小会儿，挺别扭的。
 
 **我写得结结实实的。它还没出去。**
 
-`71003` 就停在这儿。
+`71003` 就停在这儿。换一笔，`71004`，我把停的地方往下挪了几行，人家连回执都开好了。
+
+这下我知道这个时间是写给谁看的了。
+
+写给下一回起来接班的那个我看的。
+
+**上回我可能已经去过了啊。**
 
 ## 好了，现在可以重启了
 
@@ -639,7 +654,25 @@ result = handler.execute(dispatch.command());
 
 **上头那个进得去，下头那个轮不着了。**
 
-第一个 `execute` 一上来取了 Case，就去查这轮执行的 Action。刚才那笔，`id=7`，时间也在。底下重新查交易事实、比指纹、找 Handler 那一大段，都排在这个 `return` 后头。
+哎，那前头那个 `dispatch.alreadyDispatched()` 呢？我记得我在那儿也拦了一回啊。
+
+我顺着 `findExistingExecutionAction` 点进去，里头调了个 `actionMapper.getLogical`。
+
+再点进 `beginDispatch`。
+
+……又是你。
+
+头一回，取完 Case 就查这轮的 Action。没查着，才往下查交易事实、比指纹、找 Handler。等这几件事忙活完，进了 `beginDispatch` 那笔事务，要给它建 Action 了，再查一回。
+
+假如头一回没查着，第二回查着了，派发时间也有了，`beginDispatch` 就给我带个 `true` 回来。
+
+`dispatch.alreadyDispatched()` 读的就是带回来那个值。没为了找这条 Action 再查第三回。
+
+那 `71003` 重启以后，拦在哪儿了？
+
+**头一回。**
+
+Action 7，派发时间 `06:25:39.419166`。照着刚才那段代码往下走，连 Handler 都还没挑，就 `return` 了。
 
 顺带着，真查着一条 Action 却没看见时间，代码也没让它顺手再发一回。看最后那个 `throw`。
 
@@ -690,11 +723,22 @@ ResolutionResultUnknownException: PROCESS_RESTARTED_AFTER_DISPATCH_BOUNDARY
 
 ## 那俩都进人工了，万一转人工也没转成呢？
 
-这问题有点讨厌。
+其实前面那两笔，重启以后走到 `close`，我就能给它添点乱。
 
-因为当时我写测试，写到「转人工也没转成」这儿，发现想让它走到这一步，还得先把前面一件已经办成了的事儿给弄失败了。
+不过都已经决定要添乱了……
 
-`71005`。这次让 Handler 好好办，写回执，返回 `CONFIRMED`。
+**我想多添一次。**
+
+开头往上翻，翻到一半让我给搁在那儿的那笔，还记得吗？也摘几项。
+
+```text
+pid=25027    case=71005    stage=handler-entry
+marker=2026-12-02 06:25:31.762968    calls=0
+```
+
+`762968`。它进门数出来也是 0。
+
+这次让 Handler 好好办，写回执，返回 `CONFIRMED`。
 
 然后让 `confirmed` 真进事务，去改 Action，`markCompleted` 那句 SQL 跑完。
 
@@ -969,7 +1013,7 @@ No MethodInvocation found
 | 连同原来的 Agent 相关测试跑专项 | 15/15 | 25/25 | 40/40 |
 | 当时无过滤的完整回归 | 456/456 | 104/104 | 560/560 |
 
-新加的 6 条进程和事务测试都过了。专项那 25 条里有它们，全量那 104 条里也有。别再给我加 6 啊（笑）。
+新加的 6 条进程和事务测试都过了。专项那 25 条里有它们，全量那 104 条里也有。别再给我加 6 啊。
 
 六个测试方法，怎么有 `71007`？
 
@@ -997,7 +1041,7 @@ ResolutionDispatchRecoveryIT.java
 
 ## 面试的时候要是问到这个
 
-> 我把同一条执行链分别停在派发标记已提交、Handler 还没进，和 Handler 已返回、本地结果还没写这两个地方。杀掉的是独立 JVM，父进程另连 MySQL 查状态。两边都有标记、都没结果，只有测试替身的回执能看出一边是 0 次，一边是 1 次。重启可以重新领任务，不能据此重发命令。这两个窗口都按结果未知转人工。如果结果事务已提交，就只补任务收尾。我还让收尾事务自己回滚了一回，检查任务仍能重排，原来的回执没多一张。这几个窗口里防住了重复派发，代价是可能一次都没办，不能承诺恰好执行一次。
+> 我把同一条执行链分别停在派发标记已提交、Handler 还没进，和 Handler 已返回、本地结果还没写这两个地方。我让独立的子 JVM 在指定位置自己调 `Runtime.halt`，父进程另连 MySQL 查状态。两边都有标记、都没结果，只有测试替身的回执能看出一边是 0 次，一边是 1 次。重启可以重新领任务，不能据此重发命令。这两个窗口都按结果未知转人工。如果结果事务已提交，就只补任务收尾。我还让收尾事务自己回滚了一回，检查任务仍能重排，原来的回执没多一张。这几个窗口里防住了重复派发，代价是可能一次都没办，不能承诺恰好执行一次。
 
 ## 收束
 
