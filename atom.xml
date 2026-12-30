@@ -11,7 +11,29 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-29T08:35:10.000Z</updated>
+  <updated>2026-12-30T09:43:04.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
+    <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
+    <category term="Agent Runtime" scheme="https://sajlle.github.io/tags/Agent-Runtime/"/>
+    <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
+    <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
+    <category term="并发" scheme="https://sajlle.github.io/tags/%E5%B9%B6%E5%8F%91/"/>
+    <id>https://sajlle.github.io/2026/12/30/BugFix%EF%BD%9C%E7%A7%9F%E7%BA%A6%E9%83%BD%E8%BF%87%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%80%81-Worker-%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD%E5%9B%9E%E6%9D%A5%E6%9B%BF%E6%96%B0-Worker-%E4%BA%A4%E5%B7%AE%EF%BC%9F/</id>
+    <link href="https://sajlle.github.io/2026/12/30/BugFix%EF%BD%9C%E7%A7%9F%E7%BA%A6%E9%83%BD%E8%BF%87%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%80%81-Worker-%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD%E5%9B%9E%E6%9D%A5%E6%9B%BF%E6%96%B0-Worker-%E4%BA%A4%E5%B7%AE%EF%BC%9F/"/>
+    <published>2026-12-30T09:43:04.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>上篇最后，我把 A 留在那儿，起来了个 B。B 还没领活儿，就把 A 手里那份给我改失败了。我在测试里记下这个失败，放 A 走。又收到了一个一模一样的失败。</li>
+<li>另外一笔，我特意等到 B 把活儿领到手，再放 A]]>
+    </summary>
+    <title>BugFix｜租约都过期了，老 Worker 怎么还能回来替新 Worker 交差？</title>
+    <updated>2026-12-30T09:43:04.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
@@ -566,22 +588,5 @@
     </summary>
     <title>日常记录｜经过将近一小时的郑重决定，我还是把2022年的庆祝无意义的书评贴出来吧～</title>
     <updated>2026-12-03T14:24:53.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="日常" scheme="https://sajlle.github.io/tags/%E6%97%A5%E5%B8%B8/"/>
-    <id>https://sajlle.github.io/2026/12/03/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%88%9A%E7%94%A8%E8%8D%AF%E9%97%AE%E9%A2%98%E6%B0%94%E6%AD%BB%E4%BA%86%EF%BC%8C%E7%B4%A7%E6%80%A5%E6%89%BE%E4%B8%AA%E6%AE%B5%E5%AD%90%E7%AC%91%E4%BA%86%E4%B8%80%E4%B8%8B/</id>
-    <link href="https://sajlle.github.io/2026/12/03/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%88%9A%E7%94%A8%E8%8D%AF%E9%97%AE%E9%A2%98%E6%B0%94%E6%AD%BB%E4%BA%86%EF%BC%8C%E7%B4%A7%E6%80%A5%E6%89%BE%E4%B8%AA%E6%AE%B5%E5%AD%90%E7%AC%91%E4%BA%86%E4%B8%80%E4%B8%8B/"/>
-    <published>2026-12-03T13:40:30.000Z</published>
-    <summary>
-      <![CDATA[<p>嗯，今天准备被我的博客连环轰炸吧～（笑）。<br>我是闲了之后就会狂发博客的。吃饭发，喝水发，拉屎发，放屁发，不高兴发，高兴也发，瞎折腾发，不折腾也发。<br>嗯，本博客的读者们……有福了（虽然这福你们未必想要）。</p>
-<p>刚气死了，转头看了一个段子，笑死了～<br>生气的时候常备一本段子合集，才行呀～</p>
-<p>以及本人熟练的写段子能力，多数就是这种场合练出来的。<br>生活太不]]>
-    </summary>
-    <title>日常记录｜刚用药问题气死了，紧急找个段子笑了一下</title>
-    <updated>2026-12-03T13:40:30.000Z</updated>
   </entry>
 </feed>

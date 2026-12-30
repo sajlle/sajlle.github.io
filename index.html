@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=982be4b5a8a3">
+<link rel="stylesheet" href="/css/main.css?v=75cd05019f55">
 
 
 
@@ -200,7 +200,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">287</span>
+          <span class="site-state-item-count">288</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -231,6 +231,1024 @@
     </div>
 
     <div class="main-inner index posts-expand">
+
+    
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/30/BugFix%EF%BD%9C%E7%A7%9F%E7%BA%A6%E9%83%BD%E8%BF%87%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%80%81-Worker-%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD%E5%9B%9E%E6%9D%A5%E6%9B%BF%E6%96%B0-Worker-%E4%BA%A4%E5%B7%AE%EF%BC%9F/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content=" | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          <a href="/2026/12/30/BugFix%EF%BD%9C%E7%A7%9F%E7%BA%A6%E9%83%BD%E8%BF%87%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%80%81-Worker-%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD%E5%9B%9E%E6%9D%A5%E6%9B%BF%E6%96%B0-Worker-%E4%BA%A4%E5%B7%AE%EF%BC%9F/" class="post-title-link" itemprop="url">BugFix｜租约都过期了，老 Worker 怎么还能回来替新 Worker 交差？</a>
+        </h2>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-30 09:43:04" itemprop="dateCreated datePublished" datetime="2026-12-30T09:43:04+00:00">2026-12-30 09:43:04</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/BugFix/" itemprop="url" rel="index"><span itemprop="name">BugFix</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+          <h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>上篇最后，我把 A 留在那儿，起来了个 B。B 还没领活儿，就把 A 手里那份给我改失败了。我在测试里记下这个失败，放 A 走。又收到了一个一模一样的失败。</li>
+<li>另外一笔，我特意等到 B 把活儿领到手，再放 A 走。A 替 B 办了个完工。我拿那行记录的结束时间减了一下开始时间，<code>-16.618</code> 毫秒。</li>
+<li>改完我又试了两回。一回，十分钟的租约，没到十分钟就让人家接手了。还有一回，两秒钟的租约，老 Worker 活得好好的，我也让人家接手了。</li>
+</ul>
+<h2 id="我那句「这回我没杀-A-啊」，底下还有东西"><a href="#我那句「这回我没杀-A-啊」，底下还有东西" class="headerlink" title="我那句「这回我没杀 A 啊」，底下还有东西"></a>我那句「这回我没杀 A 啊」，底下还有东西</h2><a href="/2026/12/29/BugFix%EF%BD%9CAgent-%E5%AE%95%E6%9C%BA%E4%BA%86%EF%BC%8C%E6%98%8E%E6%98%8E%E4%B8%80%E6%AC%A1%E9%83%BD%E6%B2%A1%E8%B0%83%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%98%E4%B8%8D%E6%95%A2%E9%87%8D%E8%AF%95%EF%BC%9F/" title="BugFix｜Agent 宕机了，明明一次都没调，为什么还不敢重试？">上一篇</a>末尾，贴了这几项。
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">case=74002    claimCount=1    work=FAILED</span><br><span class="line">workError=PROCESS_INTERRUPTED    calls=0</span><br></pre></td></tr></table></figure>
+
+<p>我去原来的测试报告里搜 <code>74002</code>，想把当时挂掉的那一句贴过来。</p>
+<p>搜出来这么一坨。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">Multiple Failures (2 failures)</span><br><span class="line"> org.opentest4j.AssertionFailedError:</span><br><span class="line">expected: &quot;PROCESSING&quot;</span><br><span class="line"> but was: &quot;FAILED&quot;</span><br><span class="line"> java.util.concurrent.ExecutionException: org.opentest4j.AssertionFailedError:</span><br><span class="line">expected: &quot;PROCESSING&quot;</span><br><span class="line"> but was: &quot;FAILED&quot;</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>我这人写博客有个毛病。日志太长，喜欢拦腰给它截一截，前面摘两行，后头摘两行。</p>
+<p>有时候自己都得回去看一眼，是不是哪两行抄重了。</p>
+<p>这回没抄重。</p>
+<p>头一个，往下跟，<code>WorkerLeaseOwnershipIT</code>，我在外头写的断言。</p>
+<p>第二个，往下跟，<code>DispatchWorkerProcess.java:115</code>。</p>
+<p>哎，这个 115 我认识啊。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">observed.assertDispatched(<span class="string">&quot;PROCESSING&quot;</span>, <span class="number">0</span>);</span><br></pre></td></tr></table></figure>
+
+<p><strong>上篇那个进门先数数，插完了回执，非要说人家是 0 的 Handler。</strong></p>
+<p>又翻了下这条测试最后留下来的回执。按 <code>case_id=74002</code> 挑出来，换个行。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">seq=9</span><br><span class="line">case_id=74002</span><br><span class="line">action_id=9</span><br><span class="line">logical_key=agent-resolution:74002:74002</span><br><span class="line">observed_marker=2026-12-06T01:15:29.401146</span><br><span class="line">result_ref=test-confirmed</span><br><span class="line">recorded_at=2026-12-06T01:15:29.815576</span><br></pre></td></tr></table></figure>
+
+<p>……怎么还有张 9 号？</p>
+<p>先说好，<code>seq=9</code> 是这张回执的号。没给我办九回。旁边那个 Action 也叫 9，赶巧了。</p>
+<p>上篇那个 0，数的是张数。</p>
+<p><strong>可我走的时候，明明一张都没有啊。</strong></p>
+<h2 id="上篇我走了，A-还没走"><a href="#上篇我走了，A-还没走" class="headerlink" title="上篇我走了，A 还没走"></a>上篇我走了，A 还没走</h2><p>先把这份活儿交代一下。</p>
+<p>CouponFlow 里，处理退款异常的 Agent，有个处理建议已经批过了。该找人办了，往 MySQL 的 <code>tb_agent_resume_work</code> 放一条 <code>EXECUTE_RESOLUTION</code>。</p>
+<p>下面管这条记录叫 Work。隔一会儿来找找有什么活儿能领、领回去干的，叫 Worker。A 和 B，一人一个。</p>
+<p>领走了，Work 进 <code>PROCESSING</code>。要把这件事交给 Handler 去办，先在另一张表里给这次动作建一条 Action，把派发时间写上，提交。等 Handler 办完，回来记结果。最后给 Work 打个勾，<code>DONE</code>。</p>
+<p>这回还是上篇那家 Handler。测试里我开的，干活儿就是拿自己那条连接，往测试回执表里插一行，自己提交。<code>calls</code> 数的也是这张表。没往外头退一分钱。</p>
+<p>12 月 6 号，CouponFlow 做 Baseline V2 验收，轮到 R04。用的正好是上篇做完 R07 留下来的版本，<code>a140a90</code>。</p>
+<p>这一组里，我在同一个 JVM 里起了两个独立的 Spring 上下文。各有各的 Worker，连同一个隔离的 MySQL 8.0.46。我在测试里挑时间调生产的 <code>poll()</code>，又另外拿连接进去查库。</p>
+<p>上篇有一笔 <code>71003</code>，<code>beginDispatch</code> 返回，派发时间交上去了，Handler 还没进。我干了这么件事儿。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Runtime.getRuntime().halt(CRASH_EXIT);</span><br></pre></td></tr></table></figure>
+
+<p>这篇还是在 <code>beginDispatch</code> 的 <code>@AfterReturning</code> 里。<code>74002</code> 走到这儿，换成了两句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">entered.countDown();</span><br><span class="line">await(proceed);</span><br></pre></td></tr></table></figure>
+
+<p><code>entered</code> 和 <code>proceed</code>，俩 <a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/concurrent/CountDownLatch.html">CountDownLatch</a>，初始值各给了个 1。</p>
+<p>头一句，跟外头说，我到了。</p>
+<p>后一句，你不喊我，我就待在这儿。我封的那个 <code>await</code> 小方法给了 45 秒上限，等不到就让测试挂，没打算真把自己挂那儿。</p>
+<p>我在外头收到信儿，查库，起 B，再查。中间省了打日志那句。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">await(gate.entered);</span><br><span class="line">DispatchDatabase.read(observer, id).assertDispatched(<span class="string">&quot;PROCESSING&quot;</span>, <span class="number">0</span>);</span><br><span class="line"><span class="keyword">try</span> (<span class="type">var</span> <span class="variable">b</span> <span class="operator">=</span> start(id, <span class="keyword">new</span> <span class="title class_">Gates</span>(<span class="literal">null</span>, <span class="literal">false</span>))) &#123;</span><br><span class="line">    <span class="type">var</span> <span class="variable">afterStartup</span> <span class="operator">=</span> DispatchDatabase.read(observer, id);</span><br><span class="line">    <span class="comment">// 这里打的就是上篇最后那行</span></span><br><span class="line">    afterStartup.assertDispatched(<span class="string">&quot;PROCESSING&quot;</span>, <span class="number">0</span>);</span><br><span class="line">    b.getBean(AgentWorkerScheduler.class).poll();</span><br><span class="line">    DispatchDatabase.read(observer, id).assertDispatched(<span class="string">&quot;PROCESSING&quot;</span>, <span class="number">0</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th><code>74002</code></th>
+<th>A 跟我说到了</th>
+<th>B 刚起来</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>MySQL 连接号</td>
+<td>331</td>
+<td>338</td>
+</tr>
+<tr>
+<td>Work</td>
+<td><code>PROCESSING</code></td>
+<td><code>FAILED</code></td>
+</tr>
+<tr>
+<td>Work 上的错误</td>
+<td><code>null</code></td>
+<td><code>PROCESS_INTERRUPTED</code></td>
+</tr>
+<tr>
+<td>Action ID</td>
+<td>9</td>
+<td>9</td>
+</tr>
+<tr>
+<td>Action</td>
+<td><code>DISPATCHING</code></td>
+<td><code>DISPATCHING</code></td>
+</tr>
+<tr>
+<td>派发时间</td>
+<td><code>01:15:29.401146</code></td>
+<td><code>01:15:29.401146</code></td>
+</tr>
+<tr>
+<td>回执</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody></table>
+<p>这就收到第一个 <code>expected: &quot;PROCESSING&quot;</code> 了。</p>
+<p>注意我那句 <code>b.getBean(...).poll()</code> 放在哪儿。</p>
+<p><strong>还差一行。</strong></p>
+<p>所以这笔，B 连我给它安排的那次轮询都没赶上。</p>
+<p>那 A 怎么又进了 Handler，还给我写了张回执？</p>
+<p>我把刚才那个 <code>try</code> 外面一层也贴给你看。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">&#125; <span class="keyword">catch</span> (AssertionError failure) &#123;</span><br><span class="line">    startupFailure = failure;</span><br><span class="line">&#125; <span class="keyword">finally</span> &#123;</span><br><span class="line">    gate.proceed.countDown();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>我喊的。</p>
+<p>哈哈哈哈哈。</p>
+<p>A 在那儿等了半天，等到我这句 <code>finally</code>，接着往下走。341 号连接，进 Handler 的时候去看了一眼。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">work=FAILED    workError=PROCESS_INTERRUPTED    calls=0</span><br></pre></td></tr></table></figure>
+
+<p>还记得顺序吧？</p>
+<p>先查，插回执，再拿进门查回来的那份东西做断言。</p>
+<p>9 号回执留完了，轮到它说话。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">expected: &quot;PROCESSING&quot;</span><br><span class="line"> but was: &quot;FAILED&quot;</span><br></pre></td></tr></table></figure>
+
+<p>上篇我还在那儿假设，万一真调了两回，第二张回执留下来以后，断言才挂。</p>
+<p>这回一回就挂了。挂在逗号左边那个 <code>&quot;PROCESSING&quot;</code> 上，后头那个 0 还没轮着呢。</p>
+<p>我在主线程把刚才攒着的错和 A 那边跑出来的错，一块儿收回来。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">final</span> <span class="type">AssertionError</span> <span class="variable">observedFailure</span> <span class="operator">=</span> startupFailure;</span><br><span class="line">org.junit.jupiter.api.Assertions.assertAll(</span><br><span class="line">        () -&gt; &#123; <span class="keyword">if</span> (observedFailure != <span class="literal">null</span>) <span class="keyword">throw</span> observedFailure; &#125;,</span><br><span class="line">        () -&gt; running.get(<span class="number">30</span>, TimeUnit.SECONDS));</span><br></pre></td></tr></table></figure>
+
+<p>所以开头第二份上面，还套着一层 <code>ExecutionException</code>。</p>
+<p>一份我站外头查的。一份 A 自己走进去查的。</p>
+<p>它俩都说，谁给我改成 <code>FAILED</code> 了？</p>
+<h2 id="这句话还是我上篇特意让它跑的"><a href="#这句话还是我上篇特意让它跑的" class="headerlink" title="这句话还是我上篇特意让它跑的"></a>这句话还是我上篇特意让它跑的</h2><p><code>AgentStartupRecovery</code>，听着 Spring Boot 的 <code>ApplicationReadyEvent</code>。应用起来了，去捞上次干了一半的活儿。</p>
+<p>上篇我光让你记了个 <code>WHERE</code>，今天连上头一块儿贴。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UPDATE</span> tb_agent_resume_work</span><br><span class="line"><span class="keyword">SET</span> status <span class="operator">=</span> <span class="string">&#x27;FAILED&#x27;</span>,</span><br><span class="line">    available_at <span class="operator">=</span> #&#123;now&#125;,</span><br><span class="line">    last_error <span class="operator">=</span> <span class="string">&#x27;PROCESS_INTERRUPTED&#x27;</span>,</span><br><span class="line">    updated_at <span class="operator">=</span> #&#123;now&#125;</span><br><span class="line"><span class="keyword">WHERE</span> status <span class="operator">=</span> <span class="string">&#x27;PROCESSING&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>上篇，进程号 25055 的那个孩子退了，我在外头验了退出码 73，又起了个 25094。25094 起来，要是不把前头那份 <code>PROCESSING</code> 捞回来，我还专门写了断言等着它呢。</p>
+<p>这篇，A 在 <code>await(proceed)</code>，B 起来。</p>
+<p>给这句 SQL 看，有什么区别？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">PROCESSING</span><br><span class="line">PROCESSING</span><br></pre></td></tr></table></figure>
+
+<p>我知道上回那个孩子退了，凭的是父进程手里那个退出码。</p>
+<p>这回我知道 A 活着，凭的是它刚跟我打了声招呼，还等着我放行。</p>
+<p>这两样，上面那个 <code>WHERE</code> 里一样都没有。</p>
+<p>哎，那把启动的时候这句拿掉，等它到期不就完了？我这儿本来就有租约啊。</p>
+<p>我当时的默认值，十分钟。领的时候记个 <code>started_at</code>，每轮 <code>poll</code> 开头都去看一眼，<code>PROCESSING</code> 里头，谁的 <code>started_at</code> 比现在往前推十分钟还早，给它改回 <code>FAILED</code>，让人家能再领。</p>
+<p>这样一来，真死了的，刚领上就死，后头那位可能还得等将近十分钟。</p>
+<p>行，假设我挺有耐心，我愿意等。</p>
+<p><strong>等足了十分钟，谁告诉我 A 就死了？</strong></p>
+<h2 id="B-这一趟，干了负十六毫秒"><a href="#B-这一趟，干了负十六毫秒" class="headerlink" title="B 这一趟，干了负十六毫秒"></a>B 这一趟，干了负十六毫秒</h2><p>换一笔，<code>74100</code>。</p>
+<p>这次 A 和 B 先都起来。启动恢复都跑完了，我才放活儿进去。省得待会儿又说是 B 起床的时候顺手给人家改了。</p>
+<p>我在 <code>poll</code> 门口其实还留了一手。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> <span class="keyword">final</span> <span class="type">AtomicBoolean</span> <span class="variable">running</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">AtomicBoolean</span>();</span><br></pre></td></tr></table></figure>
+
+<p>进门还得 <code>running.compareAndSet(false, true)</code>。</p>
+<p>有用啊。你趁 A 忙着，再去找 A，它不接。</p>
+<p>我找 B。</p>
+<p>它自己有一个（笑）。</p>
+<p>也没让它俩一块儿抢第一回。这个我另外测过，<code>74001</code>，特意把俩 Worker 都拦在 <code>listDue</code> 查完的地方，等两边都查着这份活儿，才放它俩过去领。旧版这条就过了。领取次数 1，回执 1。</p>
+<p>这回让 A 一个人先领，出去，拿到回执，连确认结果那笔事务都交了。</p>
+<p>还差给 Work 打个勾。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (workMapper.markDone(work.getId(), LocalDateTime.now(clock)) != <span class="number">1</span>) &#123;</span><br><span class="line">    <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;Claimed Agent work could not be completed&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>到 <code>markDone</code> 门口，先拦住。</p>
+<p>外头等到 A 了。我给这条 Work 动了个手脚。测试里管这一招叫 <code>expire(id)</code>，里头就这么一句 SQL。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UPDATE</span> tb_agent_resume_work <span class="keyword">SET</span> started_at<span class="operator">=</span>UTC_TIMESTAMP(<span class="number">6</span>) <span class="operator">-</span> <span class="type">INTERVAL</span> <span class="number">11</span> <span class="keyword">MINUTE</span></span><br><span class="line"><span class="keyword">WHERE</span> case_id<span class="operator">=</span>? <span class="keyword">AND</span> status<span class="operator">=</span><span class="string">&#x27;PROCESSING&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>嗯，刚说挺有耐心。</p>
+<p>一秒钟也没等，给人家拨到十一分钟前去了。</p>
+<p>从 <code>74100</code> 到 <code>74105</code>，我换了六个地方和办法让 A 停下来。每笔都在隔离库里给当时那条 Work 改了 <code>started_at</code>，还得检查只改了一行。没动机器时间。后头有一笔真等的，单拎出来讲。</p>
+<p>现在喊 B 来 <code>poll</code>。</p>
+<p>它看了一眼，过期了，给改成 <code>FAILED</code>，写上 <code>PROCESSING_LEASE_EXPIRED</code>。这一条原来就到点能领了，回收的 SQL 没动 <code>available_at</code>，这一轮接着就能把它领回来。</p>
+<p>领完，轮到 B 站那儿别动。</p>
+<p>我给 B 挑了个地方，叫 <code>CLAIMED</code>。领活儿已经成功，接下来要读 Case 看看这活儿还用不用干，拦在 <code>AgentCaseMapper.getById</code> 进去之前。</p>
+<p>这时候才喊 A。</p>
+<p>我把中间这几句测试代码贴一下。怕我嘴上说 B 没动，一看代码，我给俩人一块儿放出来了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">await(next.entered);</span><br><span class="line"><span class="type">var</span> <span class="variable">claimed</span> <span class="operator">=</span> work(id);</span><br><span class="line">assertThat(((Number) claimed.get(<span class="string">&quot;attempt_count&quot;</span>)).intValue()).isEqualTo(<span class="number">2</span>);</span><br><span class="line"><span class="type">var</span> <span class="variable">before</span> <span class="operator">=</span> DispatchDatabase.read(observer, id);</span><br><span class="line">old.proceed.countDown();</span><br><span class="line">oldPoll.get(<span class="number">20</span>, TimeUnit.SECONDS);</span><br><span class="line"><span class="type">var</span> <span class="variable">after</span> <span class="operator">=</span> DispatchDatabase.read(observer, id);</span><br></pre></td></tr></table></figure>
+
+<p><code>old</code> 那边是 A，<code>next</code> 是 B。<code>oldPoll.get</code> 等 A 这一趟跑完，有什么异常也从这儿往外带。</p>
+<p>查完还要比。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">assertThat(work(id)).isEqualTo(claimed);</span><br><span class="line">assertThat(after).isEqualTo(before);</span><br></pre></td></tr></table></figure>
+
+<p>B 的 <code>next.proceed.countDown()</code> 在这俩断言外头的 <code>finally</code> 里。</p>
+<p>所以接下来这张表，最后一列出来的时候，B 都还在等我。</p>
+<p><code>work(id)</code>，拿独立连接查这份 Work，<code>SELECT *</code>。我从当时的 <code>first</code>、<code>reclaimed</code>、<code>late</code> 里挑几项。都在 12 月 6 号，日期先去掉，后头六位留着。</p>
+<table>
+<thead>
+<tr>
+<th><code>74100</code></th>
+<th>A 停下，动手脚之前</th>
+<th>B 领完</th>
+<th>只放 A 回来</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Work ID</td>
+<td>1</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td><code>PROCESSING</code></td>
+<td><code>PROCESSING</code></td>
+<td><code>DONE</code></td>
+</tr>
+<tr>
+<td><code>attempt_count</code></td>
+<td>1</td>
+<td>2</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>started_at</code></td>
+<td><code>01:15:24.398731</code></td>
+<td><code>01:15:24.473124</code></td>
+<td><code>01:15:24.473124</code></td>
+</tr>
+<tr>
+<td><code>finished_at</code></td>
+<td><code>null</code></td>
+<td><code>null</code></td>
+<td><code>01:15:24.456506</code></td>
+</tr>
+<tr>
+<td><code>updated_at</code></td>
+<td><code>01:15:24.398731</code></td>
+<td><code>01:15:24.473124</code></td>
+<td><code>01:15:24.456506</code></td>
+</tr>
+</tbody></table>
+<p>先不说谁把谁的活儿给办了。你看最后一列。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">开始    01:15:24.473124</span><br><span class="line">结束    01:15:24.456506</span><br></pre></td></tr></table></figure>
+
+<p>写这篇的时候，我顺手拿下面那个减了一下上面那个。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">456506 - 473124 = -16618</span><br></pre></td></tr></table></figure>
+
+<p><strong>B 提前 16.618 毫秒下班了。</strong></p>
+<p>你说你自己都给人家往前拨了十一分钟了，你还有脸问这个时间怎么回事？</p>
+<p>我也是先去找的我那十一分钟。找着找着发现，哎，表里这俩时间，还真一个都没留给它。</p>
+<h2 id="我那个-Before，到底有多-Before？"><a href="#我那个-Before，到底有多-Before？" class="headerlink" title="我那个 @Before，到底有多 Before？"></a>我那个 <code>@Before</code>，到底有多 Before？</h2><p>先找开始时间。</p>
+<p>B 领的时候，跑了这句。原来的 Mapper XML，我把 <code>&amp;lt;</code> 还原成小于号。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UPDATE</span> tb_agent_resume_work</span><br><span class="line"><span class="keyword">SET</span> status <span class="operator">=</span> <span class="string">&#x27;PROCESSING&#x27;</span>,</span><br><span class="line">    attempt_count <span class="operator">=</span> attempt_count <span class="operator">+</span> <span class="number">1</span>,</span><br><span class="line">    started_at <span class="operator">=</span> #&#123;now&#125;,</span><br><span class="line">    updated_at <span class="operator">=</span> #&#123;now&#125;</span><br><span class="line"><span class="keyword">WHERE</span> id <span class="operator">=</span> #&#123;id&#125; <span class="keyword">AND</span> status <span class="keyword">IN</span> (<span class="string">&#x27;PENDING&#x27;</span>, <span class="string">&#x27;FAILED&#x27;</span>) <span class="keyword">AND</span> available_at <span class="operator">&lt;=</span> #&#123;now&#125;</span><br></pre></td></tr></table></figure>
+
+<p>我往前拨的那个 <code>started_at</code>，到这儿已经让 B 覆盖成自己的 <code>473124</code> 了。</p>
+<p>再找结束时间。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UPDATE</span> tb_agent_resume_work</span><br><span class="line"><span class="keyword">SET</span> status <span class="operator">=</span> <span class="string">&#x27;DONE&#x27;</span>, finished_at <span class="operator">=</span> #&#123;now&#125;, updated_at <span class="operator">=</span> #&#123;now&#125;</span><br><span class="line"><span class="keyword">WHERE</span> id <span class="operator">=</span> #&#123;id&#125; <span class="keyword">AND</span> status <span class="operator">=</span> <span class="string">&#x27;PROCESSING&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p><code>now</code>。</p>
+<p>现在。</p>
+<p>谁的现在啊？</p>
+<p>我回去找我拦 A 的地方。测试切面，<code>@Before</code>，挂在 <code>AgentResumeWorkMapper.markDone</code> 上。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">void</span> <span class="title function_">beforeDone</span><span class="params">()</span> <span class="keyword">throws</span> InterruptedException &#123; pause(Window.DONE); &#125;</span><br></pre></td></tr></table></figure>
+
+<p>再把调用它那句贴一遍。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (workMapper.markDone(work.getId(), LocalDateTime.now(clock)) != <span class="number">1</span>) &#123;</span><br><span class="line">    <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;Claimed Agent work could not be completed&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>我把这句拆开写一下。项目里没拆。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">id</span> <span class="operator">=</span> work.getId();</span><br><span class="line"><span class="type">var</span> <span class="variable">now</span> <span class="operator">=</span> LocalDateTime.now(clock);</span><br><span class="line"></span><br><span class="line"><span class="comment">// 我要调下面这个方法，俩参数得先给人家备好</span></span><br><span class="line"><span class="type">int</span> <span class="variable">rows</span> <span class="operator">=</span> workMapper.markDone(id, now);</span><br></pre></td></tr></table></figure>
+
+<p>我那个 <code>@Before</code>，赶在了执行 Mapper 里面那句 <code>UPDATE</code> 之前。</p>
+<p><strong>没赶在 Java 算第二个参数之前。</strong></p>
+<p>翻了翻 <a target="_blank" rel="noopener" href="https://docs.oracle.com/javase/specs/jls/se21/html/jls-15.html#jls-15.12.4.2">Java 21 语言规范里方法调用那几步</a>。以后谁问我，先算实参还是先进方法，我有例子了。还附赠一份负的工时（笑）。</p>
+<p>所以我顺着代码跟刚才那三份读数，把顺序重新排了一遍。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">A 领活儿                         .398731</span><br><span class="line">A 给 markDone 备了个 now         .456506</span><br><span class="line">A 在 markDone 门口等我</span><br><span class="line">    我把 started_at 往前拨</span><br><span class="line">    B 回收，重新领，写 started_at   .473124</span><br><span class="line">    B 等我</span><br><span class="line">A 接着跑，把刚才备好的 .456506 写进 finished_at</span><br></pre></td></tr></table></figure>
+
+<p><code>456506</code> 是从最后落库的值往回找的。没在算参数那一刻给 JVM 单独打点。更没量出来 A 在门口正好站了 16.618 毫秒。</p>
+<p>这俩时间，一个是 B 领的时候带来的，一个是 A 站到门口之前就揣兜里的。凑到同一行，倒是挺像一份完整的上下班记录。</p>
+<p>哎，那我给 <code>finished_at</code> 换成 MySQL 的 <code>UTC_TIMESTAMP(6)</code>，执行 SQL 那一刻再取呢？</p>
+<p>假设这回给我取了个比 <code>473124</code> 晚的数。</p>
+<p>工时看着可就正常了。</p>
+<p><strong>B 还没动，谁给它点的 <code>DONE</code>？</strong></p>
+<h2 id="我明明加了条件啊"><a href="#我明明加了条件啊" class="headerlink" title="我明明加了条件啊"></a>我明明加了条件啊</h2><p>上面那句 <code>UPDATE</code>，后半截。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">WHERE</span> id <span class="operator">=</span> #&#123;id&#125; <span class="keyword">AND</span> status <span class="operator">=</span> <span class="string">&#x27;PROCESSING&#x27;</span></span><br></pre></td></tr></table></figure>
+
+<p>再看一眼那张表。A 走的时候 Work 几号？</p>
+<p>1。</p>
+<p>B 领回来，几号？</p>
+<p>1。</p>
+<p>什么状态？</p>
+<p><code>PROCESSING</code>。</p>
+<p>俩条件都对。Mapper 老老实实给改了。</p>
+<p>我前头还有句 <code>!= 1</code>，改不成我就抛异常。</p>
+<p>……它偏偏就改成了。</p>
+<p>中间经过那么多事儿，这俩条件能看见的就这么多。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">             id    status</span><br><span class="line">A 停下        1    PROCESSING</span><br><span class="line">回收          1    FAILED</span><br><span class="line">B 领走        1    PROCESSING</span><br></pre></td></tr></table></figure>
+
+<p>这不就是以前背的那个 ABA 嘛。</p>
+<p>我那会儿看人家讲 ABA，老有个 A 变成 B 又变回 A。写到自己这儿才发现，我给俩 Worker 起名叫 A 和 B，真是添乱（笑）。</p>
+<p>变回去的是 Work 的状态。干活儿的人都换了。</p>
+<p>其实这张表里一直有个数没变回去。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">attempt_count    1 → 2</span><br></pre></td></tr></table></figure>
+
+<p>我领的时候还知道给它加个 1。办完了来交差，忘了问人家是第几回领的了。</p>
+<h2 id="DONE-就-DONE-呗，事情本来不就办完了？"><a href="#DONE-就-DONE-呗，事情本来不就办完了？" class="headerlink" title="DONE 就 DONE 呗，事情本来不就办完了？"></a><code>DONE</code> 就 <code>DONE</code> 呗，事情本来不就办完了？</h2><p>这个问题问得挺有道理的。</p>
+<p><code>74100</code>，B 领完，我拿 53 号连接查。放 A 回来，再拿 54 号查。</p>
+<table>
+<thead>
+<tr>
+<th>查的东西</th>
+<th>53 号连接</th>
+<th>54 号连接</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Case</td>
+<td><code>RESOLVED</code></td>
+<td><code>RESOLVED</code></td>
+</tr>
+<tr>
+<td>Action</td>
+<td><code>COMPLETED</code></td>
+<td><code>COMPLETED</code></td>
+</tr>
+<tr>
+<td>建议</td>
+<td><code>EXECUTED</code></td>
+<td><code>EXECUTED</code></td>
+</tr>
+<tr>
+<td>回执</td>
+<td>1</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Work</td>
+<td><code>PROCESSING</code></td>
+<td><code>DONE</code></td>
+</tr>
+</tbody></table>
+<p>这笔确认结果在 A 停下来之前就已经交了。哪怕老老实实让 B 往下走，看见 Case 是 <code>RESOLVED</code>，按上篇那个 <code>isApplicable</code>，也是给 Work 画个勾就走。</p>
+<p>只查最后是几张回执，Work 到没到 <code>DONE</code>，我这条测试得给它打个勾。</p>
+<p>所以才非得让 B 在那儿多站一会儿。</p>
+<p>再把 A 停的地方往前挪几步，换两笔。我让它回来以后，一笔扔 <code>RuntimeException(&quot;fixture retryable&quot;)</code>，一笔扔 <code>IllegalStateException(&quot;fixture terminal&quot;)</code>。都在执行处理建议的方法进去之前。</p>
+<table>
+<thead>
+<tr>
+<th>B 已经领了第二回，还没放它走</th>
+<th>A 回来干了什么</th>
+<th>B 手里那条 Work 变成了什么</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>74100</code></td>
+<td>正常回来交差</td>
+<td><code>DONE</code></td>
+</tr>
+<tr>
+<td><code>74101</code></td>
+<td>临时失败</td>
+<td><code>FAILED</code>，连下回几点能领都给改了</td>
+</tr>
+<tr>
+<td><code>74102</code></td>
+<td>按永久失败收尾</td>
+<td><code>TERMINAL_FAILED</code></td>
+</tr>
+</tbody></table>
+<p>三笔都是我挑的停点，后两笔的异常也是我故意扔的。A 的最大尝试次数在这组里设成了 3，好让头一回那个普通的 <code>RuntimeException</code> 能走到安排重试那边。</p>
+<p>你看，我就把 A 带回来的东西换了换。B 一句话都没说，成功、先歇会儿、以后都不用来了，全替它安排过一遍。</p>
+<h2 id="好，那我给-WHERE-添一句"><a href="#好，那我给-WHERE-添一句" class="headerlink" title="好，那我给 WHERE 添一句"></a>好，那我给 <code>WHERE</code> 添一句</h2><figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">AND</span> attempt_count <span class="operator">=</span> #&#123;generation&#125;</span><br></pre></td></tr></table></figure>
+
+<p>后来还真添了。<code>markDone</code>、<code>markFailed</code>、<code>markTerminal</code>，三个地方都添了。</p>
+<p>先假设我只改这三个地方。</p>
+<p>再换一笔，<code>74105</code>。这回拦 A 的位置，往前挪到了上篇那行 <code>confirmed</code> 门口。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (result.status() == ResolutionHandlerResult.Status.CONFIRMED) &#123;</span><br><span class="line">    <span class="keyword">return</span> persistence.confirmed(caseId, dispatch.actionId(), result.resultReference());</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>Handler 已经给了答复。A 手里拿着个 <code>test-confirmed</code>，正要回去记下来。</p>
+<p>跟刚才一样，给它过期，B 领走，B 等着。单放 A。</p>
+<p>下面是<strong>原版</strong>实际查到的。</p>
+<table>
+<thead>
+<tr>
+<th><code>74105</code></th>
+<th>235 号连接，B 领完</th>
+<th>237 号连接，A 回来以后</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Case</td>
+<td><code>EXECUTING</code></td>
+<td><code>RESOLVED</code></td>
+</tr>
+<tr>
+<td>建议</td>
+<td><code>APPROVED</code></td>
+<td><code>EXECUTED</code></td>
+</tr>
+<tr>
+<td>Action</td>
+<td><code>DISPATCHING</code></td>
+<td><code>COMPLETED</code></td>
+</tr>
+<tr>
+<td>结果</td>
+<td><code>null</code></td>
+<td><code>&#123;&quot;resultReference&quot;: &quot;test-confirmed&quot;&#125;</code></td>
+</tr>
+<tr>
+<td>Case 流转审计</td>
+<td>没有</td>
+<td>1 条确认</td>
+</tr>
+<tr>
+<td>Work</td>
+<td><code>PROCESSING</code></td>
+<td><code>DONE</code></td>
+</tr>
+<tr>
+<td>回执</td>
+<td>1</td>
+<td>1</td>
+</tr>
+</tbody></table>
+<p>拿手把 Work 那行挡住。</p>
+<p>上头那几行，谁让 A 改的？</p>
+<p>上篇我还挺得意，专门做了个实验，<code>71006</code>。确认结果那笔事务提交完，我才让 Java 进程退。回来一查，事情都办好了，Work 还没打勾。</p>
+<p>现在这两步分得可真开啊。</p>
+<p><strong>我要是等到 A 来打勾的时候才问它「你第几回领的」，上头那一笔早交了。</strong></p>
+<p>这句是照着事务顺序推的。我没另外做个只改三句 <code>WHERE</code> 的版本，把刚才那张表再跑一遍。</p>
+<p>还有一笔 <code>74104</code>，停得更早。派发时间已经交了，Handler 还没进。B 领完，回执 0 张。把 A 放出来，回执 1 张，Action 也办成了。</p>
+<p>这笔你光拦着它回来写库，连那张回执你都拦不住。</p>
+<p>我那句 <code>AND</code>，怎么越添越往前了。</p>
+<h2 id="领的时候，给我个数"><a href="#领的时候，给我个数" class="headerlink" title="领的时候，给我个数"></a>领的时候，给我个数</h2><p>最后改的是 <code>5876851</code>。我先去看了眼这次添的迁移。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ALTER TABLE</span> tb_agent_resume_work</span><br><span class="line">    <span class="keyword">ADD</span> <span class="keyword">COLUMN</span> claim_owner <span class="type">VARCHAR</span>(<span class="number">64</span>) <span class="keyword">CHARACTER SET</span> ascii <span class="keyword">COLLATE</span> ascii_bin <span class="keyword">NULL</span>,</span><br><span class="line">    <span class="keyword">ADD</span> INDEX ix_agent_work_case_status (case_id, status);</span><br></pre></td></tr></table></figure>
+
+<p>V51。</p>
+<p>哎，<code>generation</code> 呢？</p>
+<p>说好的第几回领的，我连列都没给它加。</p>
+<p>原来那个 <code>attempt_count</code> 接着用。领的时候，除了检查状态和到点没有，再加这么一截。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">AND</span> attempt_count <span class="operator">=</span> #&#123;previous&#125; <span class="keyword">AND</span> IS_USED_LOCK(#&#123;owner&#125;) <span class="keyword">IS</span> <span class="keyword">NOT NULL</span></span><br></pre></td></tr></table></figure>
+
+<p>改的地方也多了一样。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">attempt_count <span class="operator">=</span> attempt_count <span class="operator">+</span> <span class="number">1</span>, claim_owner <span class="operator">=</span> #&#123;owner&#125;,</span><br></pre></td></tr></table></figure>
+
+<p><code>owner</code> 先放一下。</p>
+<p>外头拿着刚才查队列时那份 Work 进来。<code>WorkerClaimTransactions.claim</code>，开个短事务，先按 Case 锁行。这个 Case 已经有人干着，或者拿着上次查出来的次数没领着，都先回去。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">work.lockCase(row.getCaseId());</span><br><span class="line"><span class="keyword">if</span> (work.countProcessing(row.getCaseId()) != <span class="number">0</span> ||</span><br><span class="line">        work.claim(row.getId(), row.getAttemptCount(), owner, now) != <span class="number">1</span>) <span class="keyword">return</span> <span class="literal">null</span>;</span><br></pre></td></tr></table></figure>
+
+<p>真领着了，回去的时候带上这个。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> <span class="keyword">new</span> <span class="title class_">WorkerClaim</span>(row.getId(), row.getCaseId(), row.getAttemptCount() + <span class="number">1</span>, owner, admission);</span><br></pre></td></tr></table></figure>
+
+<p>我第一眼看那个 <code>+ 1</code>，还往上翻了一下。SQL 里刚加完，怎么又加？</p>
+<p>数据库里那一列加完了，刚才从队列里查出来、攥在我手里的那个 Java 对象可没跟着加。</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th align="right">查出来带着几</th>
+<th align="right">领成功，库里是几</th>
+<th align="right">带走的 <code>generation</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>B</td>
+<td align="right">1</td>
+<td align="right">2</td>
+<td align="right">2</td>
+</tr>
+</tbody></table>
+<p>那我干完了再去查最新的是几，省得自己带着，行不行？</p>
+<p>行啊。</p>
+<p>A 等了半天回来，查出了一个 2。</p>
+<p>拿着 2 去问数据库，哎，你现在是不是 2？</p>
+<p>……</p>
+<p><strong>你看，我又给它改成功了。</strong></p>
+<p>我想让它拿着来交差的，偏偏得是手里那个过了时的 1。</p>
+<h2 id="还有个-owner，怎么给它起了个随机名字？"><a href="#还有个-owner，怎么给它起了个随机名字？" class="headerlink" title="还有个 owner，怎么给它起了个随机名字？"></a>还有个 <code>owner</code>，怎么给它起了个随机名字？</h2><p>上头那一列 <code>claim_owner</code>，我拿 <code>74100</code> 修完那轮的两份读数给你看下。太长了，各留个开头。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">A    couponflow:150b4779…</span><br><span class="line">B    couponflow:cb0c9905…</span><br></pre></td></tr></table></figure>
+
+<p>我给每个来领活儿的实例单独开了一条 MySQL 连接。<code>WorkerInstanceSession</code> 里用的 <code>SimpleDriverDataSource</code>。这条连接自己留着，不拿去查订单，也不借完还回连接池。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">session = source.getConnection();</span><br><span class="line">owner = <span class="string">&quot;couponflow:&quot;</span> + UUID.randomUUID();</span><br><span class="line"><span class="keyword">try</span> (<span class="type">var</span> <span class="variable">query</span> <span class="operator">=</span> session.prepareStatement(<span class="string">&quot;SELECT GET_LOCK(?, 0)&quot;</span>)) &#123;</span><br><span class="line">    query.setString(<span class="number">1</span>, owner);</span><br><span class="line">    <span class="keyword">try</span> (<span class="type">var</span> <span class="variable">result</span> <span class="operator">=</span> query.executeQuery()) &#123;</span><br><span class="line">        <span class="keyword">if</span> (result.next() &amp;&amp; result.getInt(<span class="number">1</span>) == <span class="number">1</span>) <span class="keyword">return</span> owner;</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>我要是给人讲这个，估计讲到这儿就得让人给我喊停。</p>
+<p>两个人各起各的名字，去抢两把不同的锁。</p>
+<p>那不谁都抢得着吗？</p>
+<p>对啊。我还指望他俩都拿着呢。</p>
+<p>A 拿着自己的那把，B 也拿着自己的。抢同一条 Work，靠的还是刚才那笔领取事务。至于这把锁现在归谁，去问 MySQL。</p>
+<p><a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/locking-functions.html">MySQL 8.0 这几个锁函数</a>里，我用上了这三个。拿 A 举个例子，省掉参数绑定。</p>
+<table>
+<thead>
+<tr>
+<th>谁问</th>
+<th>问什么</th>
+<th>怎么读</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A 的专用连接</td>
+<td><code>GET_LOCK(?, 0)</code></td>
+<td>回 1，拿着了</td>
+</tr>
+<tr>
+<td>A 下回还想沿用这个名字</td>
+<td><code>IS_USED_LOCK(?) = CONNECTION_ID()</code></td>
+<td>这条连接自己还拿着吗</td>
+</tr>
+<tr>
+<td>来收拾上一回留下的 Work 的人</td>
+<td><code>IS_FREE_LOCK(claim_owner) = 1</code></td>
+<td>这把锁已经没人拿了吗</td>
+</tr>
+</tbody></table>
+<p>哎，等一下。前头领活儿那句，我怎么只写了个 <code>IS_USED_LOCK(#&#123;owner&#125;) IS NOT NULL</code>？</p>
+<p>表里第二行还知道拿 <code>CONNECTION_ID()</code> 对一下呢。</p>
+<p><code>IS_USED_LOCK</code> 要是查着有人拿着锁，给我的是拿锁那条连接的号。<code>CONNECTION_ID()</code> 呢？</p>
+<p><strong>谁来问，给谁的号。</strong></p>
+<p>上头第二行，A 拿着那条专门留着的连接，问「还在我手里吗？」</p>
+<p>到了领活儿的时候，开事务、改 Work，用的哪条？</p>
+<p>……干活儿的那条。</p>
+<p>我要是顺手把那个等号也抄过来，非得让这俩号一样……</p>
+<p><strong>我这 Worker 第一天上班，估计一份活儿都领不着。</strong></p>
+<p>这种命名锁跟着 MySQL 会话。交个事务、回滚个事务，它还在。会话结束，MySQL 会放掉它。要是得重新建连接，我给它重新起名。</p>
+<p>所以领活儿那句 <code>IS NOT NULL</code>，也就问出来这把锁还有没有人拿着。</p>
+<p>A 是在好好干活儿，还是坐那儿等一句 <code>proceed.countDown()</code>，你去问 MySQL，它哪儿知道啊。</p>
+<p>所以刚才那句回收所有 <code>PROCESSING</code>，改完又长出这么一截。Mapper 里叫 <code>Recoverable</code>，转义符还原一下。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">status <span class="operator">=</span> <span class="string">&#x27;PROCESSING&#x27;</span> <span class="keyword">AND</span> (</span><br><span class="line">    started_at <span class="operator">&lt;</span> #&#123;cutoff&#125;</span><br><span class="line">    <span class="keyword">OR</span> (claim_owner <span class="keyword">IS</span> <span class="keyword">NOT NULL</span> <span class="keyword">AND</span> IS_FREE_LOCK(claim_owner) <span class="operator">=</span> <span class="number">1</span>)</span><br><span class="line">    <span class="keyword">OR</span> (#&#123;startup&#125; <span class="keyword">AND</span> claim_owner <span class="keyword">IS</span> <span class="keyword">NULL</span>)</span><br><span class="line">)</span><br></pre></td></tr></table></figure>
+
+<p>最后一行专门照顾以前没有 <code>claim_owner</code> 的记录，启动的时候看。V50 还在跑的 Worker 也会留下没名字的活儿，所以两个版本不能混着开。</p>
+<p>看括号里前两个条件中间那个 <code>OR</code>。</p>
+<ul>
+<li>人还在，时间过了，能收。</li>
+<li>时间没过，那条会话的锁已经空了，也能收。</li>
+</ul>
+<p>到期时间这块儿，代码里拿应用的 <code>LocalDateTime.now(clock)</code> 减租期当 <code>cutoff</code>。<code>started_at</code> 严格早于它才算过期。正好相等，光凭时间这条还收不了。</p>
+<p>启动的时候查，后头每轮 <code>poll</code> 也查。查出一条还得进事务锁住 Case，真改的时候再核对这条 Work 的领取次数和上面这几个条件。</p>
+<p>不然刚才查着 A 过期了，我回来晚了，顺手把 B 给收了。</p>
+<p>……今天到底还有谁没回来晚过？</p>
+<h2 id="我让-A-带着那个-1，一直带到哪儿了"><a href="#我让-A-带着那个-1，一直带到哪儿了" class="headerlink" title="我让 A 带着那个 1，一直带到哪儿了"></a>我让 A 带着那个 1，一直带到哪儿了</h2><p>带到它真要往库里写的地方。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">claim.run(() -&gt; processClaim(work));</span><br></pre></td></tr></table></figure>
+
+<p>这段同步跑的代码里，<code>WorkerClaim</code> 用 <code>ThreadLocal</code> 把刚领到的那份东西带着，跑完 <code>finally</code> 里 <code>remove()</code>。</p>
+<p>插哪张表呢？有时候是 Action，有时候是建议，有时候又是 Case 和流转审计。</p>
+<p>最后在 MyBatis 的 <code>Executor.update</code> 这儿放了个 <code>WorkerClaimWriteGuard</code>。</p>
+<p>有点绕，我拿 <code>74105</code> 那个手里攥着 <code>test-confirmed</code> 的 A 走一遍。它回来想把 Action 改成 <code>COMPLETED</code>。</p>
+<p>A 这会儿身上还带着刚才那份 <code>WorkerClaim</code>。先看有没有 Spring 事务。</p>
+<p>没有呢？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (!TransactionSynchronizationManager.isActualTransactionActive()) &#123;</span><br><span class="line">    <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;Worker writes require a transaction&quot;</span>);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>我还琢磨呢，没事务，待会儿那句 <code>FOR UPDATE</code> 跑完了，锁怎么办？</p>
+<p>……连跑那一句的机会都没给。</p>
+<p>这是我翻代码看见的。<code>74105</code> 这回有事务，接着往下拿连接。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Connection</span> <span class="variable">connection</span> <span class="operator">=</span> ((Executor) invocation.getTarget()).getTransaction().getConnection();</span><br></pre></td></tr></table></figure>
+
+<p>上篇我想看看事务里面跟外面是不是两回事儿，想方设法再去找一条连接。</p>
+<p>这回我要拦着它写，<strong>我就要它待会儿准备拿去写的这一条。</strong></p>
+<p>先锁 Case。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> id <span class="keyword">FROM</span> tb_agent_case <span class="keyword">WHERE</span> id<span class="operator">=</span>? <span class="keyword">FOR</span> <span class="keyword">UPDATE</span></span><br></pre></td></tr></table></figure>
+
+<p>再找 Work。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> id <span class="keyword">FROM</span> tb_agent_resume_work</span><br><span class="line"> <span class="keyword">WHERE</span> id<span class="operator">=</span>? <span class="keyword">AND</span> case_id<span class="operator">=</span>? <span class="keyword">AND</span> status<span class="operator">=</span><span class="string">&#x27;PROCESSING&#x27;</span> <span class="keyword">AND</span> attempt_count<span class="operator">=</span>?</span><br><span class="line">   <span class="keyword">AND</span> claim_owner<span class="operator">=</span>? <span class="keyword">AND</span> started_at <span class="operator">&gt;=</span> ? <span class="keyword">AND</span> IS_USED_LOCK(claim_owner) <span class="keyword">IS</span> <span class="keyword">NOT NULL</span> <span class="keyword">FOR</span> <span class="keyword">UPDATE</span></span><br></pre></td></tr></table></figure>
+
+<p>这才轮到 A 把那个 1 掏出来。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">check.setInt(<span class="number">3</span>, claim.generation());</span><br><span class="line">check.setString(<span class="number">4</span>, claim.owner());</span><br><span class="line">check.setObject(<span class="number">5</span>, LocalDateTime.now(clock).minus(properties.getWorkerLeaseTimeout()));</span><br><span class="line"><span class="keyword">try</span> (<span class="type">var</span> <span class="variable">row</span> <span class="operator">=</span> check.executeQuery()) &#123;</span><br><span class="line">    <span class="keyword">if</span> (!row.next()) <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">WorkerClaim</span>.Lost(claim.workId());</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>B 已经领到手，库里是 2，名字也换了。A 查不着。想写的那条业务 SQL 还没轮上。</p>
+<p>要是顺序倒过来，A 先在这个事务里把 Case 和 Work 锁住了，B 想回收，也得等它。不能 A 刚查完说「还能写」，B 从中间领走了，A 才慢吞吞去执行下一句。</p>
+<p>这两个行锁跟着眼下这笔短事务。可别把上头那条专门拿命名锁的连接拽进来，更没让它锁着 Case 坐那儿等外头回话。</p>
+<p>至于给任务打勾的 <code>markDone</code>，现在 Mapper 方法自己也有事务。前头这关过完，后头还留着我刚开始惦记的那个 <code>AND</code>。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UPDATE</span> tb_agent_resume_work</span><br><span class="line"><span class="keyword">SET</span> status <span class="operator">=</span> <span class="string">&#x27;DONE&#x27;</span>, finished_at <span class="operator">=</span> #&#123;now&#125;, updated_at <span class="operator">=</span> #&#123;now&#125;</span><br><span class="line"><span class="keyword">WHERE</span> id <span class="operator">=</span> #&#123;id&#125; <span class="keyword">AND</span> status <span class="operator">=</span> <span class="string">&#x27;PROCESSING&#x27;</span> <span class="keyword">AND</span> attempt_count <span class="operator">=</span> #&#123;generation&#125;</span><br></pre></td></tr></table></figure>
+
+<p>我本来想，等写到这儿，我就给你贴一行旧 Worker 的 <code>markDone</code>，返回 0。</p>
+<p>我去找了。翻回 <code>74100</code>。修完换了个新库，Case 编号还用原来的，方便我对。上回它领的是 Work 1，这轮是 Work 2。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">R04 context=4 thread=pool-6-thread-1 method=AgentResumeWorkMapper.markDone(..) threw=org.mybatis.spring.MyBatisSystemException:</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>往下翻。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">### Cause: com.coupon.agent.v1.service.WorkerClaim$Lost: Worker no longer owns Work 2</span><br></pre></td></tr></table></figure>
+
+<p>它在前面就给我拦住了。</p>
+<p>所以底下接着那句，日志前缀省掉。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Discarded superseded Agent workId=2 generation=1</span><br></pre></td></tr></table></figure>
+
+<p>我还得顺着异常的 <code>getCause()</code> 往里找找，认得出来 <code>Lost</code>，让老 Worker 就走到这儿。</p>
+<p>要不然我一看 A 的更新失败了，好心好意地再帮它给 Work 记个 <code>FAILED</code>……</p>
+<p><code>74101</code> 又回来了。</p>
+<h2 id="那我现在敢不敢把-B-放出来？"><a href="#那我现在敢不敢把-B-放出来？" class="headerlink" title="那我现在敢不敢把 B 放出来？"></a>那我现在敢不敢把 B 放出来？</h2><p>刚才那条 Work 2，我把 A 回来前后那几行也找出来了。</p>
+<table>
+<thead>
+<tr>
+<th>查的时候</th>
+<th align="right">次数</th>
+<th>状态</th>
+<th><code>started_at</code></th>
+<th><code>finished_at</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A 到门口</td>
+<td align="right">1</td>
+<td><code>PROCESSING</code></td>
+<td><code>07:11:30.081631</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td>B 领走，先等着</td>
+<td align="right">2</td>
+<td><code>PROCESSING</code></td>
+<td><code>07:11:30.166656</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td>A 回来，A 跑完了</td>
+<td align="right">2</td>
+<td><code>PROCESSING</code></td>
+<td><code>07:11:30.166656</code></td>
+<td><code>null</code></td>
+</tr>
+<tr>
+<td>B 放行，B 跑完了</td>
+<td align="right">2</td>
+<td><code>DONE</code></td>
+<td><code>07:11:30.166656</code></td>
+<td><code>07:11:30.208348</code></td>
+</tr>
+</tbody></table>
+<p>最后那行，这次是谁给它画的勾？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">R04 context=5 thread=pool-6-thread-2 method=AgentResumeWorkMapper.markDone(..) return=1</span><br></pre></td></tr></table></figure>
+
+<p>刚才报错的是 <code>context=4</code>，原来领的那一位。现在这个 5，第二回领的。</p>
+<p>写文章的时候我又抠了下那两次 <code>work(id)</code>。就挑 B 领完、A 回来以后这两份，中间始终不放 B，把查回来的列挨个比。</p>
+<p>原版那条 <code>74100</code>，变了三列。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">status</span><br><span class="line">finished_at</span><br><span class="line">updated_at</span><br></pre></td></tr></table></figure>
+
+<p>改完，同一笔，变了 0 列。</p>
+<p>连同前头两笔扔异常的，再加上底下这三笔，六组，都是 0 列。回到当时的测试里，还得比 <code>DispatchDatabase</code> 读出来的 Case、Action、建议、审计、回执数那些东西。比完才能把 B 放出来。</p>
+<p>再看那三笔。我特意把「A 回来了」跟「B 也跑完了」分开写。表里是 Handler 回执数。</p>
+<table>
+<thead>
+<tr>
+<th>A 停在哪儿</th>
+<th align="right">B 领完</th>
+<th align="right">只放 A</th>
+<th align="right">再放 B</th>
+<th>最后这条 Action</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>74103</code>，还没进执行服务，派发标记没写</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">1</td>
+<td><code>COMPLETED</code></td>
+</tr>
+<tr>
+<td><code>74104</code>，派发标记已提交，Handler 还没进</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td align="right">0</td>
+<td><code>RESULT_UNKNOWN</code></td>
+</tr>
+<tr>
+<td><code>74105</code>，Handler 已经返回，确认结果还没写</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td><code>RESULT_UNKNOWN</code></td>
+</tr>
+</tbody></table>
+<p>这儿 <code>74104</code> 中间那个 0，我得单独说一下。</p>
+<p>A 已经过了 <code>beginDispatch</code>，我拿什么拦它去调 Handler？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">WorkerClaim.admitExternalCall();</span><br><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">    result = handler.execute(dispatch.command());</span><br><span class="line">    <span class="comment">// 后面接着上篇那两段 catch</span></span><br></pre></td></tr></table></figure>
+
+<p>就在它抬脚要进门的时候，项目里又查了一遍这份 Work，次数、名字、时间、会话锁对不对得上。在测试里，我把 A 挡在这句检查之前，等 B 领完才放。A 到这儿就走不下去了。</p>
+<p>那最后那个 0 呢？</p>
+<p>B 一进去找着刚才 A 留下来的 Action，上头已经有 <code>command_dispatch_started_at</code> 了。</p>
+<p>哎，上篇我让那个 Java 进程退了，重启以后不敢再调的那笔。</p>
+<p>这回连进程都不用退。换个人来领，也不敢调。</p>
+<p><code>74105</code> 刚好把上篇另一笔也给凑齐了。A 拿着个 <code>CONFIRMED</code> 回来了，已经没资格往里写。B 读着那个派发时间，没读着结果。两笔都转给人。</p>
+<p>最后我又给这六组各跑了两回启动恢复方法和 <code>poll</code>。这一段直接调的方法，没再起十二个进程。查回来的终态、领取次数、回执数都没变。</p>
+<p>还有个地方，光靠这句检查可管不住。</p>
+<p>我把 <code>74104</code> 里拦 A 的地方，往下挪一句试试。<strong>这回我在纸上挪。</strong></p>
+<p>刚才拦在 <code>admitExternalCall()</code> 前头。现在等它查完了，行，你还能去。先别让它进 Handler。</p>
+<p>等租约过了，B 领走。找到派发时间，没找到结果，转人工。</p>
+<p>好了，放 A。</p>
+<p>A 接下来该跑哪句？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">result = handler.execute(dispatch.command());</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p><strong>人家都已经转人工了，我这头可能才刚准备出门。</strong></p>
+<p>上篇开头那个「再」字，放在这儿也得当心。B 没调。A 这一脚要是迈出去了，才是头一回。</p>
+<p>再往后挪，假如请求已经发出去了，外头还在办，这时候也能换人。你把 Work 收回来，外头可不会跟着把请求撤回去。</p>
+<p>这两个地方我都没停进去试。<code>74105</code> 那张回执拿到手，Handler 都已经回来了。</p>
+<p>我写到这里，差点顺手给自己来一句「保证过期的 Worker 不会调用外部服务」。</p>
+<p>幸好我习惯性地往上翻了两行。</p>
+<h2 id="十分钟的那个没等，两秒钟的那个倒是等了"><a href="#十分钟的那个没等，两秒钟的那个倒是等了" class="headerlink" title="十分钟的那个没等，两秒钟的那个倒是等了"></a>十分钟的那个没等，两秒钟的那个倒是等了</h2><p>还有两条，得拿回来验验上头那个 <code>OR</code> 有没有写反。</p>
+<h3 id="74301，A-真没了"><a href="#74301，A-真没了" class="headerlink" title="74301，A 真没了"></a><code>74301</code>，A 真没了</h3><p>给它的租约十分钟。上篇那段 <code>halt(73)</code> 再借我用一下。这回用的独立子 JVM。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">DISPATCH-IT child case=74301 window=AFTER_HANDLER pid=30540 exit=73</span><br></pre></td></tr></table></figure>
+
+<p>Handler 留完回执，回来还没记结果，孩子退了。</p>
+<p>这时候 B 还没起来。父进程先把那条 Work 查出来，拿着上头的 <code>claim_owner</code> 和 Work ID，分开问了 MySQL 两句。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> IS_FREE_LOCK(?);</span><br><span class="line"></span><br><span class="line"><span class="keyword">SELECT</span> started_at <span class="operator">&gt;=</span> UTC_TIMESTAMP(<span class="number">6</span>) <span class="operator">-</span> <span class="type">INTERVAL</span> <span class="number">10</span> <span class="keyword">MINUTE</span></span><br><span class="line"><span class="keyword">FROM</span> tb_agent_resume_work <span class="keyword">WHERE</span> id<span class="operator">=</span>?;</span><br></pre></td></tr></table></figure>
+
+<p>第一句断言是 1。第二句断言是真的。锁空了，时间还没到。</p>
+<p>B 启动，先给改回 <code>FAILED</code>，<code>PROCESS_INTERRUPTED</code>。再 <code>poll</code>，换了名字，第二回领走。</p>
+<p>我从两份 Work 上把 <code>started_at</code> 拎下来。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">第一回    07:11:28.390493</span><br><span class="line">第二回    07:11:29.222391</span><br></pre></td></tr></table></figure>
+
+<p>俩领取时间差了 831.898 毫秒。里头还夹着 A 在干活儿的那一段，别拿它当宕机恢复耗时。</p>
+<p>倒是够我回答刚才那个问题了。</p>
+<p>这回没让它等十分钟。</p>
+<h3 id="74302，A-还在"><a href="#74302，A-还在" class="headerlink" title="74302，A 还在"></a><code>74302</code>，A 还在</h3><p>回到两个 Spring 上下文，A 和 B 都给两秒租约。</p>
+<p>这笔没调 <code>expire(id)</code>。那个 <code>started_at</code>，随它自己去。</p>
+<p>A 还是等在 Handler 已经返回、还没进 <code>confirmed</code> 的地方。查着一张回执，Work 还在 <code>PROCESSING</code>。</p>
+<p>这回外头等的是这个。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> started_at <span class="operator">&lt;</span> UTC_TIMESTAMP(<span class="number">6</span>) <span class="operator">-</span> <span class="type">INTERVAL</span> <span class="number">2</span> <span class="keyword">SECOND</span></span><br><span class="line"><span class="keyword">FROM</span> tb_agent_resume_work <span class="keyword">WHERE</span> case_id<span class="operator">=</span>?</span><br></pre></td></tr></table></figure>
+
+<p>Awaitility 最多等十秒。等 MySQL 自己说过了，再让 B 去 <code>poll</code>。B 在应用里还得照着自己的钟判一遍。</p>
+<p>这回我换了个顺序。前面我把 B 拦到 A 回来以后。这回我让 B <strong>整个跑完</strong>，自己先去查一遍，再喊 A。</p>
+<table>
+<thead>
+<tr>
+<th>连接号</th>
+<th>什么时候查的</th>
+<th>Case</th>
+<th>Action</th>
+<th>Work</th>
+<th align="right">回执</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>472</td>
+<td>A 等着</td>
+<td><code>EXECUTING</code></td>
+<td><code>DISPATCHING</code></td>
+<td><code>PROCESSING</code></td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>496</td>
+<td>B 跑完了，A 还等着</td>
+<td><code>MANUAL</code></td>
+<td><code>RESULT_UNKNOWN</code></td>
+<td><code>TERMINAL_FAILED</code></td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>497</td>
+<td>A 也回来了</td>
+<td><code>MANUAL</code></td>
+<td><code>RESULT_UNKNOWN</code></td>
+<td><code>TERMINAL_FAILED</code></td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+<p>中间放 A 回来那会儿，<code>07:11:37.428</code>，日志里还有它的动静。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">Discarded superseded Agent workId=13 generation=1</span><br></pre></td></tr></table></figure>
+
+<p>我在 497 号连接那行后头，还看着个老熟人。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">workError=ResolutionResultUnknownException: PROCESS_RESTARTED_AFTER_DISPATCH_BOUNDARY</span><br></pre></td></tr></table></figure>
+
+<p>……谁 <code>RESTARTED</code> 了？</p>
+<p>没谁。</p>
+<p>回去看上篇那句 <code>return resultUnknown(...)</code>。查着已有的 Action，派发时间也在，传进去的原因就叫这个名字。</p>
+<p>我都已经把 A 和 B 安排在同一个 Java 进程里了。A 还等着我去给它开门呢。</p>
+<p>以后要是有人指着这么一行日志问我，你这应用是不是重启过？</p>
+<p>我大概得先去找一下进程号了。</p>
+<h2 id="开头那个-A-呢？"><a href="#开头那个-A-呢？" class="headerlink" title="开头那个 A 呢？"></a>开头那个 A 呢？</h2><p>还没过期，又没死的那个。</p>
+<p><code>74002</code>。改完我在老地方打了同一行日志。仍然摘这几项。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">R04 after B startup case=74002 claimCount=1</span><br><span class="line">work=PROCESSING    workError=null    calls=0</span><br></pre></td></tr></table></figure>
+
+<p>437 号连接，B 刚起来。</p>
+<p>这次可以往下走一行了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">b.getBean(AgentWorkerScheduler.class).poll();</span><br></pre></td></tr></table></figure>
+
+<p>439 号连接，又查一遍。还是 <code>PROCESSING</code>，回执 0 张。</p>
+<p>我这才把 A 放了。</p>
+<p>443 号连接，<code>RESOLVED</code>，<code>COMPLETED</code>，<code>DONE</code>。回执 1 张。<code>attempt_count</code> 还是 1。</p>
+<p>原来有一回我费了半天劲儿，特意起个 B，写了一大堆断言，最后就盼着它来了以后，什么也别干。</p>
+<p>那可别是 B 干脆就干不了活儿吧。</p>
+<p>换个 Case。<code>74201</code> 让 A 领着先不动。再给 <code>74201</code> 塞一份排在后面的活儿。然后来个 <code>74202</code>。</p>
+<p>我还给 B 的 <code>batchSize</code> 设了个 1。</p>
+<p>这个 1 我是故意给的。<a href="/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/" title="BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？">前面那回对账</a>，前头占满 200 条，后面那笔说什么都轮不着。</p>
+<p>这次挑活儿的 <code>listDue</code> 里，<code>LIMIT</code> 前面就有这个。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">AND</span> <span class="keyword">NOT</span> <span class="keyword">EXISTS</span> (<span class="keyword">SELECT</span> <span class="number">1</span> <span class="keyword">FROM</span> tb_agent_resume_work busy</span><br><span class="line">                <span class="keyword">WHERE</span> busy.case_id <span class="operator">=</span> due.case_id <span class="keyword">AND</span> busy.status <span class="operator">=</span> <span class="string">&#x27;PROCESSING&#x27;</span>)</span><br></pre></td></tr></table></figure>
+
+<p><code>74201</code> 有人在忙，先不拿它那份后续任务占这一个位置。</p>
+<p>B 把 <code>74202</code> 办完了。回去查，<code>74201</code> 原来那份还在 <code>PROCESSING</code>。放了 A，两笔各留一张回执。</p>
+<p>哎，等一下。</p>
+<p>我明明放进去三份活儿，怎么查了两份就收工了？</p>
+<p>翻回去看，刚才查 <code>74201</code> 的时候，SQL 里我自己写了个 <code>work_type=&#39;EXECUTE_RESOLUTION&#39;</code>。后来塞进去那份叫 <code>ADVANCE_CASE</code>。</p>
+<p>幸好我在 <code>@AfterEach</code> 里，清测试数据之前，把 Work 全打了一遍。摘几列，<code>available_at</code> 只留时分秒和后头六位。</p>
+<table>
+<thead>
+<tr>
+<th>Work ID</th>
+<th>Case</th>
+<th>干什么</th>
+<th><code>available_at</code></th>
+<th>状态</th>
+<th align="right">领了几回</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>9</td>
+<td><code>74201</code></td>
+<td><code>EXECUTE_RESOLUTION</code></td>
+<td><code>07:11:34.297583</code></td>
+<td><code>DONE</code></td>
+<td align="right">1</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>74201</code></td>
+<td><code>ADVANCE_CASE</code></td>
+<td><code>07:11:34.306922</code></td>
+<td><code>PENDING</code></td>
+<td align="right">0</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>74202</code></td>
+<td><code>EXECUTE_RESOLUTION</code></td>
+<td><code>07:11:34.334728</code></td>
+<td><code>DONE</code></td>
+<td align="right">1</td>
+</tr>
+</tbody></table>
+<p>10 号还在那儿。一次都没领过。</p>
+<p>我又拿 11 号的时间减了一下 10 号的。</p>
+<p><code>27.806</code> 毫秒。</p>
+<p>10 号比人家早到点。给你一个名额，你放着 10 号不拿，跑去把 11 号给办了。</p>
+<p>前面那篇我急得啊，怎么还没轮到后头那一条。</p>
+<p><strong>这回我就盼着 11 号插队。</strong></p>
+<p>至于 A 办完以后，下一轮能不能轮到 10 号？我翻了下测试。</p>
+<p>……没下一轮了。上面那张表打完，下一句我就去清测试数据了。</p>
+<h2 id="A-回来晚了，刚才那一次退给我吗？"><a href="#A-回来晚了，刚才那一次退给我吗？" class="headerlink" title="A 回来晚了，刚才那一次退给我吗？"></a>A 回来晚了，刚才那一次退给我吗？</h2><p>上面那张表，最后一列我写了个「领了几回」。Work 上的 <code>attempt_count</code>。</p>
+<p>拿 <code>74104</code> 来说，领过两回。Agent 做了几回决策？</p>
+<p>这组我上来就把批好的建议给它了。连模型都没请。</p>
+<p>我还真另外测了一组，<code>WorkerDecisionOwnershipIT</code>。这回让 Agent 自己选下一步干什么。模型还是我在本地给它配的替身。</p>
+<p>头一回，A 选了查本地核销记录。第二回，等 A 调进替身里了，先别回来。老办法，拨 <code>started_at</code>，让 B 来接。</p>
+<p>等我放 A 回来，刚才它琢磨出来的那个主意，已经不要了。</p>
+<p>那它刚才花掉的那一次决策预算……</p>
+<p><strong>退给我吗？</strong></p>
+<p>我给一笔留了 2 次，给另一笔留了 6 次。等两边都跑完，去翻决策记录，按 <code>attempt_no</code> 摆开。</p>
+<table>
+<thead>
+<tr>
+<th>第几回</th>
+<th>一共准你用 2 次</th>
+<th>一共准你用 6 次</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1</td>
+<td><code>VALID_PROGRESS</code></td>
+<td><code>VALID_PROGRESS</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>INTERRUPTED_UNKNOWN</code></td>
+<td><code>INTERRUPTED_UNKNOWN</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>没这行</td>
+<td><code>VALID_PROGRESS</code></td>
+</tr>
+</tbody></table>
+<p>给 2 次的，A 调了两回，B 一回都没调着。Case 转人工，<code>DECISION_BUDGET_EXHAUSTED</code>。</p>
+<p>给 6 次的，A 调了两回，B 还能接着调。B 这一回选了联系商家。选是选了，我还特意数了数商家那头的测试替身收着几个请求。0 个。</p>
+<p>我想看的倒是最左边那个数。</p>
+<p>轮到 B，给它编了个几？</p>
+<p><strong>3。</strong></p>
+<p>没把 A 那个 2 退给我（笑）。</p>
+<h2 id="这次实际测到了哪儿"><a href="#这次实际测到了哪儿" class="headerlink" title="这次实际测到了哪儿"></a>这次实际测到了哪儿</h2><p>前头的坏例子，取的是 R04 修之前那轮 <code>baseline-interleavings</code> 里 <code>WorkerLeaseOwnershipIT</code> 的记录。这个类当时跑了 9 项，过了 2 项，6 个 Failure，1 个 Error。开头一口气收着俩错的 <code>74002</code>，算一个失败用例。</p>
+<p><code>74100</code> 那个负数，还有 9 号回执，都在这一轮。改完的进程号、连接号、Work ID 和读数，取的都是 <code>final-repeat</code> 这一轮。同一个测试类，<code>74100</code> 都从 Work 1 变成 Work 2 了。所以我拿 Case 编号对，没拿两轮自增的主键硬凑。</p>
+<p>最早搭测试的时候还有一回，连跑迁移的顺序都让我弄错了。改到一半也有回想给测试客户端套个 Spring 代理，人家是个 <code>final</code> 类。这两回没拿来证明 A 抢了谁的活儿。</p>
+<table>
+<thead>
+<tr>
+<th>当时跑的</th>
+<th align="right">Surefire</th>
+<th align="right">Failsafe</th>
+<th align="right">一共</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>最后那组大一点的专项</td>
+<td align="right">16</td>
+<td align="right">67</td>
+<td align="right">83&#x2F;83</td>
+</tr>
+<tr>
+<td>本文改完后的读数用的那轮</td>
+<td align="right">12</td>
+<td align="right">21</td>
+<td align="right">33&#x2F;33</td>
+</tr>
+<tr>
+<td>第一次完整 <code>clean verify</code></td>
+<td align="right">456</td>
+<td align="right">119</td>
+<td align="right">575&#x2F;575</td>
+</tr>
+<tr>
+<td>换独立克隆跑专项</td>
+<td align="right">4</td>
+<td align="right">15</td>
+<td align="right">19&#x2F;19</td>
+</tr>
+</tbody></table>
+<p>上篇那会儿的 560 条，全留着。R04 新加 3 个测试类，9 个方法，参数化展开是 15 项。光 <code>74100</code> 到 <code>74105</code>，就是一个方法换了六个停法。</p>
+<p>写这篇我重新核了当时的源码、测试 XML 和数据库读回，拿原来的时间做了减法。没再起一套 MySQL 重跑，也没拿真实模型、商家和退款渠道做实验。</p>
+<p>还有几件事儿我不能跟你打包票。</p>
+<ul>
+<li>这回 A 在那儿干等着，还有个 B 能来跑 <code>poll</code>。真就一个 Worker，卡在外头永远回不来，前面那个 <code>running</code> 还拦着呢。租约到了也不会给我变出个人来。外部调用得有超时，进程卡死得有人管。</li>
+<li>这版没有自动续租。租期得留够，实例的时钟和租期配置得对上，专用连接得真能保住会话。两边看的也是同一个 MySQL 主库。断网了多久能被发现、主库换了怎么办，这几条没验。</li>
+<li>后来正式冻下来的 Baseline V2，还是全新隔离初始化、单应用、单活跃 Worker。这里拉来个 B，是为了看看 A 手里的活儿还能不能乱写。没凭这张成绩单就去开两台跑真业务。</li>
+</ul>
+<h2 id="面试的时候要是问到这个"><a href="#面试的时候要是问到这个" class="headerlink" title="面试的时候要是问到这个"></a>面试的时候要是问到这个</h2><blockquote>
+<p>我在两个 Spring 上下文共用的 MySQL 上，让旧 Worker 停在写完成状态之前。租约过期，新 Worker 领走同一条任务，状态又变成了 PROCESSING。旧更新只查 ID 和状态，居然还能成功。我让每次领取带走递增的代次，用单独的 MySQL 连接持有命名锁，回收时检查这把锁是否已经释放。业务写入在同一事务里锁行，复核代次、持有者和租约，外部调用前也再检查。检查完到发请求之间仍可能换人，已经发出的请求也撤不回来。接手的人看见派发标记却查不到结果，就转人工，不再补发。验证时我特意把新 Worker 按住，只放旧的回来，查它有没有改动新领取和业务记录。</p>
+</blockquote>
+<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>我把 <code>74100</code> 最后那两次完工的记录挪到一块儿。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">改之前    DONE    attempt_count=2    calls=1</span><br><span class="line">改之后    DONE    attempt_count=2    calls=1</span><br></pre></td></tr></table></figure>
+
+<p>我要是当时规规矩矩把两边的 <code>Future</code> 都等完了，才去查这三项呢？</p>
+<p>挺好。光看这三项，两回都过了。</p>
+<p>我还得回头夸一句，哎，这俩线程我都等了啊。</p>
+<p>后来我才发现，我这条测试里最值钱的地方，是中间有一会儿，我<strong>只等了一个</strong>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">old.proceed.countDown();</span><br><span class="line">oldPoll.get(<span class="number">20</span>, TimeUnit.SECONDS);</span><br></pre></td></tr></table></figure>
+
+<p>A 回来了。</p>
+<p>B 呢？</p>
+<p>先别回来。</p>
+<p><strong>我看看是谁替你交的差。</strong></p>
+<hr>
+<p>这回那负的 16.618 毫秒，两个时间我都找着了，连是哪句 Java 取的都能翻出来。</p>
+<p>四天以后，轮到 R06 做独立克隆复验。下面这三回，同一个提交 <code>7cff30d</code>，同一组 59 条测试。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">38/59</span><br><span class="line">58/59</span><br><span class="line">59/59</span><br></pre></td></tr></table></figure>
+
+<p>中间还单拎了一组出来看，没往这三行里算。</p>
+<p>最后那回全绿了。我回头去找头一回出事儿那一瞬间，Java 那边几点，MySQL 那边又几点。</p>
+<p>……</p>
+<p>刚才那个 <code>now</code>，我还嫌它取得太早了。</p>
+<p><strong>这回，等我想起来取，已经晚了。</strong></p>
+
+      
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+        <div class="post-eof"></div>
+      
+    </footer>
+  </article>
+</div>
+
+
+
 
     
 
@@ -299,6 +1317,7 @@
           <h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
 <li>我等着处理退款异常的 Agent 把派发时间写进 MySQL。事务刚提交，Handler 还没进，我就把 Java 进程给停了。回执 0 张。重启，0 张。再重启，还是 0 张。谁要是好心帮我调了一次，这条测试就挂了。</li>
 <li>我把停进程的地方往下挪了几行。这回 Handler 都跟我说办成了。重启以后，两笔进了同一个地方，等人来查。</li>
+<li>有一笔我连进程都没停。Handler 说办成了，我把记结果那笔事务给回滚了。行，那转人工吧。转人工那笔我也给回滚了。</li>
 <li>还有一笔，重启的时候我去查了下库。事情办成了，任务失败了。我让它再跑一遍，任务也办成了。失败原因还在。</li>
 </ul>
 <h2 id="上一篇最后那句话，我想删个字"><a href="#上一篇最后那句话，我想删个字" class="headerlink" title="上一篇最后那句话，我想删个字"></a>上一篇最后那句话，我想删个字</h2><a href="/2026/12/28/BugFix%EF%BD%9C%E6%88%91%E6%8A%8A-instance_id-%E6%94%B9%E4%BA%86%E4%B8%AA%E5%90%8D%E5%AD%97%EF%BC%8CFlyway-%E6%80%8E%E4%B9%88%E8%BF%98%E7%BB%99%E6%88%91%E6%8A%A5%E4%BA%86%E4%B8%AA-PASS%EF%BC%9F/" title="BugFix｜我把 instance_id 改了个名字，Flyway 怎么还给我报了个 PASS？">上一篇</a>最后，我在 MySQL 里翻到了这么个时间。
@@ -312,7 +1331,10 @@
 <p>哎，都 0 次了，哪儿来的「再」啊？</p>
 <p>这回调了才是头一回。</p>
 <p>我去翻了一下当时写的测试，想看看我是怎么拦着它，连头一回都没让它调的。</p>
-<p>搜 <code>calls=0</code>，往上翻了几行。</p>
+<p>我在那份测试报告里搜 <code>calls=0</code>，从 <code>419166</code> 那儿往上翻。</p>
+<p>翻到一笔 <code>71005</code>，时间尾巴上是 <code>762968</code>。</p>
+<p>这笔先放一放。待会儿我还得回来找它。</p>
+<p>再往上翻，<code>71004</code>。</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">DISPATCH-IT pid=25002 case=71004 stage=handler-entry DispatchDatabase[caseStatus=EXECUTING, version=0, stopReason=null, recommendation=APPROVED, work=PROCESSING, action=DISPATCHING, actionId=5, marker=2026-12-02 06:25:25.553879, response=null, actionError=null, workError=null, audits=null, calls=0]</span><br></pre></td></tr></table></figure>
 
 <p>太长了。留头尾。</p>
@@ -389,12 +1411,13 @@
 </tr>
 </tbody></table>
 <p>俩 <code>71004</code> 是我准备数据的时候图省事儿，给的同一个数。</p>
-<p>这是 CouponFlow 做 Baseline V2 的时候，编号 R07 的一组隔离实验。订单、券、退款、风险记录都是我自己摆的。拿项目里的诊断服务去查这批数据，算出当时的事实指纹，连同 <code>APPROVED</code> 的建议一块儿备好。再走项目里的队列服务，把 Work 放进去。</p>
-<p>所以别看我写了句「批过了」，这六条新测试里，我上来就把批准后的样子给它了。没在前头坐个人点六回同意，也没找模型给我出六回主意。</p>
+<p>CouponFlow 就是我拿来练 Agent 的那个券系统。给它做第二版基线（Baseline V2）的时候，这组隔离实验编了个号，叫 R07。</p>
+<p>订单、券、退款、风险记录都是我自己摆的。拿项目里的诊断服务去查这批数据，算出当时的事实指纹，连同 <code>APPROVED</code> 的建议一块儿备好。再走项目里的队列服务，把 Work 放进去。</p>
+<p>所以别看我写了句「批过了」，这次新加的六条测试里，我上来就把批准后的样子给它了。没在前头坐个人点六回同意，也没找模型给我出六回主意。</p>
 <p>至于我给它批了个什么建议……</p>
 <figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="type">boolean</span> <span class="title function_">supports</span><span class="params">(String type)</span> &#123; <span class="keyword">return</span> type.equals(<span class="string">&quot;TEST_RESOLUTION&quot;</span>); &#125;</span><br></pre></td></tr></table></figure>
 
-<p>批了个测试用的（笑）。</p>
+<p>批了个测试用的。</p>
 <p>那一版，我在 <code>src/main</code> 里顺着 <code>DeterministicResolutionHandler</code> 找，找到了接口，找到了挑 Handler 的代码。没找着一个替我出去办这件事的实现。挑不着合适的，原来就会走 <code>NO_SAFE_DETERMINISTIC_HANDLER</code> 转人工。</p>
 <p>所以这次我专门给它配了上面那个。要不然别说宕机了，走都走不到我要停的地方。上面那个 <code>SUCCESS</code> 是我准备的退款状态，<code>test-confirmed</code> 是这个替身回给我的处理结果。两码事儿。没调真实退款渠道。</p>
 <p>MySQL 8.0.46、Spring 事务、Worker 领活儿、办完了改哪几张表，走的都是项目里那套。外头替我办事的这一家，干的最要紧的一件事儿，就是往 <code>dispatch_test_receipt</code> 里插一行。</p>
@@ -424,15 +1447,13 @@
 <p>我自己存 Action 的那张表倒是早早就给加上了。V48，摘两个唯一键。</p>
 <figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UNIQUE</span> KEY `uk_agent_action_logical` (`case_id`, `action_type`, `requirement_key`, `requirement_revision`),</span><br><span class="line"><span class="keyword">UNIQUE</span> KEY `uk_agent_action_idempotency` (`idempotency_key`),</span><br></pre></td></tr></table></figure>
 
-<p>前一个，拿这笔来说，<code>71004</code>、<code>EXECUTE_RESOLUTION</code>、<code>APPROVED_RESOLUTION</code>、第 1 轮复核，四样合起来认一条 Action。</p>
-<p>后一个，刚才回执里那串。</p>
+<p>前一个，<code>71004</code>、<code>EXECUTE_RESOLUTION</code>、<code>APPROVED_RESOLUTION</code>、第 1 轮复核，合起来认一条 Action。后一个，认刚才回执里那串。</p>
 <figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">.setIdempotencyKey(<span class="string">&quot;agent-resolution:&quot;</span> + caseId + <span class="string">&quot;:&quot;</span> + recommendation.getId())</span><br></pre></td></tr></table></figure>
 
-<p>哎，你要是觉得我都有俩唯一键了，怎么还担心调两回。</p>
-<p>假设我先查出来 <code>id=5</code> 这条 Action，拿着它的键，调了两回 <code>handler.execute</code>。</p>
+<p>可我要是查出 <code>id=5</code> 这条 Action，拿着它的键，调两回 <code>handler.execute</code> 呢？</p>
 <p>你猜这两回加起来，往 Action 表里插了几条？</p>
-<p>一条都没插。刚才那俩唯一键连面都没露。</p>
-<p>这是我照着代码举的例子。下面看实际跑的。</p>
+<p>一条都没插。那俩唯一键连面都没露。</p>
+<p>下面看实际跑的。</p>
 <h2 id="这俩进程，我是怎么停的"><a href="#这俩进程，我是怎么停的" class="headerlink" title="这俩进程，我是怎么停的"></a>这俩进程，我是怎么停的</h2><p><code>ResolutionExecutionService.execute</code>，我把前面挑 Handler 那一截先折起来。只看这回找着了 Handler，它也能正常返回确认结果的那条路。</p>
 <figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">ResolutionDispatchContext</span> <span class="variable">dispatch</span> <span class="operator">=</span> persistence.beginDispatch(caseId);</span><br><span class="line"><span class="keyword">if</span> (dispatch.alreadyDispatched()) &#123;</span><br><span class="line">    <span class="keyword">return</span> resultUnknown(caseId, dispatch.actionId(),</span><br><span class="line">            <span class="string">&quot;PROCESS_RESTARTED_AFTER_DISPATCH_BOUNDARY&quot;</span>);</span><br><span class="line">&#125;</span><br><span class="line">ResolutionHandlerResult result;</span><br><span class="line"><span class="comment">// 这里省掉了 try 和两段 catch</span></span><br><span class="line">result = handler.execute(dispatch.command());</span><br><span class="line"><span class="keyword">if</span> (result.status() == ResolutionHandlerResult.Status.CONFIRMED) &#123;</span><br><span class="line">    <span class="keyword">return</span> persistence.confirmed(caseId, dispatch.actionId(), result.resultReference());</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
 
@@ -656,10 +1677,15 @@
 <p>再让它自己换条连接去看，能不能看见 <code>DISPATCHING</code>，能不能读到那个时间。</p>
 <p><code>71001</code>，没捣乱，让它从头办到尾的那笔。Handler 进来的时候，39 号连接看见了 <code>06:25:10.053674</code>。等父进程去查，这一笔就留了一张回执。上头那个 <code>observed_marker</code>，抄的也是它。</p>
 <p>前面 <code>71004</code> 那个 <code>553879</code> 也是这么抄回来的。</p>
-<p>我费了这么大劲儿，先把一个时间写得结结实实，才肯让它出去。</p>
-<p>那肯定有这么个时候。</p>
+<p>所以刚才问，那个时间究竟管什么用？</p>
+<p>在我这回验的这条调用链上，写派发时间那笔事务没交成，这一趟就走不到 Handler 那儿。</p>
+<p>交成了呢？</p>
+<p>这中间有那么一小会儿，挺别扭的。</p>
 <p><strong>我写得结结实实的。它还没出去。</strong></p>
-<p><code>71003</code> 就停在这儿。</p>
+<p><code>71003</code> 就停在这儿。换一笔，<code>71004</code>，我把停的地方往下挪了几行，人家连回执都开好了。</p>
+<p>这下我知道这个时间是写给谁看的了。</p>
+<p>写给下一回起来接班的那个我看的。</p>
+<p><strong>上回我可能已经去过了啊。</strong></p>
 <h2 id="好了，现在可以重启了"><a href="#好了，现在可以重启了" class="headerlink" title="好了，现在可以重启了"></a>好了，现在可以重启了</h2><p>上篇最后一句话里，前半句我干了。</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">DISPATCH-IT child case=71003 window=AFTER_MARKER pid=25055 exit=73</span><br><span class="line">DISPATCH-IT child case=71003 window=NORMAL pid=25094 exit=0</span><br><span class="line">DISPATCH-IT child case=71003 window=NORMAL pid=25098 exit=0</span><br></pre></td></tr></table></figure>
 
@@ -713,7 +1739,16 @@
 
 <p>……还有一个 <code>execute</code>。</p>
 <p><strong>上头那个进得去，下头那个轮不着了。</strong></p>
-<p>第一个 <code>execute</code> 一上来取了 Case，就去查这轮执行的 Action。刚才那笔，<code>id=7</code>，时间也在。底下重新查交易事实、比指纹、找 Handler 那一大段，都排在这个 <code>return</code> 后头。</p>
+<p>哎，那前头那个 <code>dispatch.alreadyDispatched()</code> 呢？我记得我在那儿也拦了一回啊。</p>
+<p>我顺着 <code>findExistingExecutionAction</code> 点进去，里头调了个 <code>actionMapper.getLogical</code>。</p>
+<p>再点进 <code>beginDispatch</code>。</p>
+<p>……又是你。</p>
+<p>头一回，取完 Case 就查这轮的 Action。没查着，才往下查交易事实、比指纹、找 Handler。等这几件事忙活完，进了 <code>beginDispatch</code> 那笔事务，要给它建 Action 了，再查一回。</p>
+<p>假如头一回没查着，第二回查着了，派发时间也有了，<code>beginDispatch</code> 就给我带个 <code>true</code> 回来。</p>
+<p><code>dispatch.alreadyDispatched()</code> 读的就是带回来那个值。没为了找这条 Action 再查第三回。</p>
+<p>那 <code>71003</code> 重启以后，拦在哪儿了？</p>
+<p><strong>头一回。</strong></p>
+<p>Action 7，派发时间 <code>06:25:39.419166</code>。照着刚才那段代码往下走，连 Handler 都还没挑，就 <code>return</code> 了。</p>
 <p>顺带着，真查着一条 Action 却没看见时间，代码也没让它顺手再发一回。看最后那个 <code>throw</code>。</p>
 <p>这个 <code>return</code> 我也得展开给你看看。</p>
 <figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> AgentCaseRecord <span class="title function_">resultUnknown</span><span class="params">(Long caseId, Long actionId, String reason)</span> &#123;</span><br><span class="line">    <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">ResolutionResultUnknownException</span>(caseId, actionId, reason);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
@@ -778,9 +1813,14 @@
 
 <p>再各起一回，父进程把查回来的整份 <code>DispatchDatabase</code> 跟上一份比，得相等。<code>71003</code> 还是 0，<code>71004</code> 还是 1。</p>
 <p>所以你问我「重启以后，又执行了一遍吗」，我得问一句，你说的是哪个 <code>execute</code>？</p>
-<h2 id="那俩都进人工了，万一转人工也没转成呢？"><a href="#那俩都进人工了，万一转人工也没转成呢？" class="headerlink" title="那俩都进人工了，万一转人工也没转成呢？"></a>那俩都进人工了，万一转人工也没转成呢？</h2><p>这问题有点讨厌。</p>
-<p>因为当时我写测试，写到「转人工也没转成」这儿，发现想让它走到这一步，还得先把前面一件已经办成了的事儿给弄失败了。</p>
-<p><code>71005</code>。这次让 Handler 好好办，写回执，返回 <code>CONFIRMED</code>。</p>
+<h2 id="那俩都进人工了，万一转人工也没转成呢？"><a href="#那俩都进人工了，万一转人工也没转成呢？" class="headerlink" title="那俩都进人工了，万一转人工也没转成呢？"></a>那俩都进人工了，万一转人工也没转成呢？</h2><p>其实前面那两笔，重启以后走到 <code>close</code>，我就能给它添点乱。</p>
+<p>不过都已经决定要添乱了……</p>
+<p><strong>我想多添一次。</strong></p>
+<p>开头往上翻，翻到一半让我给搁在那儿的那笔，还记得吗？也摘几项。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">pid=25027    case=71005    stage=handler-entry</span><br><span class="line">marker=2026-12-02 06:25:31.762968    calls=0</span><br></pre></td></tr></table></figure>
+
+<p><code>762968</code>。它进门数出来也是 0。</p>
+<p>这次让 Handler 好好办，写回执，返回 <code>CONFIRMED</code>。</p>
 <p>然后让 <code>confirmed</code> 真进事务，去改 Action，<code>markCompleted</code> 那句 SQL 跑完。</p>
 <p>210 号连接在事务里读到的，摘几项。</p>
 <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line">stage=result-write-before-rollback</span><br><span class="line">action=COMPLETED</span><br><span class="line">response=&#123;&quot;resultReference&quot;: &quot;test-confirmed&quot;&#125;</span><br><span class="line">recommendation=APPROVED</span><br><span class="line">caseStatus=EXECUTING</span><br><span class="line">work=PROCESSING</span><br><span class="line">calls=1</span><br></pre></td></tr></table></figure>
@@ -1040,7 +2080,7 @@
 <td>560&#x2F;560</td>
 </tr>
 </tbody></table>
-<p>新加的 6 条进程和事务测试都过了。专项那 25 条里有它们，全量那 104 条里也有。别再给我加 6 啊（笑）。</p>
+<p>新加的 6 条进程和事务测试都过了。专项那 25 条里有它们，全量那 104 条里也有。别再给我加 6 啊。</p>
 <p>六个测试方法，怎么有 <code>71007</code>？</p>
 <p>第六个测试方法里，测完 <code>71006</code>，我又递了<strong>另一笔</strong>已经批好的事儿进去。<code>71007</code> 拿到的是 Action 4，正常办完，自己留了张回执。回头再查 <code>71006</code>，跟刚才一样。</p>
 <p>总不能把 Handler 给关了，然后跟我说，你看，一次都没多调（笑）。</p>
@@ -1053,7 +2093,7 @@
 <p>三个文件，全在 <code>src/test</code> 底下。</p>
 <p>写了这么长一篇 BugFix，最后我修了两个测试里的毛病。前面这套不敢再调的逻辑，拿来验的时候就有了。</p>
 <h2 id="面试的时候要是问到这个"><a href="#面试的时候要是问到这个" class="headerlink" title="面试的时候要是问到这个"></a>面试的时候要是问到这个</h2><blockquote>
-<p>我把同一条执行链分别停在派发标记已提交、Handler 还没进，和 Handler 已返回、本地结果还没写这两个地方。杀掉的是独立 JVM，父进程另连 MySQL 查状态。两边都有标记、都没结果，只有测试替身的回执能看出一边是 0 次，一边是 1 次。重启可以重新领任务，不能据此重发命令。这两个窗口都按结果未知转人工。如果结果事务已提交，就只补任务收尾。我还让收尾事务自己回滚了一回，检查任务仍能重排，原来的回执没多一张。这几个窗口里防住了重复派发，代价是可能一次都没办，不能承诺恰好执行一次。</p>
+<p>我把同一条执行链分别停在派发标记已提交、Handler 还没进，和 Handler 已返回、本地结果还没写这两个地方。我让独立的子 JVM 在指定位置自己调 <code>Runtime.halt</code>，父进程另连 MySQL 查状态。两边都有标记、都没结果，只有测试替身的回执能看出一边是 0 次，一边是 1 次。重启可以重新领任务，不能据此重发命令。这两个窗口都按结果未知转人工。如果结果事务已提交，就只补任务收尾。我还让收尾事务自己回滚了一回，检查任务仍能重排，原来的回执没多一张。这几个窗口里防住了重复派发，代价是可能一次都没办，不能承诺恰好执行一次。</p>
 </blockquote>
 <h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>写到最后，我想起第四篇里我给自己出的那道题。</p>
 <p>挡住下一行，问对账任务，库存该不该退。</p>
@@ -5447,731 +6487,6 @@
 <p>我去问了一下负责查支付结果的那个本地替身。</p>
 <p>叫过你几次？</p>
 <p>0 次。</p>
-
-      
-
-
-      
-
-    </div>
-
-
-    
-    
-    
-
-    <footer class="post-footer">
-        <div class="post-eof"></div>
-      
-    </footer>
-  </article>
-</div>
-
-
-
-
-    
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
-    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
-      <meta itemprop="name" content="之瑞">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="节点人生">
-      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content=" | 节点人生">
-      <meta itemprop="description" content="">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          <a href="/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/" class="post-title-link" itemprop="url">BugFix｜Redis 扣了库存，数据库却什么都没有</a>
-        </h2>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">发表于</span>
-
-      <time title="创建时间：2026-12-22 15:20:02" itemprop="dateCreated datePublished" datetime="2026-12-22T15:20:02+00:00">2026-12-22 15:20:02</time>
-    </span>
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-folder"></i>
-      </span>
-      <span class="post-meta-item-text">分类于</span>
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/BugFix/" itemprop="url" rel="index"><span itemprop="name">BugFix</span></a>
-        </span>
-          ，
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
-        </span>
-    </span>
-
-  
-  
-</div>
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-          <h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
-<li>我专门起了个 Java 进程，等它把 Redis 库存从 10 扣到 9，赶在第一条预约 SQL 执行之前，把它给杀了。重启以后，我在测试里断言库存还得是 9。</li>
-<li>另外两次，我等预约和建单消息都插进了 MySQL，先卡着事务不让它提交。对账任务拿另一条连接去查预约，两次都查到 0 行。后来一笔建单成功，另一笔退了库存。</li>
-<li>最后又走了一遍实际 HTTP 入口。四个多小时以后，预约 Hash 没了，库存还是 9。那份库存到实验结束也没退。</li>
-</ul>
-<h2 id="杀之前，我还专门看了一眼它活着没"><a href="#杀之前，我还专门看了一眼它活着没" class="headerlink" title="杀之前，我还专门看了一眼它活着没"></a>杀之前，我还专门看了一眼它活着没</h2><a href="/2026/12/21/BugFix%EF%BD%9C%E6%88%91%E7%9A%84%E5%AF%B9%E8%B4%A6%E4%BB%BB%E5%8A%A1%E6%9F%A5%E4%BA%86-1000-%E6%9D%A1%EF%BC%8C%E6%80%8E%E4%B9%88%E8%BF%98%E6%B2%A1%E8%BD%AE%E5%88%B0%E7%AC%AC-201-%E6%9D%A1%EF%BC%9F/" title="BugFix｜我的对账任务查了 1000 条，怎么还没轮到第 201 条？">上一篇</a>写到最后，贴了这么一行。
-
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">child.destroyForcibly();</span><br></pre></td></tr></table></figure>
-
-<p>今天把它前面几行也贴出来。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">snapshot(<span class="string">&quot;crash-paused-before-persist&quot;</span>, h);</span><br><span class="line">assertHeld(h);</span><br><span class="line">noBusinessRows(h);</span><br><span class="line"></span><br><span class="line"><span class="comment">// 中间还有几条查 Hash 和 pending 的断言</span></span><br><span class="line"></span><br><span class="line">assertThat(child.isAlive()).isTrue();</span><br><span class="line">child.destroyForcibly();</span><br></pre></td></tr></table></figure>
-
-<p>先看一下 <code>assertHeld(h)</code>。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">void</span> <span class="title function_">assertHeld</span><span class="params">(Hold h)</span> &#123;</span><br><span class="line">    assertThat(f.stock(h)).isEqualTo(<span class="string">&quot;9&quot;</span>);</span><br><span class="line">    assertThat(f.quota(h)).isEqualTo(<span class="string">&quot;1&quot;</span>);</span><br><span class="line">    assertThat(f.pending(h)).isTrue();</span><br><span class="line">    assertThat(f.marked(h)).isFalse();</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>库存扣了，配额占了，pending 里有这笔预约，回补完成标记没写。</p>
-<p>再看 <code>noBusinessRows(h)</code>。换条连接去 MySQL 里查，跟这笔请求有关的预约、建单 Outbox、订单、券实例，四个 <code>COUNT(*)</code> 都得是 0。</p>
-<p>好，都对。杀。</p>
-<p>……</p>
-<p>哎？</p>
-<p>我在上一篇结尾说，进程挂了，Redis 库存是 9，MySQL 里什么都没有。</p>
-<p><strong>我还没杀它呢，怎么就已经这样了？</strong></p>
-<p>把当时留的两份记录拿出来，先挑几项看一下。</p>
-<table>
-<thead>
-<tr>
-<th>查什么</th>
-<th align="right">杀之前</th>
-<th align="right">杀之后</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Redis 剩余库存</td>
-<td align="right">9</td>
-<td align="right">9</td>
-</tr>
-<tr>
-<td>用户已占配额</td>
-<td align="right">1</td>
-<td align="right">1</td>
-</tr>
-<tr>
-<td>预约 Hash 里的状态</td>
-<td align="right"><code>RESERVED</code></td>
-<td align="right"><code>RESERVED</code></td>
-</tr>
-<tr>
-<td>pending 里这笔预约的 score</td>
-<td align="right"><code>1797249037654</code></td>
-<td align="right"><code>1797249037654</code></td>
-</tr>
-<tr>
-<td>MySQL 预约</td>
-<td align="right">0 条</td>
-<td align="right">0 条</td>
-</tr>
-<tr>
-<td>建单 Outbox</td>
-<td align="right">0 条</td>
-<td align="right">0 条</td>
-</tr>
-</tbody></table>
-<p>第一列，我知道它活着。</p>
-<p>第二列，我也知道它死了。</p>
-<p>怎么知道的？</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(child.waitFor(<span class="number">10</span>, TimeUnit.SECONDS)).isTrue();</span><br></pre></td></tr></table></figure>
-
-<p>我在父进程里等着呢（笑）。</p>
-<p>对账任务手里有这个 <code>child</code> 吗？</p>
-<h2 id="我是怎么刚好把它杀在这儿的？"><a href="#我是怎么刚好把它杀在这儿的？" class="headerlink" title="我是怎么刚好把它杀在这儿的？"></a>我是怎么刚好把它杀在这儿的？</h2><p>我这边做秒杀，用户来抢一张券，先去 Redis 里预扣一份库存。</p>
-<p>假设这张券有 10 份，一个人抢了一份。剩余库存变成 9，这个人在这张券上已经占用的配额变成 1。</p>
-<p>同一段 Lua 还会写一份预约 Hash，把预约 ID 放进一个叫 pending 的 ZSet，等后面建单。</p>
-<p>Lua 执行完，Java 这边就开始组装预约对象和建单消息。</p>
-<p>在 <code>VoucherServiceImpl.seckillAcquireVoucher</code> 里，往下翻一会儿，能看到这么几行。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">seckillReservationOutboxPersistenceService.persist(</span><br><span class="line">        reservation,</span><br><span class="line">        buildSeckillCreateOrderOutbox(reservationId, traceId, msg)</span><br><span class="line">);</span><br></pre></td></tr></table></figure>
-
-<p>点进去。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@Transactional</span></span><br><span class="line"><span class="keyword">public</span> <span class="keyword">void</span> <span class="title function_">persist</span><span class="params">(SeckillReservation reservation, SeckillMessageOutbox outbox)</span> &#123;</span><br><span class="line">    <span class="type">int</span> <span class="variable">reservationInserted</span> <span class="operator">=</span> seckillReservationMapper.addOne(reservation);</span><br><span class="line">    <span class="keyword">if</span> (reservationInserted != <span class="number">1</span>) &#123;</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">VoucherBizException</span>(ErrorCode.DB_INSERT_FAILED);</span><br><span class="line">    &#125;</span><br><span class="line"></span><br><span class="line">    <span class="type">int</span> <span class="variable">outboxInserted</span> <span class="operator">=</span> seckillMessageOutboxMapper.addOne(outbox);</span><br><span class="line">    <span class="keyword">if</span> (outboxInserted != <span class="number">1</span>) &#123;</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">VoucherBizException</span>(ErrorCode.DB_INSERT_FAILED);</span><br><span class="line">    &#125;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>第一条，往 MySQL 里写预约。</p>
-<p>第二条，把「待会儿得发条消息去建单」这件事也记在 MySQL 里。这个就是前面说的 Outbox。事务提交了，后面再有个任务把消息发给 RabbitMQ。</p>
-<p>所以用户刚抢完券，我一查订单表，没订单。</p>
-<p>这有啥好奇怪的，消息可能还没发呢。</p>
-<p>这回我往前挪了两张表。</p>
-<p><strong>连那条准备让别人去建单的记录都没有。</strong></p>
-<p>那我怎么知道，自己敲下去的时候，Redis 刚好已经扣完，MySQL 又刚好还没写？</p>
-<p>靠手速？</p>
-<p>我去翻了一下当时的测试，子进程那边居然还有这么一句。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">AssertionError</span>(<span class="string">&quot;Parent did not stop the child&quot;</span>);</span><br></pre></td></tr></table></figure>
-
-<p>哈哈哈哈。</p>
-<p>它还等着我来杀它呢。</p>
-<p>这事儿是我给 CouponFlow 冻结第二版工程基线（Baseline V2）之前测的。上一篇翻那 200 条，这一篇杀进程，俩实验都归在同一项对账整改里，编号 R11。</p>
-<p>我在 <code>ReconcileFairnessIT</code> 里用 <code>ProcessBuilder</code> 另外起了个 JVM。子进程里起 Spring，调项目里实际的抢券方法。父进程在外面单独查 Redis 和 MySQL。</p>
-<p>两边约好了，在临时目录里碰两次头。</p>
-<p>第一次在拼 Redis key 之前，预扣 Lua 还没执行。</p>
-<p>子进程写个文件叫 <code>before</code>，把这次用的预约 ID、请求 ID 等几个值告诉我，然后等我回话。</p>
-<p>我去看了一眼，库存 10，配额这个 key 还没有，pending 是空的，预约 Hash 也没有。MySQL 里那四张表，这笔请求都是 0 行。</p>
-<p>行，往下走。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">in.writeBoolean(<span class="literal">true</span>);</span><br><span class="line">in.flush();</span><br></pre></td></tr></table></figure>
-
-<p>第二次，子进程走到刚才那个 <code>persist</code>。两个 Java 对象都准备好了，方法体还没进去。</p>
-<p>测试切面 <code>ReconcileProcessProbe</code> 在这儿拦了一下。把前面取参数的几行省掉。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (signals != <span class="literal">null</span>) &#123;</span><br><span class="line">    signal(<span class="string">&quot;held&quot;</span>, current);</span><br><span class="line">    release.await(<span class="number">45</span>, TimeUnit.SECONDS);</span><br><span class="line">    <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">AssertionError</span>(<span class="string">&quot;Parent did not stop the child&quot;</span>);</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">return</span> call.proceed();</span><br></pre></td></tr></table></figure>
-
-<p>这回文件叫 <code>held</code>。</p>
-<p>我在父进程里先对了一下，两次报上来的得是同一笔。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(signal(child, dir.resolve(<span class="string">&quot;held&quot;</span>))).isEqualTo(h);</span><br></pre></td></tr></table></figure>
-
-<p>然后才有了开头那一串断言。</p>
-<p>这里的 45 秒是留给父进程的上限。我要是磨磨蹭蹭一直不来，子进程等到头，自己就抛断言错误了。</p>
-<p>实际这次，等它退出以后，日志里留下这么一行。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">R11 CHILD pid=45701 exit=137 phase=before-persist id=7583494205448760753</span><br></pre></td></tr></table></figure>
-
-<p>顺便说一下，前面那句 <code>waitFor</code> 我没敢省。<a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Process.html#destroyForcibly()">Java 21 的文档</a>里也提到了，<code>destroyForcibly()</code> 调完，紧接着去问它还活着没，短时间内还有可能给你回个 <code>true</code>。</p>
-<p>要不然我在博客里写「杀完以后我又去查了一遍」。</p>
-<p>你问我，查的时候它死了吗？</p>
-<p>好家伙。</p>
-<h2 id="那你在-persist-外面套个-try-catch-呗"><a href="#那你在-persist-外面套个-try-catch-呗" class="headerlink" title="那你在 persist 外面套个 try catch 呗"></a>那你在 persist 外面套个 try catch 呗</h2><p>套了。</p>
-<p>前面贴 <code>persist</code> 的时候，我把外面几行拿掉了。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">    seckillReservationOutboxPersistenceService.persist(</span><br><span class="line">            reservation,</span><br><span class="line">            buildSeckillCreateOrderOutbox(reservationId, traceId, msg)</span><br><span class="line">    );</span><br><span class="line">    <span class="comment">// 返回「请求已受理」</span></span><br><span class="line">&#125; <span class="keyword">catch</span> (DuplicateKeyException e) &#123;</span><br><span class="line">    <span class="comment">// 重复请求另行处理</span></span><br><span class="line">&#125; <span class="keyword">catch</span> (Exception e) &#123;</span><br><span class="line">    <span class="comment">// 省略日志</span></span><br><span class="line">    rollbackRedisHoldAfterPersistFailure(</span><br><span class="line">            reservationId, userId, voucherId, dto.getRequestId(), e);</span><br><span class="line">    <span class="comment">// 后面继续抛业务异常</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>这里面还有个我以前写测试的时候挺容易干的事。</p>
-<p>想测进程挂了怎么办，先往中间塞一句。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;模拟宕机&quot;</span>);</span><br></pre></td></tr></table></figure>
-
-<p>假设我把这句塞进 <code>persist</code>。</p>
-<p>谁接住了？</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">catch</span> (Exception e)</span><br></pre></td></tr></table></figure>
-
-<p>然后呢？</p>
-<p>它拿着刚才那笔预约的 ID、用户 ID、券 ID、请求 ID，调回补脚本去了。</p>
-<p>等我在测试里一查，库存 10，配额 0，回补完成标记也有了。</p>
-<p>这个「宕了机」的应用还挺热心，临走之前帮我把库存退了个干干净净（笑）。</p>
-<p>可刚才 PID 45701 退出以后，谁来替它往下跑这个 <code>catch</code>？</p>
-<p>哎，前面那个子进程，等满 45 秒还没等着我的话，它抛的什么来着？</p>
-<p><code>AssertionError</code>。</p>
-<p>我刚才光顾着笑那句「你怎么还没来杀我」，差点没注意<a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/AssertionError.html">它继承的是 <code>Error</code></a>。上面这个 <code>catch (Exception e)</code> 接不住它，自然也走不到这个 <code>catch</code> 里的回补。</p>
-<p>这几句是我顺着代码往下看的。那天我下手挺快，没让它等满 45 秒。</p>
-<p>我后来还真把「抛个异常」也单独跑了一遍。</p>
-<p>这次我故意多等了一会儿。</p>
-<p>等 MySQL 把两条 SQL 都执行完。</p>
-<h2 id="一边断言写进去了-1-条，一边断言查出来-0-条"><a href="#一边断言写进去了-1-条，一边断言查出来-0-条" class="headerlink" title="一边断言写进去了 1 条，一边断言查出来 0 条"></a>一边断言写进去了 1 条，一边断言查出来 0 条</h2><p>这两个数是我在同一条测试里断言的。</p>
-<p>还记得 <code>persist</code> 里的第二次 <code>addOne</code> 吗？</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">outboxInserted</span> <span class="operator">=</span> seckillMessageOutboxMapper.addOne(outbox);</span><br></pre></td></tr></table></figure>
-
-<p>这回测试切面拦在了这个 Mapper 上。先让它把活儿干完。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Object</span> <span class="variable">result</span> <span class="operator">=</span> call.proceed();</span><br><span class="line"><span class="keyword">if</span> (pauseBeforeCommit || abortBeforeCommit) &#123;</span><br><span class="line">    assertThat(TransactionSynchronizationManager</span><br><span class="line">            .isActualTransactionActive()).isTrue();</span><br><span class="line">    assertThat(result).isEqualTo(<span class="number">1</span>);</span><br><span class="line">    inserted.countDown();</span><br><span class="line">    assertThat(release.await(<span class="number">20</span>, TimeUnit.SECONDS)).isTrue();</span><br><span class="line">    <span class="keyword">if</span> (abortBeforeCommit)</span><br><span class="line">        <span class="keyword">throw</span> <span class="keyword">new</span> <span class="title class_">IllegalStateException</span>(<span class="string">&quot;R11 abort before commit&quot;</span>);</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">return</span> result;</span><br></pre></td></tr></table></figure>
-
-<p><code>result</code> 是 1，建单 Outbox 插入了 1 行。</p>
-<p>预约那条呢？</p>
-<p>它在前面。插入行数不等于 1，早就抛异常了，走不到这里。</p>
-<p>那我把这两行都写进去了，又捏着不让事务提交。另一边收到 <code>inserted</code> 的信号，马上跑一次对账，再单独去查库。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">assertThat(probe.inserted.await(<span class="number">15</span>, TimeUnit.SECONDS)).isTrue();</span><br><span class="line">run(<span class="string">&quot;inflight-&quot;</span> + abort, probe.current);</span><br><span class="line">noBusinessRows(probe.current);</span><br><span class="line">assertHeld(probe.current);</span><br><span class="line">assertThat(writer.isDone()).isFalse();</span><br></pre></td></tr></table></figure>
-
-<p>哎，眼熟不？</p>
-<p>又是开头那两个方法。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">noBusinessRows(...);</span><br><span class="line">assertHeld(...);</span><br></pre></td></tr></table></figure>
-
-<p>为了让对账任务恰好在这儿看一眼，我把测试里那个默认 30 秒的扫描门槛临时设成了 0。两次日志里打出来的 <code>ageMs</code> 都只有 3。没在这儿把一个数据库事务晾上 30 秒。</p>
-<p>把这两次和前面杀进程那次放一块儿看。还是叫甲、乙、丙吧。跟上一篇借了三个名字，预约全换了（笑）。</p>
-<p>这三笔用的券不同，各有 10 份库存。</p>
-<p>把具体的 ID 和时间先挡住。三笔都在我按了暂停、还没让它们往下走的时候读。MySQL 都用独立连接去查。</p>
-<table>
-<thead>
-<tr>
-<th>查什么</th>
-<th align="right">甲</th>
-<th align="right">乙</th>
-<th align="right">丙</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>Redis 库存</td>
-<td align="right">9</td>
-<td align="right">9</td>
-<td align="right">9</td>
-</tr>
-<tr>
-<td>已占配额</td>
-<td align="right">1</td>
-<td align="right">1</td>
-<td align="right">1</td>
-</tr>
-<tr>
-<td>预约 Hash 里的状态</td>
-<td align="right"><code>RESERVED</code></td>
-<td align="right"><code>RESERVED</code></td>
-<td align="right"><code>RESERVED</code></td>
-</tr>
-<tr>
-<td>pending 里有它吗</td>
-<td align="right">有</td>
-<td align="right">有</td>
-<td align="right">有</td>
-</tr>
-<tr>
-<td>回补完成标记</td>
-<td align="right">无</td>
-<td align="right">无</td>
-<td align="right">无</td>
-</tr>
-<tr>
-<td>MySQL 预约</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-</tr>
-<tr>
-<td>建单 Outbox</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-</tr>
-<tr>
-<td>订单</td>
-<td align="right">0</td>
-<td align="right">0</td>
-<td align="right">0</td>
-</tr>
-</tbody></table>
-<p>现在我提个需求。</p>
-<p>查不到预约，说明建单失败了，麻烦把库存加回去。</p>
-<p>给哪笔加？</p>
-<p>先把甲放开。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">probe.release.countDown();</span><br></pre></td></tr></table></figure>
-
-<p>甲这次 <code>abortBeforeCommit</code> 给的是 <code>false</code>。刚才卡着的 Mapper 返回，<code>persist</code> 跑完，事务提交。</p>
-<p>主线程拿到结果，再去查预约。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">RESERVED</span><br></pre></td></tr></table></figure>
-
-<p>然后我让 Outbox 的发送任务跑了一次。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">f.publish();</span><br><span class="line">f.assertHold(h, <span class="literal">true</span>);</span><br></pre></td></tr></table></figure>
-
-<p>消息经过实际的 RabbitMQ，建单消费者收了，最后我拿着预约 ID、订单 ID 和用户 ID，去 MySQL 里关联查了一遍。</p>
-<p>一张订单。</p>
-<p>哎，刚才谁说建单失败了？</p>
-<p>乙也放开。</p>
-<p>这次 <code>abortBeforeCommit</code> 给的是 <code>true</code>。Outbox 的 SQL 已经执行了，测试切面在把那个 1 交回去之前，抛出了刚才那句 <code>IllegalStateException</code>。</p>
-<p>MySQL 事务回滚。外面的 <code>catch</code> 接到异常，调用回补脚本。测试这边还得把异步线程里的异常取回来，确认最后抛到调用方的是 <code>VoucherBizException</code>。</p>
-<p>丙呢？</p>
-<p>丙就是我在 PID 45701 里做的那笔预扣。</p>
-<p>表里抄的是开头那份「杀之前」。下一行怎么走，你已经知道了。</p>
-<p>把各自后来的读数补上。</p>
-<table>
-<thead>
-<tr>
-<th>后来再查</th>
-<th>甲，提交并建单</th>
-<th>乙，抛异常</th>
-<th>丙，杀进程</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>MySQL 预约</td>
-<td><code>ORDER_CREATED</code></td>
-<td>0 条</td>
-<td>0 条</td>
-</tr>
-<tr>
-<td>建单 Outbox</td>
-<td><code>SENT</code></td>
-<td>0 条</td>
-<td>0 条</td>
-</tr>
-<tr>
-<td>订单数</td>
-<td>1</td>
-<td>0</td>
-<td>0</td>
-</tr>
-<tr>
-<td>Redis 库存</td>
-<td>9</td>
-<td>10</td>
-<td>9</td>
-</tr>
-<tr>
-<td>已占配额</td>
-<td>1</td>
-<td>0</td>
-<td>1</td>
-</tr>
-<tr>
-<td>pending 里还有它吗</td>
-<td>没了</td>
-<td>没了</td>
-<td>有</td>
-</tr>
-<tr>
-<td>回补完成标记</td>
-<td>无</td>
-<td>有</td>
-<td>无</td>
-</tr>
-</tbody></table>
-<p>写甲和乙的线程还在事务里面，外面的连接做普通 <code>SELECT</code>，看不到它俩没提交的那两行。<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/innodb-consistent-read.html">MySQL 的一致性读</a>里讲过这个。丙就简单了，它压根儿还没执行那两条 SQL。</p>
-<p>这段原理搁以前让我背，我大概也能背出来。</p>
-<p>然后回过头来写对账，差点就想这么写。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (reservation == <span class="literal">null</span>) &#123;</span><br><span class="line">    <span class="comment">// 预约没写进去，退库存</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>背得挺好，下次别背了（笑）。</p>
-<p>有一句话我得给乙说清楚。</p>
-<p>乙的库存从 9 变成 10，是请求线程进了 <code>catch</code>，拿着自己手里这笔预扣，调了<a href="/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/" title="BugFix｜Redis Lua 明明是原子执行的，为什么我的库存越回补越多？">第二篇</a>里那段回补 Lua。MySQL 把两行插入回滚了，Redis 这份库存还得有人另外去加。</p>
-<p>要是我在对账任务里看见 0 行就抢先给它退，万一碰到甲呢？</p>
-<p>我刚在 Redis 里给别人腾出来一份，甲这边的事务照样可能提交，消息还能发出去，后面还能建出订单来。</p>
-<p>这是顺着刚才那张表往下推的。实际测试里没给甲退。</p>
-<h2 id="那丙都死了，总能退了吧？"><a href="#那丙都死了，总能退了吧？" class="headerlink" title="那丙都死了，总能退了吧？"></a>那丙都死了，总能退了吧？</h2><p>这回我知道丙死了。</p>
-<p>我甚至还知道它死在哪一行前面。</p>
-<p>于是我把 Spring 上下文重启了一次，跑了轮对账。去翻日志。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">sweep=1  rank=0  read=1  inspected=0  budget=200  more=false  outcomes=&#123;&#125;</span><br></pre></td></tr></table></figure>
-
-<p>库存 9。</p>
-<p>好，断言过了。</p>
-<p>……</p>
-<p>等会儿。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">read=1</span><br><span class="line">inspected=0</span><br></pre></td></tr></table></figure>
-
-<p>这俩数刚在上一篇讲过。</p>
-<p><strong>我费半天劲把 Java 进程杀了，重启以后想测对账任务会不会乱退库存。结果人家连这笔预约都还没检查。</strong></p>
-<p>这轮我用的默认配置，预扣完才一秒多。pending 里是能读到它，往下走到这句就出去了。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (score &gt; cutoff) <span class="keyword">break</span>;</span><br></pre></td></tr></table></figure>
-
-<p>所以后面我又给测试里的这个 Bean 改了个值。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">ReflectionTestUtils.setField(task, <span class="string">&quot;thresholdSeconds&quot;</span>, <span class="number">0L</span>);</span><br></pre></td></tr></table></figure>
-
-<p>丙原来的 score 我没动。</p>
-<p>光放一笔丙我还有点不放心。万一这任务让我改得一笔库存都退不了了，丙的 9 岂不是稳得很？</p>
-<p>我在丙后面又放了一笔。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">other</span> <span class="operator">=</span> failed(<span class="number">122001</span>, original.get(<span class="string">&quot;&quot;</span> + h.id()).longValue() + <span class="number">1</span>);</span><br></pre></td></tr></table></figure>
-
-<p>这个 <code>+ 1</code> 加的是 score，没去动那串 19 位的预约 ID（笑）。</p>
-<p>另一张券，照样预扣一份。测试里通过 Mapper 把它的数据库预约改成建单失败，停在还没回补 Redis 的地方。跟上一篇排在第 201 条那位一样。</p>
-<p>再跑 3 轮。日志里挑几列。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">sweep=2  read=2  inspected=2  outcomes=&#123;NO_DB=1, RECONCILED=1&#125;</span><br><span class="line">sweep=3  read=1  inspected=1  outcomes=&#123;NO_DB=1&#125;</span><br><span class="line">sweep=4  read=1  inspected=1  outcomes=&#123;NO_DB=1&#125;</span><br></pre></td></tr></table></figure>
-
-<p>这回第一轮，两笔都看了。</p>
-<p>独立去读 Redis。</p>
-<table>
-<thead>
-<tr>
-<th>查什么</th>
-<th align="right">丙</th>
-<th align="right">排在丙后面那笔</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>库存</td>
-<td align="right">9</td>
-<td align="right">10</td>
-</tr>
-<tr>
-<td>已占配额</td>
-<td align="right">1</td>
-<td align="right">0</td>
-</tr>
-<tr>
-<td>回补完成标记</td>
-<td align="right">无</td>
-<td align="right"><code>1</code></td>
-</tr>
-<tr>
-<td>pending 里还有吗</td>
-<td align="right">有</td>
-<td align="right">没了</td>
-</tr>
-</tbody></table>
-<p>后面两轮，丙又被看了两次。原来的 member 和 score 都在，Hash 里的字段也一个没动。</p>
-<p>对账任务到底看到了什么？</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">SeckillReservation</span> <span class="variable">reservation</span> <span class="operator">=</span></span><br><span class="line">        seckillReservationMapper.getByReservationId(reservationId);</span><br><span class="line"><span class="keyword">if</span> (reservation == <span class="literal">null</span>) &#123;</span><br><span class="line">    <span class="keyword">return</span> Outcome.NO_DB;</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>就这么几行。</p>
-<p><code>NO_DB</code> 这个名字起得还有点容易让人误会。</p>
-<p>数据库连得上，SQL 也执行完了。拿这个预约 ID 去查，没查到这一行。</p>
-<p>再往前翻，甲和乙当时都打过这个日志。我把三条都找出来了。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">甲    reason=NO_DB    id=7583494128139259425    ageMs=3</span><br><span class="line">乙    reason=NO_DB    id=7583494136729204017    ageMs=3</span><br><span class="line">丙    reason=NO_DB    id=7583494205448760753    ageMs=1348</span><br></pre></td></tr></table></figure>
-
-<p>这里还差个东西。</p>
-<p>甲乙才 3 毫秒，丙也才一秒多。你把门槛改成 0，当然能撞见还在写数据库的。</p>
-<p><strong>那你把那 30 秒还给我。</strong></p>
-<h2 id="行。这回我从登录开始"><a href="#行。这回我从登录开始" class="headerlink" title="行。这回我从登录开始"></a>行。这回我从登录开始</h2><p>前面是 R11 的集成测试。子进程里用测试身份调 Spring 的业务方法，没从验证码登录那儿一路走进来。对账也是测试里主动调的方法。</p>
-<p>后来做最终工程验收，我把「预扣完进程挂了，重启以后怎么办」单拎出来，换一套全新的隔离环境又验了一次。这一项叫 FA05。</p>
-<p>这回有个合成的普通用户，走本地发码、登录注册，准备一张库存 10 份的秒杀券。用户通过 HTTP 来抢。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">POST /v1/seckill/vouchers/843012/acquire</span><br></pre></td></tr></table></figure>
-
-<p>上次我在父进程里等着 <code>held</code>，收到信号以后动手。</p>
-<p>这次我提前留了个文件，名字就叫 <code>halt-reservation-843012</code>。</p>
-<p>测试切面拦在 <code>SeckillReservationMapper.addOne</code>，也就是往 MySQL 写预约的那一下。下面把日志和取参数的几行简写一下。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">if</span> (Files.deleteIfExists(Path.of(<span class="string">&quot;halt-reservation-&quot;</span> + reservation.getVoucherId()))) &#123;</span><br><span class="line">    log(<span class="string">&quot;stop before database insert &quot;</span> + reservation.getReservationId());</span><br><span class="line">    System.out.flush();</span><br><span class="line">    Runtime.getRuntime().halt(<span class="number">76</span>);</span><br><span class="line">&#125;</span><br><span class="line"><span class="keyword">return</span> jp.proceed();</span><br></pre></td></tr></table></figure>
-
-<p>只有给这张测试券留了文件，才走进来。文件也用掉了，后面重启不会拿着同一个开关再把自己干掉。</p>
-<p><a target="_blank" rel="noopener" href="https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/Runtime.html#halt(int)">这句 <code>halt(76)</code></a> 一执行，后面那个 <code>jp.proceed()</code> 就没机会跑了。你给外面再套个 <code>finally</code> 也没用。</p>
-<p>客户端拿到啥了？</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">client disconnect RemoteDisconnected</span><br></pre></td></tr></table></figure>
-
-<p>连个 500 都没拿到。</p>
-<p>这次进程退出码是 76。前面那个 137 是 R11 的子进程，两次实验、两笔预约。</p>
-<p>我去查 pending。这次里面就一条。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">member    7584172269115539466</span><br><span class="line">score     1797406911935</span><br></pre></td></tr></table></figure>
-
-<p>然后把应用重新启动。这个时候我没去调对账方法，等它自己跑。</p>
-<p>以下时间都按 UTC 记。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">07:41:51.947    stop before database insert</span><br><span class="line">07:42:23.062    reason=NO_DB    ageMs=31126    sweep=6</span><br><span class="line">07:43:23.172    reason=NO_DB    ageMs=91237    sweep=18</span><br></pre></td></tr></table></figure>
-
-<p>30 秒还给你了。</p>
-<p>又多送了你一分钟。</p>
-<p>库存呢？</p>
-<p>9。</p>
-<h3 id="等一下，上一篇你跟我说这个任务隔-5-秒跑一次"><a href="#等一下，上一篇你跟我说这个任务隔-5-秒跑一次" class="headerlink" title="等一下，上一篇你跟我说这个任务隔 5 秒跑一次"></a>等一下，上一篇你跟我说这个任务隔 5 秒跑一次</h3><p>怎么两条告警隔了 60 秒还多了 110 毫秒？</p>
-<p>我还特意回去看了一眼，两个 <code>sweep</code>，一个 6，一个 18。</p>
-<p>中间那十来轮呢？</p>
-<p>再看一下写告警的地方。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">long</span> <span class="variable">now</span> <span class="operator">=</span> System.currentTimeMillis();</span><br><span class="line"><span class="keyword">if</span> (now &lt; nextWarning.getOrDefault(reason, <span class="number">0L</span>)) <span class="keyword">return</span>;</span><br><span class="line">nextWarning.put(reason, now + Duration.ofMinutes(<span class="number">1</span>).toMillis());</span><br></pre></td></tr></table></figure>
-
-<p>这里 Map 的 key 是什么？</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">reason</span><br></pre></td></tr></table></figure>
-
-<p>我差点就给它看成 <code>reservationId</code> 了。</p>
-<p>同一个对账任务刚为一笔预约打过 <code>NO_DB</code>，接下来这一分钟里又看见 <code>NO_DB</code>，哪怕换了个预约 ID，走到上面那句 <code>return</code>，也就回去了。</p>
-<p>它照样查。省下来的是那行告警。</p>
-<p>前面为了证明第 201 条能翻到，我一口气往前面塞了 200 条。</p>
-<p>现在假设这 200 条全是 <code>NO_DB</code>，在同一分钟的限频窗口里挨个儿看完。</p>
-<p>我要是指着一条告警说，挺好，今天就一笔。</p>
-<p>剩下 199 位估计又得有意见了。</p>
-<h3 id="等会儿，那甲和乙怎么都打出来了？"><a href="#等会儿，那甲和乙怎么都打出来了？" class="headerlink" title="等会儿，那甲和乙怎么都打出来了？"></a>等会儿，那甲和乙怎么都打出来了？</h3><p>我又把 R11 那两行翻了出来。这回把刚才省掉的时间、进程号和 <code>sweep</code> 补上。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">      时间（UTC）     PID</span><br><span class="line">甲    11:50:19.721    45565    reason=NO_DB    sweep=1</span><br><span class="line">乙    11:50:21.262    45565    reason=NO_DB    sweep=1</span><br></pre></td></tr></table></figure>
-
-<p>好家伙。别说一分钟了，连两秒钟都没到。只隔了 1.541 秒。</p>
-<p>再看 PID。45565。还是同一个 JVM。</p>
-<p>我差点就准备再给自己登记一个 Bug 了。</p>
-<p><strong>怎么两回都是第一轮啊？</strong></p>
-<p>往测试类上面翻了翻。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@BeforeEach</span> <span class="keyword">void</span> <span class="title function_">start</span><span class="params">()</span> &#123;</span><br><span class="line">    <span class="comment">// ...</span></span><br><span class="line">    restart();</span><br><span class="line">    <span class="comment">// ...</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
-
-<p>甲和乙用的是同一个参数化测试。传一次 <code>false</code>，让事务提交。传一次 <code>true</code>，让它抛异常。每次开跑之前，我都调了一遍这个 <code>restart()</code>。</p>
-<p>再去看 <code>restart()</code>，它会重新起一个 Spring 上下文，从里面拿一个新的对账任务。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">task = f.app.getBean(SeckillRedisReconcileTask.class);</span><br></pre></td></tr></table></figure>
-
-<p>那刚才记着「一分钟之内别再打了」的那个 Map 放哪儿了？</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> String nextMember;</span><br><span class="line"><span class="keyword">private</span> <span class="type">long</span> cutoff;</span><br><span class="line"><span class="keyword">private</span> <span class="type">long</span> sweep;</span><br><span class="line"><span class="keyword">private</span> <span class="keyword">final</span> EnumMap&lt;Outcome, Long&gt; nextWarning = <span class="keyword">new</span> <span class="title class_">EnumMap</span>&lt;&gt;(Outcome.class);</span><br></pre></td></tr></table></figure>
-
-<p>哎，<code>nextMember</code>，老熟人了。</p>
-<p>上一篇讲过，重启一下，对账任务就忘了上次翻到哪儿了。往下数三行，连刚才哪一类异常已经告过警，它也给忘了。</p>
-<p>甲那条告警打出来的时候，<code>nextWarning</code> 里已经记了一笔。可轮到乙，换了个 Bean，翻开自己的 <code>nextWarning</code> 一看，空的。</p>
-<p>那要是让同一个对账任务连着查三次呢？</p>
-<p>还记得丙吗？</p>
-<p>往上翻，第 2、3、4 轮，轮轮都有 <code>NO_DB=1</code>。那是我开了 <code>DEBUG</code> 以后，每轮扫完打出来的统计。</p>
-<p>我还特意把这三轮的日志都接了下来，找里面带 <code>reason=NO_DB</code> 的那行 <code>WARN</code>。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">assertThat(logs.list.stream().map(e -&gt; e.getFormattedMessage())</span><br><span class="line">        .filter(m -&gt; m.contains(<span class="string">&quot;reason=NO_DB&quot;</span>)).toList()).singleElement()</span><br><span class="line">        .asString().contains(<span class="string">&quot;id=&quot;</span>+h.id(),<span class="string">&quot;score=&quot;</span>,<span class="string">&quot;ageMs=&quot;</span>);</span><br></pre></td></tr></table></figure>
-
-<p><code>singleElement()</code>。</p>
-<p>查了三回，只打了一条告警。</p>
-<h2 id="那我好歹还有个-Hash-啊"><a href="#那我好歹还有个-Hash-啊" class="headerlink" title="那我好歹还有个 Hash 啊"></a>那我好歹还有个 Hash 啊</h2><p>有。</p>
-<p>而且这次还让我赶上了。</p>
-<p>说回 FA05。第二次告警出来以后，我把这套测试应用停掉，停写留证。拿着 pending 里那串 ID 去翻预约 Hash。里面几个字段长这样。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">reservationId          7584172269115539466</span><br><span class="line">voucherId              843012</span><br><span class="line">status                 RESERVED</span><br><span class="line">stock_held             1</span><br><span class="line">user_acquired_held     1</span><br></pre></td></tr></table></figure>
-
-<p>用户 ID、请求 ID、设备 ID 也还在。跟刚才那次请求能对上。</p>
-<p>用另一条连接去查 MySQL。按预约 ID 或请求 ID 查预约，按预约 ID 查建单 Outbox，拿建单消息 ID 去查 Inbox，再查订单、券实例和这个测试用户的支付记录。</p>
-<p>我把当时 SQL 返回的那一行抄过来，给它补个表头。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">连接 ID    预约   Outbox   订单   券实例   Inbox   支付记录   MySQL 库存</span><br><span class="line">112         0       0       0       0       0        0          10</span><br></pre></td></tr></table></figure>
-
-<p>Redis 库存呢？</p>
-<p>9。</p>
-<p>这个 10 和 9 我得多说一句。我这边 MySQL 的秒杀库存要到建单消费者那儿才去扣。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">int</span> <span class="variable">updated</span> <span class="operator">=</span> seckillVoucherMapper.deductStockWithVersion(voucherId, version);</span><br></pre></td></tr></table></figure>
-
-<p>我连发建单消息的那条 Outbox 都还没写进去。MySQL 那边当然还是 10。</p>
-<p>你要是觉得这就对上了，10 减 9 等于 1，把差的这 1 份加回去。</p>
-<p>往前翻一下甲。</p>
-<p>甲当时连事务都没提交，消息还没发，建单消费者也还没见着它。</p>
-<p>假设这张券也只有甲一个人在抢，你拿这套减法去算，差几份？</p>
-<p>也是 1。</p>
-<h3 id="还记得第一篇里那个-INDETERMINATE-吗？"><a href="#还记得第一篇里那个-INDETERMINATE-吗？" class="headerlink" title="还记得第一篇里那个 INDETERMINATE 吗？"></a>还记得第一篇里那个 INDETERMINATE 吗？</h3><p>写<a href="/2026/12/19/%E6%88%91%E6%9C%AC%E6%9D%A5%E5%9C%A8%E6%B5%8B-RabbitMQ-%E6%AD%BB%E4%BF%A1%EF%BC%8C%E7%BB%93%E6%9E%9C%E5%8F%91%E7%8E%B0-Redis-%E6%8A%8A%E4%B8%A4%E4%B8%AA%E8%AE%A2%E5%8D%95%E9%A2%84%E7%BA%A6-ID-%E5%8F%98%E6%88%90%E4%BA%86%E5%90%8C%E4%B8%80%E4%B8%AA%EF%BC%88%E7%AC%91%EF%BC%89/" title="BugFix｜我本来在测 RabbitMQ 死信，结果发现 Redis Lua 把两个订单预约 ID 变成了同一个（笑）">第一篇</a>的时候，我在后面给自己留了个问题。</p>
-<blockquote>
-<p>至于为什么我明明亲手制造了这次进程中断，知道它是怎么来的，最后还要让系统给我返回一个 <code>INDETERMINATE</code>……</p>
-</blockquote>
-<p>我这次先去看了眼，自己到底喂给那个脚本一份什么东西。</p>
-<p><code>scripts/inspect_legacy_holds.py</code> 是之前查历史预约 ID 碰撞时写的一个只读诊断脚本。给它一份离线快照，它就看这一份。这里拿它来核查刚刚在全新环境里造出来的这笔预扣。</p>
-<p>我从当时的输入里挑了几项出来。</p>
-<figure class="highlight json"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line"><span class="punctuation">&#123;</span></span><br><span class="line">  <span class="attr">&quot;writers_stopped&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">true</span></span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;inventory_complete&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span><span class="punctuation">,</span></span><br><span class="line">  <span class="attr">&quot;rows&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span></span><br><span class="line">    <span class="punctuation">&#123;</span></span><br><span class="line">      <span class="attr">&quot;id&quot;</span><span class="punctuation">:</span> <span class="string">&quot;7584172269115539466&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;db&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">null</span></span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;events&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;history_complete&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">false</span></span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;orders&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;outboxes&quot;</span><span class="punctuation">:</span> <span class="punctuation">[</span><span class="punctuation">]</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;stock&quot;</span><span class="punctuation">:</span> <span class="string">&quot;9&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;quota&quot;</span><span class="punctuation">:</span> <span class="string">&quot;1&quot;</span><span class="punctuation">,</span></span><br><span class="line">      <span class="attr">&quot;marker&quot;</span><span class="punctuation">:</span> <span class="literal"><span class="keyword">null</span></span></span><br><span class="line">    <span class="punctuation">&#125;</span></span><br><span class="line">  <span class="punctuation">]</span></span><br><span class="line"><span class="punctuation">&#125;</span></span><br></pre></td></tr></table></figure>
-
-<p>前面那份 Hash 也传了，贴在这里太长，先省掉。</p>
-<p>看到两个 <code>false</code> 了吧。</p>
-<p>哎，你自己给它填了两个不完整，然后跑去问它，这份东西够不够我退库存？</p>
-<p>这回我停了写入，抓到了这一笔的现场。拿着这个 ID 查了一圈，相关的业务记录没查到。</p>
-<p><code>events</code> 这个空数组，能翻译成「这笔预约从来没退过库存」吗？</p>
-<p>我能签字的是，交给脚本的这份材料里，没有逐笔的预扣和释放流水。</p>
-<p>至于那个文件是谁放的、这次进程在哪儿停的、为什么它走不到第一条 SQL，这几件事我知道。我还特意写了个测试切面才知道的。</p>
-<p>可对账任务平时去查一笔预约，哪儿能每笔都给它配一个在旁边盯着的我。</p>
-<p>再看脚本里判这一笔的几行。</p>
-<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">rid, db = row[<span class="string">&quot;id&quot;</span>], row[<span class="string">&quot;db&quot;</span>]</span><br><span class="line"><span class="comment"># ...</span></span><br><span class="line"><span class="comment"># 先默认记为 INDETERMINATE，后面再看证据</span></span><br><span class="line">state = <span class="string">&quot;INDETERMINATE&quot;</span></span><br><span class="line"><span class="keyword">if</span> <span class="keyword">not</span> canonical_id(rid) <span class="keyword">or</span> <span class="keyword">not</span> <span class="built_in">isinstance</span>(db, <span class="built_in">dict</span>) <span class="keyword">or</span> db.get(<span class="string">&quot;id&quot;</span>) != rid:</span><br><span class="line">    reasons.append(<span class="string">&quot;MISSING_OR_CONFLICTING_RESERVATION&quot;</span>)</span><br><span class="line"><span class="keyword">else</span>:</span><br><span class="line">    check_identity(row, db, snapshot, reasons)</span><br><span class="line">    <span class="comment"># ...</span></span><br></pre></td></tr></table></figure>
-
-<p>我给的 <code>db</code> 是 <code>null</code>。</p>
-<p>所以这一笔，连拿 Hash 跟数据库预约逐个字段对一下的那个 <code>else</code> 都没进去。</p>
-<p>整批快照还要另外看，停写了没有，该核的库存有没有核全。我只交了这一笔，<code>inventory_complete</code> 也没法给它填上 <code>true</code>。</p>
-<p>写这篇的时候，我拿冻结版本的脚本，把当时那份原始快照又读了一遍。下面摘几项，跟当时存下来的结果一样。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">这一笔    INDETERMINATE</span><br><span class="line">原因      MISSING_OR_CONFLICTING_RESERVATION</span><br><span class="line"></span><br><span class="line">这一批    BLOCKED</span><br><span class="line">原因      QUIESCED_COMPLETE_SNAPSHOT_NOT_ATTESTED</span><br><span class="line">          UNRESOLVED_RESERVATION</span><br><span class="line"></span><br><span class="line">automatic_write    false</span><br><span class="line">退出码              2</span><br></pre></td></tr></table></figure>
-
-<p>那我要是把整批材料都找齐了，一条阻断原因也没剩下呢？</p>
-<p>脚本给这一批的结果就从 <code>BLOCKED</code> 换成了 <code>REVIEW_REQUIRED</code>。</p>
-<p>轮到人来看了。<code>automatic_write</code> 还是 <code>false</code>，它自己不会去改 Redis。</p>
-<p>有人可能看到这里，还在想，早知道抓紧点了。等你查的时候，Hash 都过期了吧？</p>
-<p>我也想起这个事，特意把检查前后的 <code>PTTL</code> 又翻了出来。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">跑脚本之前    806351 毫秒</span><br><span class="line">跑脚本之后    805695 毫秒</span><br></pre></td></tr></table></figure>
-
-<p>还剩十三分多钟呢。</p>
-<p><strong>我是在 Hash 里两个持有标志都等于 1 的时候，拿到这个 <code>INDETERMINATE</code> 的。</strong></p>
-<h2 id="四个多小时以后，我又去查了一次"><a href="#四个多小时以后，我又去查了一次" class="headerlink" title="四个多小时以后，我又去查了一次"></a>四个多小时以后，我又去查了一次</h2><p>这次真没了。</p>
-<table>
-<thead>
-<tr>
-<th>12 月 16 日，UTC</th>
-<th align="right">中断后，07:41:52</th>
-<th align="right">停写后，07:43:25</th>
-<th align="right">再查，12:27:26</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>预约 Hash 的 PTTL，毫秒</td>
-<td align="right">898991</td>
-<td align="right">806351</td>
-<td align="right">-2</td>
-</tr>
-<tr>
-<td>Redis 库存</td>
-<td align="right">9</td>
-<td align="right">9</td>
-<td align="right">9</td>
-</tr>
-<tr>
-<td>用户已占配额</td>
-<td align="right">1</td>
-<td align="right">1</td>
-<td align="right">1</td>
-</tr>
-<tr>
-<td>请求去重 key 的值</td>
-<td align="right"><code>1</code></td>
-<td align="right"><code>1</code></td>
-<td align="right"><code>1</code></td>
-</tr>
-<tr>
-<td>pending 里还有那串 ID 吗</td>
-<td align="right">有</td>
-<td align="right">有</td>
-<td align="right">有</td>
-</tr>
-<tr>
-<td>回补完成标记</td>
-<td align="right">无</td>
-<td align="right">无</td>
-<td align="right">无</td>
-</tr>
-<tr>
-<td>MySQL 预约、建单 Outbox、订单</td>
-<td align="right">都是 0 行</td>
-<td align="right">都是 0 行</td>
-<td align="right">都是 0 行</td>
-</tr>
-<tr>
-<td>MySQL 库存</td>
-<td align="right">10</td>
-<td align="right">10</td>
-<td align="right">10</td>
-</tr>
-</tbody></table>
-<p><a target="_blank" rel="noopener" href="https://redis.io/docs/latest/commands/pttl/">PTTL 返回 -2</a>，查的时候这个 key 已经不存在了。具体哪一毫秒过期的，我没守在旁边看。</p>
-<p>预约 Hash 在 Java 里给的时间是 15 分钟。</p>
-<p>那怎么配额还在？请求去重的 key 也还在？</p>
-<p>再往预扣 Lua 里翻几行。</p>
-<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">local</span> reqTtlMs = (endTimeMs - nowMs) + <span class="number">3600000</span></span><br><span class="line"><span class="comment">-- ...</span></span><br><span class="line">redis.call(<span class="string">&#x27;SET&#x27;</span>, requestIdKey, <span class="string">&#x27;1&#x27;</span>, <span class="string">&#x27;NX&#x27;</span>, <span class="string">&#x27;PX&#x27;</span>, reqTtlMs)</span><br><span class="line"><span class="comment">-- ...</span></span><br><span class="line">redis.call(<span class="string">&#x27;PEXPIRE&#x27;</span>, reservationKey, reservationTtlMs)</span><br><span class="line">redis.call(<span class="string">&#x27;PEXPIRE&#x27;</span>, userAcquiredKey, reqTtlMs)</span><br><span class="line">redis.call(<span class="string">&#x27;ZADD&#x27;</span>,reservationPendingZsetKey,nowMs, reservationId)</span><br></pre></td></tr></table></figure>
-
-<p>你看挨在一起的两句 <code>PEXPIRE</code>，过期时间参数一个传的 <code>reservationTtlMs</code>，一个传的 <code>reqTtlMs</code>。</p>
-<p>这笔预扣，预约 Hash 给了 15 分钟。请求去重和已占配额，算到活动结束再多一个小时。四个多小时以后去查，后面两个 key 都还剩二十个多小时。</p>
-<p>pending 那个 ZSet 呢？</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">PTTL    -1</span><br></pre></td></tr></table></figure>
-
-<p>这个 key 没设过期时间。里面那条 member 的 score 也还是 <code>1797406911935</code>。</p>
-<p>现在假设我头一回看到这笔异常，就是中午 12 点 27 分。</p>
-<p>我从 pending 里拿到了预约 ID，想看看谁抢了哪张券。</p>
-<p>按预约 ID 查 MySQL，空的。</p>
-<p>按预约 ID 查 Redis Hash，也空了。</p>
-<p>刚才表里还有个请求去重的 key 嘛，拿过来看看？</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">1</span><br></pre></td></tr></table></figure>
-
-<p>……</p>
-<p>你们有没有发现，我在这里还偷偷占了个便宜？</p>
-<p><strong>我都知道该去 GET 哪一个请求的 key 了。</strong></p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">seckill:req:&lt;requestId&gt;</span><br></pre></td></tr></table></figure>
-
-<p>这个 key 的后半截是请求 ID。pending 里那串 19 位的数是预约 ID。</p>
-<p>我之所以还能在表里把这一行填出来，是因为请求是我发的，前面那份 Hash 我也早就抄下来了。</p>
-<p>你要是只扔给我一个 pending 里的预约 ID，光靠它和那个值为 <code>1</code> 的 key，这俩怎么连起来？</p>
-<p>第一篇我折腾了半天，终于把那 19 位数原封不动地存进去了。</p>
-<p>这次一位都没丢。</p>
-<p>光靠我刚才查的这几处，还是没把它跟请求 ID 连起来。</p>
-<h2 id="所以最后这份库存怎么办了？"><a href="#所以最后这份库存怎么办了？" class="headerlink" title="所以最后这份库存怎么办了？"></a>所以最后这份库存怎么办了？</h2><p>还占着。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">OPEN / HELD</span><br></pre></td></tr></table></figure>
-
-<p>这种 Redis 里还占着库存和配额，数据库里又找不到对应预约的情况，我在项目里管它叫孤立持有。</p>
-<p>说实话，要是题目就问我，这次专门留了个文件、执行到 <code>halt(76)</code> 的测试进程，有没有把那条预约插进去？</p>
-<p>没有。</p>
-<p>这事儿我敢答。</p>
-<p>但凡以后扫出来一条 <code>NO_DB</code>，都能按我这次亲眼看见的过程给它退一份？</p>
-<p>甲还在前面等我放行呢。</p>
-<p>我最后给自己留的处理办法，第一步倒是挺有时效性的。</p>
-<p>赶快把还在的东西抄下来。</p>
-<p>先暂停受影响的业务或测试，把环境、实例、Redis 库、发现时间记清楚。原始 member 和 score 留着，Hash 还在就连字段带剩余时间一起留。请求去重、库存、配额、回补标记各自读一遍。脱敏保存快照，留好摘要，交给人核查。</p>
-<p>再顺着请求和预约去翻订单、券、支付、Outbox、Inbox，核对有没有还在路上的消息，找之前实际占用、释放过的记录。</p>
-<p>能把这份库存归到唯一一笔，查清它后来走到了哪儿、有没有退过、还有没有别的处理会回来动它，才谈得上另行确认怎么幂等恢复。</p>
-<p>查不清就继续留着。不能看着库存少一份，直接敲个 <code>INCR</code>，再把 pending 删干净。</p>
-<p>代价也很实在。</p>
-<p>我这张测试券原来有 10 份。明明没给这个人建出订单，Redis 里也只剩 9 份可抢。</p>
-<h2 id="这次实际测到了哪儿"><a href="#这次实际测到了哪儿" class="headerlink" title="这次实际测到了哪儿"></a>这次实际测到了哪儿</h2><p>这篇翻了两次实验的记录。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">R11     400603c808128103bc3ae33f65ff36b97cd6b871</span><br><span class="line">FA05    91a1a47dd587e80df758da4f8e0ab4496ddbc258</span><br></pre></td></tr></table></figure>
-
-<p>R11 的父子进程和事务提交前那两组，可以看 <code>ReconcileFairnessIT</code> 和 <code>ReconcileProcessProbe</code>。当时用 Testcontainers 起了隔离的 MySQL 8.0.46、Redis 7.2.13、RabbitMQ 4.2.5。</p>
-<p>FA05 走了实际 HTTP 入口、测试进程中断、应用重启和默认后台调度。只在这次隔离实验的应用进程里装了拦截 Mapper 的测试切面。重启后等到了两次告警，停写留证。四个多小时以后的读数是再去查还留着的 MySQL 和 Redis，没让对账任务在这四个多小时里一直跑。</p>
-<p>写博客时重新跑的是离线诊断。前面杀进程、查数据库和 Redis 的数字，用的都是当时的原始记录。</p>
-<p>Baseline V2 最后在全新初始化、隔离、可重建的范围内接受了这个限制。那次我赶上了 Hash 过期前留证。换成一大批，能不能每一笔都赶上？人工多久接手？这两件事都没验证过。</p>
-<p>真实历史环境里有没有过这样的库存占用，我也没有证据。</p>
-<p>实验结束，隔离容器清掉了。删了容器也不算把这份库存退回去了。</p>
-<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>回头再看一眼开头的代码。</p>
-<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">assertHeld(h);</span><br><span class="line">noBusinessRows(h);</span><br><span class="line">assertThat(child.isAlive()).isTrue();</span><br><span class="line">child.destroyForcibly();</span><br></pre></td></tr></table></figure>
-
-<p>假设我把最后一行挡住，问你，这个进程接下来会怎么样？</p>
-<p>你大概会说，你把手拿开，让我看看下一行写的什么啊。</p>
-<p>哈哈哈哈。</p>
-<p>再看前面甲乙丙那两张表。</p>
-<p>第一张，三笔库存都是 9，数据库里都查不到预约。第二张，甲建了单，乙退了库存，丙还在那儿占着。</p>
-<p>我写测试的时候，随时都能从第一张表翻到第二张表。</p>
-<p>中间还夹着几行我自己写的代码。</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">甲    放行，接着往下跑</span><br><span class="line">乙    放行，抛出 IllegalStateException</span><br><span class="line">丙    child.destroyForcibly()</span><br></pre></td></tr></table></figure>
-
-<p>我知道接下来会发生什么。</p>
-<p>我安排的嘛。</p>
-<p><strong>可我当时想让对账任务只看第一张表，就把第二张表给我填了。</strong></p>
 
       
 
