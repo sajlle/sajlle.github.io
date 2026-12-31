@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=6ea1126c3b73">
+<link rel="stylesheet" href="/css/main.css?v=f0fd02cd8be6">
 
 
 
@@ -75,7 +75,7 @@
 
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/27/BugFix%EF%BD%9C%E7%AC%AC%E4%B8%80%E4%B8%AA%E7%94%A8%E6%88%B7%E6%B3%A8%E5%86%8C%E6%88%90%E5%8A%9F%EF%BC%8C%E7%AC%AC%E4%BA%8C%E4%B8%AA%E7%9B%B4%E6%8E%A5-500/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/27/BugFix%EF%BD%9C%E7%AC%AC%E4%B8%80%E4%B8%AA%E7%94%A8%E6%88%B7%E6%B3%A8%E5%86%8C%E6%88%90%E5%8A%9F%EF%BC%8C%E7%AC%AC%E4%BA%8C%E4%B8%AA%E7%9B%B4%E6%8E%A5-500/"},"headline":"BugFix｜第一个用户注册成功，第二个直接 500","description":"TL;DR 我给 CouponFlow 做最终验收。第一个普通用户注册成功，下了六单。换个手机号，发验证码，200。拿着验证码去登录，500。这两次登录隔了六分多钟。 第二个人注册失败，我去数了一下用户。SELECT COUNT(*) FROM tb_users，正好是 2。 后来我把用户表空着，往权限表里放了一条 READ。这回头一个人就注册不了了。换个库，只放 WRITE。还是 500，报错…","datePublished":"2026-12-27T13:40:44.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","Spring 事务","MySQL","唯一索引","外键"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/27/BugFix%EF%BD%9C%E7%AC%AC%E4%B8%80%E4%B8%AA%E7%94%A8%E6%88%B7%E6%B3%A8%E5%86%8C%E6%88%90%E5%8A%9F%EF%BC%8C%E7%AC%AC%E4%BA%8C%E4%B8%AA%E7%9B%B4%E6%8E%A5-500/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/27/BugFix%EF%BD%9C%E7%AC%AC%E4%B8%80%E4%B8%AA%E7%94%A8%E6%88%B7%E6%B3%A8%E5%86%8C%E6%88%90%E5%8A%9F%EF%BC%8C%E7%AC%AC%E4%BA%8C%E4%B8%AA%E7%9B%B4%E6%8E%A5-500/"},"headline":"BugFix｜第一个用户注册成功，第二个直接 500","description":"TL;DR 我给 CouponFlow 做最终验收。第一个普通用户注册成功，下了六单。换个手机号，发验证码，200。拿着验证码去登录，500。这两次登录隔了六分多钟。 第二个人注册失败，我去数了一下用户。SELECT COUNT(*) FROM tb_users，正好是 2。 后来我把用户表空着，往权限表里放了一条 READ。这回头一个人就注册不了了。换个库，只放 WRITE。还是 500，报错…","datePublished":"2026-12-27T13:40:44.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["Spring 事务","MySQL","集成测试","唯一索引","外键"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
@@ -875,9 +875,9 @@
 </div>
 
           <div class="post-tags">
-              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
               <a href="/tags/Spring-%E4%BA%8B%E5%8A%A1/" rel="tag"># Spring 事务</a>
               <a href="/tags/MySQL/" rel="tag"># MySQL</a>
+              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
               <a href="/tags/%E5%94%AF%E4%B8%80%E7%B4%A2%E5%BC%95/" rel="tag"># 唯一索引</a>
               <a href="/tags/%E5%A4%96%E9%94%AE/" rel="tag"># 外键</a>
           </div>
