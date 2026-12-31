@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026 博客年轮｜让博客替我说话 · 节点人生</title>
+  <meta name="description" content="2026 博客年轮公开版：基于节点人生公开博文实时生成的交互式年度数字人文可视化与编辑回顾。" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+<a class="skip-link" href="#main-content">跳至正文内容</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-group">
+      <a class="back-home" href="../../" aria-label="返回节点人生博客首页">← 返回博客</a>
+      <div class="brand">
+        2026 博客年轮 <small>PUBLIC EDITION</small>
+      </div>
+    </div>
+    <nav class="nav-links" id="top-nav" aria-label="章节导航">
+      <a href="#sec-overview">01 总览</a>
+      <a href="#sec-rings">02 年轮</a>
+      <a href="#sec-timeline">03 双轴</a>
+      <a href="#sec-network">04 地图</a>
+      <a href="#sec-evolution">05 演化</a>
+      <a href="#sec-ai">06 AI宇宙</a>
+      <a href="#sec-awards">07 颁奖</a>
+      <a href="#sec-shifts">08 变轨</a>
+      <a href="#sec-epilogue">09 尾声</a>
+    </nav>
+    <div class="toolbar-controls">
+      <button class="ctrl-btn" id="btn-theme" type="button" aria-label="切换深浅色主题">☾ 深色</button>
+    </div>
+  </div>
+</header>
+
+<main class="container" id="main-content">
+  <noscript>
+    <div class="callout" style="margin-top:24px;">
+      <strong>需要启用 JavaScript：</strong>本页为交互式数据可视化展厅，请开启浏览器 JavaScript 以加载 <code>./data.json</code> 与交互图表；也可直接返回 <a href="../../archives/">博客归档页</a> 浏览 2026 年全部公开文章。
+    </div>
+  </noscript>
+
+  <div id="app-loading" class="loading-banner" role="status" aria-live="polite">正在加载 2026 博客年轮公开数据…</div>
+
+  <div id="app-root" hidden>
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="page-title">
+      <div class="hero-kicker">LIFE NODE BLOG · DIGITAL HUMANITIES ALMANAC 2026</div>
+      <h1 id="page-title">2026 博客年轮｜让博客替我说话</h1>
+      <p class="hero-theme">变轨与变奏——这一年，我终于学会了关门。</p>
+      <p class="hero-lead">
+        这不是一份只数发文量的成绩单，也不是把曲折日子抹平的励志总结。这里把 2026 年公开博客留下的工程产物、判断失准、笑话、边界思考与温柔时刻拆成九个展厅——让文字、密度与时间轴自己说话。
+      </p>
+      <div class="hero-meta-bar" id="hero-meta"></div>
+    </section>
+
+    <!-- 01 OVERVIEW -->
+    <section class="chapter" id="sec-overview" aria-labelledby="h-overview">
+      <div class="chapter-head">
+        <div>
+          <span class="chapter-num">CHAPTER 01 · OVERVIEW</span>
+          <h2 class="chapter-title" id="h-overview">年度总览：密度峰值与体量峰值的错位</h2>
+          <p class="chapter-sub">仅基于当前公开博客已发布文章实时计算（附 2025 年末公开文章作基线对照）。上半年与 9 月偏向高频短记与排障索引，12 月则迎来深度长文爆发。</p>
+        </div>
+        <span class="layer-badge objective">可复算公开统计口径</span>
+      </div>
+
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>2026 月度公开产量（柱）与阅读单位（线）</span>
+            <span class="badge badge-sub">点击任意月份下钻</span>
+          </div>
+          <p class="card-caption">左轴：月度公开篇数（堆叠区分灵感短记 / 常规随笔 / 深度长文）；右轴：月度正文阅读单位（中文按字、英文按词，排除代码块与链接）。</p>
+          <div class="svg-wrap" id="chart-monthly"></div>
+          <div class="chart-legend" aria-label="图例">
+            <span class="legend-item"><i class="legend-swatch" style="background:var(--indigo)"></i>常规篇幅（150–1,999）</span>
+            <span class="legend-item"><i class="legend-swatch" style="background:var(--sage)"></i>深度长文（2,000+）</span>
+            <span class="legend-item"><i class="legend-swatch" style="background:var(--rose)"></i>灵感短记（&lt;150）</span>
+            <span class="legend-item"><i class="legend-swatch" style="background:var(--gold);height:3px;width:16px"></i>月度阅读单位</span>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="card">
+            <div class="card-title"><span>篇幅分布（正文阅读单位）</span></div>
+            <p class="card-caption">点击柱条可在底部公开目录中筛选对应篇幅区间。</p>
+            <div class="svg-wrap" id="chart-length"></div>
+          </div>
+          <div class="card">
+            <div class="card-title"><span>2026 公开文章结构分层</span></div>
+            <p class="card-caption">按阅读单位划分支柱结构，直观呈现“短记时间戳 + 长文复盘”的双态特征。</p>
+            <div id="chart-tier-donut"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <div class="card-title">
+          <span>八大观察领域分布（多标签口径）</span>
+          <span class="badge badge-gold">多标签：一文可归属多类，各项之和 &gt; 总篇数</span>
+        </div>
+        <p class="card-caption">文章按真实内容与标签归入八大领域，点击任意条形可在「跨领域观察地图」中聚焦该主题。</p>
+        <div class="svg-wrap" id="chart-domains-bar"></div>
+      </div>
+
+      <div class="callout" id="overview-caveat"></div>
+    </section>
+
+    <!-- 02 TREE RINGS -->
+    <section class="chapter" id="sec-rings" aria-labelledby="h-rings">
+      <div class="chapter-head">
+        <div>
+          <span class="chapter-num">CHAPTER 02 · TREE RINGS</span>
+          <h2 class="chapter-title" id="h-rings">博客年轮：十二个月的生长纹路</h2>
+          <p class="chapter-sub">由内向外为 2026 年 1 月至 12 月。环带粗细映射当月阅读体量，环上每个圆点对应一篇公开文章（圆点面积按篇幅对数缩放，角度对应当月日期）。切换主题即可观察写作重心如何向外环迁移。</p>
+        </div>
+        <span class="layer-badge objective">可交互年轮切片</span>
+      </div>
+
+      <div class="pill-row" id="ring-theme-pills" role="group" aria-label="按主题筛选博客年轮"></div>
+
+      <div class="ring-layout">
+        <div class="card">
+          <div class="card-title">
+            <span id="ring-chart-title">2026 全年年轮 · 全部主题</span>
+            <span class="card-caption" style="margin:0;">悬停圆点看标题 · 点击环带切换月份</span>
+          </div>
+          <div class="svg-wrap" id="chart-rings"></div>
+          <div class="chart-legend" style="justify-content:center;">
+            <span class="legend-item">内芯 = 1 月 → 外环 = 12 月</span>
+            <span class="legend-item">圆点面积 ∝ 正文阅读单位</span>
+            <span class="legend-item">角度 = 当月日期 (1日→31日)</span>
+          </div>
+        </div>
+
+        <div class="card ring-inspector" aria-live="polite">
+          <div class="card-title">
+            <span id="ring-side-title">12 月切片</span>
+            <span class="num" id="ring-side-meta" style="font-size:12px;color:var(--gold)"></span>
+          </div>
+          <p class="card-caption" id="ring-side-sub" style="margin-bottom:8px;">点击下方任意标题查看文章卡片并可直达原文。</p>
+          <div class="ring-list" id="ring-article-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 DUAL PARALLEL TIMELINE -->
+    <section class="chapter" id="sec-timeline" aria-labelledby="h-timeline">
+      <div class="chapter-head">
+        <div>
+          <span class="chapter-num">CHAPTER 03 · PARALLEL TIMELINES</span>
+          <h2 class="chapter-title" id="h-timeline">两条并行时间轴：生活观察与技术建设</h2>
+          <p class="chapter-sub">先以 12 个月真实主题记录密度热力表（多标签口径）校验注意力分布，再并排呈现生活思考与工程建设如何交织变轨。</p>
+        </div>
+        <span class="layer-badge objective">数据热力校验 + 公开文本对照</span>
+      </div>
+
+      <div class="card" style="margin-bottom:20px;overflow-x:auto;">
+        <div class="card-title">
+          <span>月度主题记录密度热力表（2026 公开文章 · 多标签）</span>
+          <span class="card-caption" style="margin:0;">点击单元格可在底部目录定位对应文章；空白不等于未发生，仅代表公开记录密度</span>
+        </div>
+        <table class="heatmap-table" id="heatmap-table"></table>
+      </div>
+
+      <div class="pill-row" id="tl-view-pills" role="group" aria-label="切换时间轴轨道">
+        <button class="pill active" type="button" data-view="both">双轨并行对照</button>
+        <button class="pill" type="button" data-view="life">仅看生活观察轨</button>
+        <button class="pill" type="button" data-view="tech">仅看技术建设轨</button>
+      </div>
+
+      <div class="dual-timeline" id="dual-timeline"></div>
+    </section>
+
+    <!-- 04 CROSS-DOMAIN MAP -->
+    <section class="chapter" id="sec-network" aria-labelledby="h-network">
+      <div class="chapter-head">
+        <div>
+          <span class="chapter-num">CHAPTER 04 · CROSS-DOMAIN ATLAS</span>
+          <h2 class="chapter-title" id="h-network">跨领域观察地图：八个世界如何彼此咬合</h2>
+          <p class="chapter-sub">节点大小对应领域文章数（多标签口径），连线粗细严格按文章真实交叉共现篇数绘制。点击节点查看代表作，点击连线检视跨界文章。</p>
+        </div>
+        <span class="layer-badge objective">真实多标签共现网络</span>
+      </div>
+
+      <div class="network-layout">
+        <div class="card">
+          <div class="card-title">
+            <span>八大领域共现关系网</span>
+            <span class="card-caption" style="margin:0;">仅展示共现 ≥ 2 篇的真实边</span>
+          </div>
+          <div class="svg-wrap" id="chart-network"></div>
+        </div>
+        <div class="card" id="network-inspector" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <!-- 05 WRITING EVOLUTION -->
+    <section class="chapter" id="sec-evolution" aria-labelledby="h-evolution">
+      <div class="chapter-head">
+        <div>
+          <span class="chapter-num">CHAPTER 05 · WRITING EVOLUTION</span>
+          <h2 class="chapter-title" id="h-evolution">写作演化：从即时时间戳到完整证据链</h2>
+          <p class="chapter-sub">以早期与后期公开原文对比结构、讽刺机制、技术证据、人机协作自觉与自我纠错。不使用任何未经验证的 AI 检测分数。</p>
+        </div>
+        <span class="layer-badge subjective">文本精读对比 · 零 AI 检测分</span>
+      </div>
+
+      <div class="card" style="margin-bottom:18px;">
+        <div class="card-title"><span>关键实证跃迁：篇幅中位数的结构分化</span></div>
+        <p class="card-caption" id="evo-summary-text"></p>
+        <div class="svg-wrap" id="chart-evo-jump"></div>
+      </div>
+
+      <div class="evo-grid" id="evo-grid"></div>
+    </section>
+
+    <!-- 06 AI CINEMATIC UNIVERSE -->
+    <section class="chapter" id="sec-ai" aria-labelledby="h-ai">
+      <div class="chapter-head">
+        <div>
+          <span class="chapter-num">CHAPTER 06 · AI CINEMATIC UNIVERSE</span>
+          <h2 class="chapter-title" id="h-ai">AI 电影宇宙与模型翻车名场面</h2>
+          <p class="chapter-sub">区分「实际对话」「工程协作」「虚构角色」与「企业讽刺」四类出场；翻车名场面严格分列「真实使用事故」与「虚构喜剧段子」，不凭猜测判定责任。</p>
+        </div>
+        <span class="layer-badge objective">CJK 安全正则统计 + 实虚分离</span>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:18px;">
+        <div class="card">
+          <div class="card-title"><span>多模型同框关系星图（2026 公开提及与共现）</span></div>
+          <p class="card-caption">节点大小 = 公开提及文章数；连线粗细 = 同篇同框次数。点击节点可在目录检索该模型文章。</p>
+          <div class="svg-wrap" id="chart-ai-net"></div>
+        </div>
+        <div class="card">
+          <div class="card-title"><span>出场角色结构拆解</span></div>
+          <p class="card-caption">切换下方角色标签，观察各模型在不同写作场景中的分工比重。</p>
+          <div class="pill-row" id="ai-role-pills" role="group" aria-label="按出场角色筛选 AI 模型" style="margin-bottom:10px;">
+            <button class="pill active" type="button" data-role="all">全部出场</button>
+            <button class="pill" type="button" data-role="actual_dialogue">实际对话</button>
+            <button class="pill" type="button" data-role="engineering_collab">工程协作</button>
+            <button class="pill" type="button" data-role="fictional_role">虚构角色</button>
+            <button class="pill" type="button" data-role="corporate_satire">企业讽刺</button>
+          </div>
+          <div id="chart-ai-roles"></div>
+          <div class="callout indigo" style="margin-top:12px;margin-bottom:0;" id="ai-taxonomy-note"></div>
+        </div>
+      </div>
+
+      <div class="cast-grid" id="ai-cast-grid"></div>
+
+      <div style="margin-top:34px;">
+        <div class="chapter-head" style="margin-bottom:14px;">
+          <div>
+            <h3 class="serif" style="font-size:21px;margin:0;">特展：模型翻车名场面</h3>
+            <p class="chapter-sub" style="margin-top:4px;">左侧蓝紫边为可观测的真实使用事故，左侧暖金边为明确声明的虚构喜剧段子。</p>
+          </div>
+          <div class="pill-row" id="fail-filter-pills" role="group" aria-label="筛选翻车名场面类型" style="margin:0;">
+            <button class="pill active" type="button" data-fail="all">全部名场面</button>
+            <button class="pill" type="button" data-fail="real">仅看真实使用事故</button>
+            <button class="pill" type="button" data-fail="fiction">仅看虚构喜剧段子</button>
+          </div>
+        </div>
+        <div class="fail-grid" id="fail-grid"></div>
+      </div>
+    </section>
+
+    <!-- 07 AWARDS -->
+    <section class="chapter" id="sec-awards" aria-labelledby="h-awards">
+      <div class="chapter-head">
+        <div>
+          <span class="chapter-num">CHAPTER 07 · ANNUAL AWARDS</span>
+          <h2 class="chapter-title" id="h-awards">年度博客颁奖典礼：光芒与毛边并置</h2>
+          <p class="chapter-sub">年度公开代表作与 13 个分项奖均选自已公开博文。每项均可展开查看获奖理由与评委写下的弱点。</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <span class="layer-badge subjective">编辑主观评审 · 非客观统计</span>
+          <button class="ctrl-btn" id="btn-expand-awards" type="button">展开全部评语</button>
+        </div>
+      </div>
+
+      <div class="callout" id="awards-disclaimer"></div>
+      <div id="grand-prize-mount"></div>
+      <div class="award-grid" id="awards-grid"></div>
+    </section>
+
+    <!-- 08 TRACK SHIFTS -->
+    <section class="chapter" id="sec-shifts" aria-labelledby="h-shifts">
+      <div class="chapter-head">
+        <div>
+          <span class="chapter-num">CHAPTER 08 · RECALIBRATION</span>
+          <h2 class="chapter-title" id="h-shifts">判断失准与变轨：旧判断如何被新证据改写</h2>
+          <p class="chapter-sub">真正让一年发生质变的，往往不是“一开始就看准了”，而是看见反证之后愿意认账、修正策略并迅速落地。</p>
+        </div>
+        <span class="layer-badge subjective">结构复盘 · 均附公开时间锚点</span>
+      </div>
+      <div class="shift-list" id="shifts-list"></div>
+    </section>
+
+    <!-- 09 EPILOGUE & PUBLIC INDEX -->
+    <section class="chapter" id="sec-epilogue" aria-labelledby="h-epilogue" style="border-bottom:none;">
+      <div class="chapter-head">
+        <div>
+          <span class="chapter-num">CHAPTER 09 · EPILOGUE</span>
+          <h2 class="chapter-title" id="h-epilogue">年度尾声：三条留给明年的主线</h2>
+        </div>
+        <span class="layer-badge subjective">年鉴结语</span>
+      </div>
+
+      <div class="epilogue-box" id="epilogue-mount"></div>
+
+      <div class="card" style="margin-top:34px;" id="corpus-explorer">
+        <div class="card-title">
+          <span>附展：2026 公开博文检索目录</span>
+          <span class="num" id="explorer-count" aria-live="polite" style="font-size:12.5px;color:var(--gold)"></span>
+        </div>
+        <p class="card-caption">支持按关键词、年份、八大领域（多标签）、月份与篇幅筛选；点击任意行打开文章卡片并直达公开原文。</p>
+        <div class="explorer-controls">
+          <label class="sr-only" for="exp-search">搜索标题或标签</label>
+          <input class="explorer-input" id="exp-search" type="search" placeholder="搜索标题、标签或模型（如：Redis、直播带货、空白…）" />
+          <label class="sr-only" for="exp-year">筛选年份</label>
+          <select class="explorer-select" id="exp-year">
+            <option value="2026">2026 公开博文</option>
+            <option value="2025">2025 年末对照</option>
+            <option value="all">全部年份</option>
+          </select>
+          <label class="sr-only" for="exp-domain">筛选领域</label>
+          <select class="explorer-select" id="exp-domain"><option value="all">全部领域（多标签）</option></select>
+          <label class="sr-only" for="exp-month">筛选月份</label>
+          <select class="explorer-select" id="exp-month"><option value="all">全部月份</option></select>
+          <label class="sr-only" for="exp-len">筛选篇幅</label>
+          <select class="explorer-select" id="exp-len">
+            <option value="all">全部篇幅</option>
+            <option value="0-149">&lt; 150 单位</option>
+            <option value="150-499">150–499 单位</option>
+            <option value="500-1499">500–1,499 单位</option>
+            <option value="1500-3999">1,500–3,999 单位</option>
+            <option value="4000-999999">4,000+ 单位</option>
+          </select>
+          <label class="sr-only" for="exp-sort">排序方式</label>
+          <select class="explorer-select" id="exp-sort">
+            <option value="date-desc">按日期倒序</option>
+            <option value="date-asc">按日期正序</option>
+            <option value="units-desc">按篇幅降序</option>
+          </select>
+        </div>
+        <div class="explorer-table-wrap">
+          <table class="explorer-table">
+            <thead>
+              <tr>
+                <th style="width:98px;">日期</th>
+                <th>标题</th>
+                <th style="width:88px;text-align:right;">阅读单位</th>
+                <th style="width:170px;">领域（多标签）</th>
+              </tr>
+            </thead>
+            <tbody id="explorer-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <div>
+        <strong>2026 博客年轮｜让博客替我说话</strong> · <a href="../../">返回节点人生首页</a> · <a href="../../archives/">全部文章归档</a>
+      </div>
+      <div id="footer-build-info"></div>
+    </footer>
+  </div>
+</main>
+
+<div class="tooltip" id="tooltip" role="tooltip" aria-hidden="true"></div>
+
+<div class="modal-backdrop" id="article-modal" role="dialog" aria-modal="true" aria-labelledby="modal-article-title">
+  <div class="modal-card">
+    <button class="modal-close" id="modal-close" type="button" aria-label="关闭文章卡片">&times;</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script src="./app.js" defer></script>
+</body>
+</html>
