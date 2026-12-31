@@ -11,17 +11,66 @@
   <rights>All rights reserved 2026, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
-  <updated>2026-12-30T09:43:04.000Z</updated>
+  <updated>2026-12-31T11:52:42.000Z</updated>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
+    <category term="年终总结" scheme="https://sajlle.github.io/tags/%E5%B9%B4%E7%BB%88%E6%80%BB%E7%BB%93/"/>
+    <id>https://sajlle.github.io/2026/12/31/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C2026%E5%B9%B4%E7%BB%88%E6%80%BB%E7%BB%93/</id>
+    <link href="https://sajlle.github.io/2026/12/31/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C2026%E5%B9%B4%E7%BB%88%E6%80%BB%E7%BB%93/"/>
+    <published>2026-12-31T11:52:42.000Z</published>
+    <summary>
+      <![CDATA[<p>今年又到年尾了，跑路公园散步回来，一看表，11点50分了，好吧，开写年终总结。</p>
+<p>去年，我写，2026年，要做两件事：</p>
+<ul>
+<li>日语考到N3</li>
+<li>计算机转行搞定</li>
+</ul>
+<p>今年年尾，来结算去年的目标：</p>
+<ul>
+<li>N3日语没考到，甚至还退化到N5了</li>
+<li>计算机转行没搞定</li>
+</ul>
+<p>今年]]>
+    </summary>
+    <title>日常记录｜2026年终总结</title>
+    <updated>2026-12-31T11:52:42.000Z</updated>
+  </entry>
   <entry>
     <author>
       <name>之瑞</name>
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
+    <category term="Redis" scheme="https://sajlle.github.io/tags/Redis/"/>
+    <category term="Agent Runtime" scheme="https://sajlle.github.io/tags/Agent-Runtime/"/>
+    <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
+    <category term="异步测试" scheme="https://sajlle.github.io/tags/%E5%BC%82%E6%AD%A5%E6%B5%8B%E8%AF%95/"/>
+    <category term="时钟偏差" scheme="https://sajlle.github.io/tags/%E6%97%B6%E9%92%9F%E5%81%8F%E5%B7%AE/"/>
+    <id>https://sajlle.github.io/2026/12/31/BugFix%EF%BD%9C%E5%90%8C%E4%B8%80%E4%B8%AA%E6%8F%90%E4%BA%A4%EF%BC%8C%E5%90%8C%E4%B8%80%E7%BB%84-59-%E6%9D%A1%E6%B5%8B%E8%AF%95%EF%BC%8C%E6%80%8E%E4%B9%88%E8%B7%91%E7%9D%80%E8%B7%91%E7%9D%80%E5%B0%B1%E5%85%A8%E7%BB%BF%E4%BA%86%EF%BC%9F/</id>
+    <link href="https://sajlle.github.io/2026/12/31/BugFix%EF%BD%9C%E5%90%8C%E4%B8%80%E4%B8%AA%E6%8F%90%E4%BA%A4%EF%BC%8C%E5%90%8C%E4%B8%80%E7%BB%84-59-%E6%9D%A1%E6%B5%8B%E8%AF%95%EF%BC%8C%E6%80%8E%E4%B9%88%E8%B7%91%E7%9D%80%E8%B7%91%E7%9D%80%E5%B0%B1%E5%85%A8%E7%BB%BF%E4%BA%86%EF%BC%9F/"/>
+    <published>2026-12-31T11:48:06.000Z</published>
+    <summary>
+      <![CDATA[<h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>同一个提交，独立克隆下来，挑了 59 条测试跑。头一回挂了 21 条。再跑，剩 1 条。等我把那 1 条的日志找着，去最后那份全绿的报告里一搜，哎，这句话怎么还在？</li>
+<li>后来我让测试里那只钟快了四分之一秒，照着]]>
+    </summary>
+    <title>BugFix｜同一个提交，同一组 59 条测试，怎么跑着跑着就全绿了？</title>
+    <updated>2026-12-31T11:48:06.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
+    <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Agent Runtime" scheme="https://sajlle.github.io/tags/Agent-Runtime/"/>
     <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
     <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
-    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="并发" scheme="https://sajlle.github.io/tags/%E5%B9%B6%E5%8F%91/"/>
     <id>https://sajlle.github.io/2026/12/30/BugFix%EF%BD%9C%E7%A7%9F%E7%BA%A6%E9%83%BD%E8%BF%87%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%80%81-Worker-%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD%E5%9B%9E%E6%9D%A5%E6%9B%BF%E6%96%B0-Worker-%E4%BA%A4%E5%B7%AE%EF%BC%9F/</id>
     <link href="https://sajlle.github.io/2026/12/30/BugFix%EF%BD%9C%E7%A7%9F%E7%BA%A6%E9%83%BD%E8%BF%87%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%80%81-Worker-%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD%E5%9B%9E%E6%9D%A5%E6%9B%BF%E6%96%B0-Worker-%E4%BA%A4%E5%B7%AE%EF%BC%9F/"/>
@@ -40,11 +89,11 @@
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Agent Runtime" scheme="https://sajlle.github.io/tags/Agent-Runtime/"/>
     <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
     <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
     <category term="幂等" scheme="https://sajlle.github.io/tags/%E5%B9%82%E7%AD%89/"/>
-    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <id>https://sajlle.github.io/2026/12/29/BugFix%EF%BD%9CAgent-%E5%AE%95%E6%9C%BA%E4%BA%86%EF%BC%8C%E6%98%8E%E6%98%8E%E4%B8%80%E6%AC%A1%E9%83%BD%E6%B2%A1%E8%B0%83%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%98%E4%B8%8D%E6%95%A2%E9%87%8D%E8%AF%95%EF%BC%9F/</id>
     <link href="https://sajlle.github.io/2026/12/29/BugFix%EF%BD%9CAgent-%E5%AE%95%E6%9C%BA%E4%BA%86%EF%BC%8C%E6%98%8E%E6%98%8E%E4%B8%80%E6%AC%A1%E9%83%BD%E6%B2%A1%E8%B0%83%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E8%BF%98%E4%B8%8D%E6%95%A2%E9%87%8D%E8%AF%95%EF%BC%9F/"/>
     <published>2026-12-29T08:35:10.000Z</published>
@@ -78,9 +127,9 @@
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
-    <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
     <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Spring Boot" scheme="https://sajlle.github.io/tags/Spring-Boot/"/>
+    <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
     <category term="Flyway" scheme="https://sajlle.github.io/tags/Flyway/"/>
     <category term="数据库迁移" scheme="https://sajlle.github.io/tags/%E6%95%B0%E6%8D%AE%E5%BA%93%E8%BF%81%E7%A7%BB/"/>
     <id>https://sajlle.github.io/2026/12/28/BugFix%EF%BD%9C%E6%88%91%E6%8A%8A-instance_id-%E6%94%B9%E4%BA%86%E4%B8%AA%E5%90%8D%E5%AD%97%EF%BC%8CFlyway-%E6%80%8E%E4%B9%88%E8%BF%98%E7%BB%99%E6%88%91%E6%8A%A5%E4%BA%86%E4%B8%AA-PASS%EF%BC%9F/</id>
@@ -135,9 +184,9 @@
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
     <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
-    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="唯一索引" scheme="https://sajlle.github.io/tags/%E5%94%AF%E4%B8%80%E7%B4%A2%E5%BC%95/"/>
     <category term="外键" scheme="https://sajlle.github.io/tags/%E5%A4%96%E9%94%AE/"/>
     <id>https://sajlle.github.io/2026/12/27/BugFix%EF%BD%9C%E7%AC%AC%E4%B8%80%E4%B8%AA%E7%94%A8%E6%88%B7%E6%B3%A8%E5%86%8C%E6%88%90%E5%8A%9F%EF%BC%8C%E7%AC%AC%E4%BA%8C%E4%B8%AA%E7%9B%B4%E6%8E%A5-500/</id>
@@ -157,8 +206,8 @@
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
-    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="RabbitMQ" scheme="https://sajlle.github.io/tags/RabbitMQ/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Jackson" scheme="https://sajlle.github.io/tags/Jackson/"/>
     <category term="延迟队列" scheme="https://sajlle.github.io/tags/%E5%BB%B6%E8%BF%9F%E9%98%9F%E5%88%97/"/>
     <category term="LocalDateTime" scheme="https://sajlle.github.io/tags/LocalDateTime/"/>
@@ -199,10 +248,10 @@
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
+    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
     <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
     <category term="幂等" scheme="https://sajlle.github.io/tags/%E5%B9%82%E7%AD%89/"/>
-    <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="支付回调" scheme="https://sajlle.github.io/tags/%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83/"/>
     <id>https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/</id>
     <link href="https://sajlle.github.io/2026/12/24/BugFix%EF%BD%9C%E6%88%91%E7%BB%99%E6%94%AF%E4%BB%98%E5%9B%9E%E8%B0%83%E5%81%9A%E4%BA%86%E5%B9%82%E7%AD%89%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E5%90%8C%E4%B8%80%E7%AC%94%E4%BA%A4%E6%98%93%E8%BF%98%E8%83%BD%E7%BB%99%E4%B8%A4%E4%B8%AA%E4%BA%BA%E5%8F%91%E5%88%B8%EF%BC%9F/"/>
@@ -221,10 +270,10 @@
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
-    <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
-    <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
     <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Redis" scheme="https://sajlle.github.io/tags/Redis/"/>
+    <category term="Spring 事务" scheme="https://sajlle.github.io/tags/Spring-%E4%BA%8B%E5%8A%A1/"/>
+    <category term="MySQL" scheme="https://sajlle.github.io/tags/MySQL/"/>
     <category term="分布式一致性" scheme="https://sajlle.github.io/tags/%E5%88%86%E5%B8%83%E5%BC%8F%E4%B8%80%E8%87%B4%E6%80%A7/"/>
     <id>https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/</id>
     <link href="https://sajlle.github.io/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/"/>
@@ -265,9 +314,9 @@
     </author>
     <category term="BugFix" scheme="https://sajlle.github.io/categories/BugFix/"/>
     <category term="技术手记" scheme="https://sajlle.github.io/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/"/>
-    <category term="幂等" scheme="https://sajlle.github.io/tags/%E5%B9%82%E7%AD%89/"/>
     <category term="集成测试" scheme="https://sajlle.github.io/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/"/>
     <category term="Redis" scheme="https://sajlle.github.io/tags/Redis/"/>
+    <category term="幂等" scheme="https://sajlle.github.io/tags/%E5%B9%82%E7%AD%89/"/>
     <category term="Lua" scheme="https://sajlle.github.io/tags/Lua/"/>
     <id>https://sajlle.github.io/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/</id>
     <link href="https://sajlle.github.io/2026/12/20/BugFix%EF%BD%9CRedis-Lua-%E6%98%8E%E6%98%8E%E6%98%AF%E5%8E%9F%E5%AD%90%E6%89%A7%E8%A1%8C%E7%9A%84%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E6%88%91%E7%9A%84%E5%BA%93%E5%AD%98%E8%B6%8A%E5%9B%9E%E8%A1%A5%E8%B6%8A%E5%A4%9A%EF%BC%9F/"/>
@@ -554,39 +603,5 @@
     </summary>
     <title>日常记录｜今天感觉好点了，第六天感冒，已经只是有点嗓子痛，流鼻涕和发热已经无了</title>
     <updated>2026-12-05T08:33:43.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="日常" scheme="https://sajlle.github.io/tags/%E6%97%A5%E5%B8%B8/"/>
-    <id>https://sajlle.github.io/2026/12/04/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%BB%8A%E5%A4%A9%E8%BA%BA%E5%AE%B6%E9%87%8C%E7%9C%8B%E4%BA%86%E4%B8%80%E5%A4%A9%E7%9A%84%E3%80%8A%E4%B8%AD%E5%9B%BD%E7%94%B5%E8%A7%86%E5%8F%B2%E3%80%8B%EF%BC%8C%E5%BE%88%E7%B2%BE%E5%BD%A9%E7%9A%84%E8%8A%82%E7%9B%AE%EF%BD%9E/</id>
-    <link href="https://sajlle.github.io/2026/12/04/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%BB%8A%E5%A4%A9%E8%BA%BA%E5%AE%B6%E9%87%8C%E7%9C%8B%E4%BA%86%E4%B8%80%E5%A4%A9%E7%9A%84%E3%80%8A%E4%B8%AD%E5%9B%BD%E7%94%B5%E8%A7%86%E5%8F%B2%E3%80%8B%EF%BC%8C%E5%BE%88%E7%B2%BE%E5%BD%A9%E7%9A%84%E8%8A%82%E7%9B%AE%EF%BD%9E/"/>
-    <published>2026-12-04T18:49:30.000Z</published>
-    <summary>
-      <![CDATA[<p>如题。今天起来除了窜稀之外，感冒倒是好点了。<br>晚上咳嗽是好点了，刀片嗓子也只是轻微了。忽然觉得，身体好就是最好的事情了。</p>
-<p>由于昨儿和前天的事情，今天老实了，彻底躺平，博客不写，小项目也不做了。<br>于是拿卧室投影仪放《中国电视史》。哎，质量挺高的，蛮惊讶的～ 好奇作者是谁，一查，是王伟忠～电视教父的作品？<br>大概是1986年开始制作的作品，作品本身比我还大13岁呢～]]>
-    </summary>
-    <title>日常记录｜今天躺家里看了一天的《中国电视史》，很精彩的节目～</title>
-    <updated>2026-12-04T18:49:30.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="书评" scheme="https://sajlle.github.io/tags/%E4%B9%A6%E8%AF%84/"/>
-    <id>https://sajlle.github.io/2026/12/03/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%BB%8F%E8%BF%87%E5%B0%86%E8%BF%91%E4%B8%80%E5%B0%8F%E6%97%B6%E7%9A%84%E9%83%91%E9%87%8D%E5%86%B3%E5%AE%9A%EF%BC%8C%E6%88%91%E8%BF%98%E6%98%AF%E6%8A%8A2022%E5%B9%B4%E7%9A%84%E5%BA%86%E7%A5%9D%E6%97%A0%E6%84%8F%E4%B9%89%E7%9A%84%E4%B9%A6%E8%AF%84%E8%B4%B4%E5%87%BA%E6%9D%A5%E5%90%A7%EF%BD%9E/</id>
-    <link href="https://sajlle.github.io/2026/12/03/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E7%BB%8F%E8%BF%87%E5%B0%86%E8%BF%91%E4%B8%80%E5%B0%8F%E6%97%B6%E7%9A%84%E9%83%91%E9%87%8D%E5%86%B3%E5%AE%9A%EF%BC%8C%E6%88%91%E8%BF%98%E6%98%AF%E6%8A%8A2022%E5%B9%B4%E7%9A%84%E5%BA%86%E7%A5%9D%E6%97%A0%E6%84%8F%E4%B9%89%E7%9A%84%E4%B9%A6%E8%AF%84%E8%B4%B4%E5%87%BA%E6%9D%A5%E5%90%A7%EF%BD%9E/"/>
-    <published>2026-12-03T14:24:53.000Z</published>
-    <summary>
-      <![CDATA[<p>提示：该书评有剧透。</p>
-<blockquote>
-<p>这篇书评可能有关键情节透露<br>庆祝无意义，昆德拉最有幽默感的一本。</p>
-<p>斯大林在会议上跟草台班子讲了一个24个鹧鸪的笑话。<br>斯大林：我有一次去森林打鹧鸪，树上有24只鹧鸪，我打掉12只，猎枪没子弹了，我原路返回装子弹，回到原来那棵树，剩下的12只鹧鸪一动没动，还在那里……<br>赫鲁晓夫问：鹧鸪怎么可能真的还呆]]>
-    </summary>
-    <title>日常记录｜经过将近一小时的郑重决定，我还是把2022年的庆祝无意义的书评贴出来吧～</title>
-    <updated>2026-12-03T14:24:53.000Z</updated>
   </entry>
 </feed>
