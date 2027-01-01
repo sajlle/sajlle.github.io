@@ -118,6 +118,15 @@ seasonalTheme: christmas
 # auto：万圣节使用蝙蝠，圣诞节使用雪花星芒，其余主题使用原版；legacy：原版；bats：蝙蝠；snow：雪花星芒；off：关闭。
 mouseEffects: auto
 
+# 独立节日彩蛋组件（可随时删除或将 enable 设为 false 关闭）。
+# mode: auto（按北京时间 hideAfter 自动隐藏） / on（强制显示，便于预览或节日复用） / off（关闭）。
+holidayEasterEgg:
+  enable: true
+  mode: auto
+  id: new-year-2027
+  label: '2027 · 新年快乐'
+  hideAfter: '2027-01-04T00:00:00+08:00'
+
 
 
 # ==== 自动添加的部署配置 ====
