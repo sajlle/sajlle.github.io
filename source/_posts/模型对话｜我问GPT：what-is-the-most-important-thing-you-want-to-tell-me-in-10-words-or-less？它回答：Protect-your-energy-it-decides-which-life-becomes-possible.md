@@ -9,7 +9,7 @@ tags:
   - Prompt
 ---
 
-在回到济源之后，我问GPT：
+在回到老家之后，我问GPT：
 > What is the most important thing you want to tell me in 10 words or less？
 
 它回答：
