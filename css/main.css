@@ -1270,7 +1270,7 @@ pre code {
     vertical-align: middle;
   }
   .links-of-author a::before {
-    background: #14821f;
+    background: #ffb3df;
     display: inline-block;
     margin-right: 3px;
     transform: translateY(-2px);
@@ -2948,6 +2948,40 @@ header.header {
     padding: 10px 12px;
   }
 }
+.post-body .apple-music-card {
+  background: var(--card-bg-color);
+  border: 1px solid rgba(127,127,127,0.2);
+  border-radius: 14px;
+  box-sizing: border-box;
+  margin: 1.5em 0;
+  max-width: 660px;
+  padding: 10px;
+  width: 100%;
+}
+.post-body .apple-music-card__player {
+  border: 0;
+  border-radius: 10px;
+  color-scheme: inherit;
+  display: block;
+  margin: 0;
+  width: 100%;
+}
+.post-body .apple-music-card__footer {
+  align-items: baseline;
+  color: var(--blockquote-color);
+  display: flex;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 0.75em;
+  gap: 4px 16px;
+  justify-content: space-between;
+  line-height: 1.6;
+  margin: 8px 4px 0;
+}
+.post-body .apple-music-card__footer a {
+  border-bottom: 0;
+}
 .christmas-tree-tools {
   align-items: flex-end;
   bottom: max(22px, calc(env(safe-area-inset-bottom) + 12px));
@@ -3642,39 +3676,368 @@ header.header .seasonal-tagline {
     opacity: 0.45;
   }
 }
-.post-body .apple-music-card {
-  background: var(--card-bg-color);
-  border: 1px solid rgba(127,127,127,0.2);
-  border-radius: 14px;
-  box-sizing: border-box;
-  margin: 1.5em 0;
-  max-width: 660px;
-  padding: 10px;
-  width: 100%;
-}
-.post-body .apple-music-card__player {
-  border: 0;
-  border-radius: 10px;
-  color-scheme: inherit;
-  display: block;
-  margin: 0;
-  width: 100%;
-}
-.post-body .apple-music-card__footer {
-  align-items: baseline;
-  color: var(--blockquote-color);
-  display: flex;
+/*
+ * Independent Holiday Easter Egg: 2027 新年快乐
+ * Pure local CSS/SVG organic fireworks + gold-red badge beside homepage title.
+ * - Asymmetric 3-burst composition: large warm-gold hero + smaller crimson & sky-blue accents.
+ * - Brief curved ascent trail -> bright core flash -> varied curved trails + gravity-drooping embers.
+ * - ~3s total, non-looping, zero external assets, zero sound, non-blocking pointer-events.
+ * - Adapts to light mode, OS dark mode, dark seasonal skins, and prefers-reduced-motion.
+ */
+.holiday-egg-title-row {
+  align-items: center;
+  display: inline-flex;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  font-size: 0.75em;
-  gap: 4px 16px;
-  justify-content: space-between;
-  line-height: 1.6;
-  margin: 8px 4px 0;
+  gap: 6px 8px;
+  justify-content: center;
+  max-width: 100%;
+  padding-top: 14px;
+  position: relative;
 }
-.post-body .apple-music-card__footer a {
-  border-bottom: 0;
+.holiday-egg {
+  --holiday-badge-bg: linear-gradient(135deg, rgba(214,154,42,0.14), rgba(207,63,46,0.12));
+  --holiday-badge-bg-hover: linear-gradient(135deg, rgba(214,154,42,0.22), rgba(207,63,46,0.2));
+  --holiday-badge-border: rgba(199,120,44,0.42);
+  --holiday-badge-text: #8c3b1e;
+  --holiday-badge-shadow: 0 2px 10px rgba(199,120,44,0.14);
+  --holiday-icon-gold: #c98a1c;
+  --holiday-icon-red: #c83e2d;
+  --holiday-fw-gold: #cf8c16;
+  --holiday-fw-gold-core: #f3bd48;
+  --holiday-fw-gold-ember: #b87312;
+  --holiday-fw-crimson: #c83834;
+  --holiday-fw-crimson-core: #ec6b62;
+  --holiday-fw-crimson-ember: #ad2c2a;
+  --holiday-fw-sky: #2f82c9;
+  --holiday-fw-sky-core: #67b6f2;
+  --holiday-fw-sky-ember: #256ba8;
+  align-items: center;
+  display: inline-flex;
+}
+.holiday-egg[hidden] {
+  display: none !important;
+}
+@media (prefers-color-scheme: dark) {
+  .holiday-egg {
+    --holiday-badge-bg: linear-gradient(135deg, rgba(246,203,108,0.15), rgba(235,96,82,0.16));
+    --holiday-badge-bg-hover: linear-gradient(135deg, rgba(246,203,108,0.24), rgba(235,96,82,0.25));
+    --holiday-badge-border: rgba(242,198,109,0.42);
+    --holiday-badge-text: #fae3b0;
+    --holiday-badge-shadow: 0 2px 12px rgba(242,198,109,0.16);
+    --holiday-icon-gold: #f5cd70;
+    --holiday-icon-red: #ee6a5b;
+    --holiday-fw-gold: #f6ce72;
+    --holiday-fw-gold-core: #fff7dc;
+    --holiday-fw-gold-ember: #e4a342;
+    --holiday-fw-crimson: #ee6560;
+    --holiday-fw-crimson-core: #ffe0dc;
+    --holiday-fw-crimson-ember: #d64a4c;
+    --holiday-fw-sky: #84ccff;
+    --holiday-fw-sky-core: #e8f6ff;
+    --holiday-fw-sky-ember: #5caef0;
+  }
+}
+.holiday-egg--dark-skin {
+  --holiday-badge-bg: linear-gradient(135deg, rgba(246,203,108,0.15), rgba(235,96,82,0.16));
+  --holiday-badge-bg-hover: linear-gradient(135deg, rgba(246,203,108,0.24), rgba(235,96,82,0.25));
+  --holiday-badge-border: rgba(242,198,109,0.42);
+  --holiday-badge-text: #fae3b0;
+  --holiday-badge-shadow: 0 2px 12px rgba(242,198,109,0.16);
+  --holiday-icon-gold: #f5cd70;
+  --holiday-icon-red: #ee6a5b;
+  --holiday-fw-gold: #f6ce72;
+  --holiday-fw-gold-core: #fff7dc;
+  --holiday-fw-gold-ember: #e4a342;
+  --holiday-fw-crimson: #ee6560;
+  --holiday-fw-crimson-core: #ffe0dc;
+  --holiday-fw-crimson-ember: #d64a4c;
+  --holiday-fw-sky: #84ccff;
+  --holiday-fw-sky-core: #e8f6ff;
+  --holiday-fw-sky-ember: #5caef0;
+}
+.holiday-egg__badge {
+  align-items: center;
+  appearance: none;
+  background: var(--holiday-badge-bg);
+  border: 1px solid var(--holiday-badge-border);
+  border-radius: 999px;
+  box-shadow: var(--holiday-badge-shadow);
+  color: var(--holiday-badge-text);
+  cursor: pointer;
+  display: inline-flex;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  gap: 5px;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  padding: 3px 9px 3px 7px;
+  position: relative;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s ease;
+  white-space: nowrap;
+  z-index: 2;
+}
+.holiday-egg__badge:hover {
+  background: var(--holiday-badge-bg-hover);
+  box-shadow: 0 3px 14px rgba(226,138,66,0.24);
+  transform: translateY(-1px);
+}
+.holiday-egg__badge:active {
+  transform: scale(0.97);
+}
+.holiday-egg__badge:focus-visible {
+  outline: 2px solid var(--holiday-icon-gold);
+  outline-offset: 3px;
+}
+.holiday-egg__icon {
+  display: block;
+  flex: none;
+  height: 13px;
+  width: 13px;
+}
+.holiday-egg__icon-gold {
+  stroke: var(--holiday-icon-gold);
+}
+.holiday-egg__icon-red {
+  stroke: var(--holiday-icon-red);
+}
+.holiday-egg__icon-core {
+  fill: var(--holiday-icon-red);
+}
+.holiday-egg__stage {
+  bottom: calc(100% - 28px);
+  height: 68px;
+  left: 50%;
+  opacity: 0;
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  transform: translateX(-50%);
+  user-select: none;
+  width: 224px;
+  z-index: 3;
+}
+.holiday-egg__svg {
+  display: block;
+  height: 100%;
+  overflow: visible;
+  width: 100%;
+}
+/* Base resting states (invisible until .is-playing) */
+.holiday-egg__rise {
+  fill: none;
+  opacity: 0;
+  stroke-dasharray: 22 120;
+  stroke-dashoffset: 22;
+  stroke-linecap: round;
+  stroke-width: 1.1;
+}
+.holiday-egg__halo {
+  opacity: 0;
+  transform: scale(0.2);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.holiday-egg__core {
+  opacity: 0;
+  transform: scale(0.35);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.holiday-egg__trail {
+  fill: none;
+  opacity: 0;
+  stroke-dasharray: var(--tail, 26) 130;
+  stroke-dashoffset: var(--tail, 26);
+  stroke-linecap: round;
+  stroke-width: var(--w, 1);
+}
+.holiday-egg__ember {
+  opacity: 0;
+  transform: translate(0, 0) scale(0.3);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+/* Per-firework color tokens and staggered launch/bloom offsets */
+.holiday-egg__fw--gold {
+  --fw-rise-delay: 0.02s;
+  --fw-bloom-delay: 0.26s;
+  --fw-color: var(--holiday-fw-gold);
+  --fw-core: var(--holiday-fw-gold-core);
+  --fw-ember: var(--holiday-fw-gold-ember);
+}
+.holiday-egg__fw--crimson {
+  --fw-rise-delay: 0.46s;
+  --fw-bloom-delay: 0.7s;
+  --fw-color: var(--holiday-fw-crimson);
+  --fw-core: var(--holiday-fw-crimson-core);
+  --fw-ember: var(--holiday-fw-crimson-ember);
+}
+.holiday-egg__fw--sky {
+  --fw-rise-delay: 0.94s;
+  --fw-bloom-delay: 1.18s;
+  --fw-color: var(--holiday-fw-sky);
+  --fw-core: var(--holiday-fw-sky-core);
+  --fw-ember: var(--holiday-fw-sky-ember);
+}
+.holiday-egg__fw .holiday-egg__rise {
+  stroke: var(--fw-core);
+}
+.holiday-egg__fw .holiday-egg__core {
+  fill: var(--fw-core);
+}
+.holiday-egg__fw .holiday-egg__trail {
+  stroke: var(--fw-color);
+}
+.holiday-egg__fw .holiday-egg__trail--inner {
+  stroke: var(--fw-core);
+}
+.holiday-egg__fw .holiday-egg__ember {
+  fill: var(--fw-ember);
+}
+.holiday-egg__fw .holiday-egg__ember--hot {
+  fill: var(--fw-core);
+}
+.holiday-egg__fw .holiday-egg__ember--dust {
+  fill: var(--fw-color);
+}
+/* Playback: staggered ascent -> bright core flash -> curved trails & gravity embers (~3s total) */
+.holiday-egg.is-playing .holiday-egg__stage {
+  opacity: 1;
+}
+.holiday-egg.is-playing .holiday-egg__rise {
+  animation: holiday-fw-rise 0.28s cubic-bezier(0.22, 0.68, 0.44, 1) var(--fw-rise-delay) 1 forwards;
+}
+.holiday-egg.is-playing .holiday-egg__halo {
+  animation: holiday-fw-halo 0.92s cubic-bezier(0.16, 0.84, 0.32, 1) var(--fw-bloom-delay) 1 forwards;
+}
+.holiday-egg.is-playing .holiday-egg__core {
+  animation: holiday-fw-core 0.42s ease-out var(--fw-bloom-delay) 1 forwards;
+}
+.holiday-egg.is-playing .holiday-egg__trail {
+  animation: holiday-fw-trail var(--t, 1.45s) cubic-bezier(0.12, 0.78, 0.24, 1) calc(var(--fw-bloom-delay) + var(--d, 0s)) 1 forwards;
+}
+.holiday-egg.is-playing .holiday-egg__ember {
+  animation: holiday-fw-ember var(--t, 1.55s) cubic-bezier(0.12, 0.74, 0.28, 1) calc(var(--fw-bloom-delay) + var(--d, 0s)) 1 forwards;
+}
+.holiday-egg.is-static-ack .holiday-egg__badge {
+  box-shadow: 0 0 0 2px var(--holiday-badge-border);
+}
+@media (prefers-reduced-motion: reduce) {
+  .holiday-egg__badge {
+    transition: none;
+  }
+  .holiday-egg__stage,
+  .holiday-egg.is-playing .holiday-egg__stage {
+    display: none;
+  }
+  .holiday-egg.is-playing .holiday-egg__rise,
+  .holiday-egg.is-playing .holiday-egg__halo,
+  .holiday-egg.is-playing .holiday-egg__core,
+  .holiday-egg.is-playing .holiday-egg__trail,
+  .holiday-egg.is-playing .holiday-egg__ember {
+    animation: none;
+  }
+}
+@media print {
+  .holiday-egg {
+    display: none !important;
+  }
+}
+@keyframes holiday-fw-rise {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: 22;
+  }
+  18% {
+    opacity: 0.85;
+  }
+  78% {
+    opacity: 0.65;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -102;
+  }
+}
+@keyframes holiday-fw-halo {
+  0% {
+    opacity: 0;
+    transform: scale(0.18);
+  }
+  16% {
+    opacity: 0.85;
+    transform: scale(0.92);
+  }
+  52% {
+    opacity: 0.34;
+    transform: scale(1.22);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+@keyframes holiday-fw-core {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  18% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  58% {
+    opacity: 0.45;
+    transform: scale(0.7);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+}
+@keyframes holiday-fw-trail {
+  0% {
+    opacity: 0;
+    stroke-dashoffset: var(--tail, 26);
+  }
+  12% {
+    opacity: var(--o, 0.88);
+  }
+  48% {
+    opacity: calc(var(--o, 0.88) * 0.68);
+  }
+  82% {
+    opacity: calc(var(--o, 0.88) * 0.22);
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: -106;
+  }
+}
+@keyframes holiday-fw-ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.25);
+  }
+  14% {
+    opacity: var(--o, 0.85);
+    transform: translate(calc(var(--dx) * 0.62), calc(var(--dy) * 0.62)) scale(1.05);
+  }
+  48% {
+    opacity: calc(var(--o, 0.85) * 0.78);
+    transform: translate(calc(var(--dx) * 0.94), calc(var(--dy) * 0.94 + var(--drop) * 0.28)) scale(0.86);
+  }
+  74% {
+    opacity: calc(var(--o, 0.85) * 0.42);
+    transform: translate(var(--dx), calc(var(--dy) + var(--drop) * 0.68)) scale(0.65);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--dx) * 1.03), calc(var(--dy) + var(--drop))) scale(0.25);
+  }
 }
 .search-active .search-pop-overlay {
   background: rgba(7,13,24,0.72);
