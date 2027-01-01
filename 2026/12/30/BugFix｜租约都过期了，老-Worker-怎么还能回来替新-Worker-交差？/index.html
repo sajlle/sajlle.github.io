@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=19782fbce11d">
+<link rel="stylesheet" href="/css/main.css?v=92e252a6ed7e">
 
 
 
@@ -75,7 +75,7 @@
 
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/30/BugFix%EF%BD%9C%E7%A7%9F%E7%BA%A6%E9%83%BD%E8%BF%87%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%80%81-Worker-%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD%E5%9B%9E%E6%9D%A5%E6%9B%BF%E6%96%B0-Worker-%E4%BA%A4%E5%B7%AE%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/30/BugFix%EF%BD%9C%E7%A7%9F%E7%BA%A6%E9%83%BD%E8%BF%87%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%80%81-Worker-%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD%E5%9B%9E%E6%9D%A5%E6%9B%BF%E6%96%B0-Worker-%E4%BA%A4%E5%B7%AE%EF%BC%9F/"},"headline":"BugFix｜租约都过期了，老 Worker 怎么还能回来替新 Worker 交差？","description":"TL;DR 上篇最后，我把 A 留在那儿，起来了个 B。B 还没领活儿，就把 A 手里那份给我改失败了。我在测试里记下这个失败，放 A 走。又收到了一个一模一样的失败。 另外一笔，我特意等到 B 把活儿领到手，再放 A 走。A 替 B 办了个完工。我拿那行记录的结束时间减了一下开始时间，-16.618 毫秒。 改完我又试了两回。一回，十分钟的租约，没到十分钟就让人家接手了。还有一回，两秒钟的租约…","datePublished":"2026-12-30T09:43:04.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["Agent Runtime","Spring 事务","MySQL","集成测试","并发"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/30/BugFix%EF%BD%9C%E7%A7%9F%E7%BA%A6%E9%83%BD%E8%BF%87%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%80%81-Worker-%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD%E5%9B%9E%E6%9D%A5%E6%9B%BF%E6%96%B0-Worker-%E4%BA%A4%E5%B7%AE%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/30/BugFix%EF%BD%9C%E7%A7%9F%E7%BA%A6%E9%83%BD%E8%BF%87%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%80%81-Worker-%E6%80%8E%E4%B9%88%E8%BF%98%E8%83%BD%E5%9B%9E%E6%9D%A5%E6%9B%BF%E6%96%B0-Worker-%E4%BA%A4%E5%B7%AE%EF%BC%9F/"},"headline":"BugFix｜租约都过期了，老 Worker 怎么还能回来替新 Worker 交差？","description":"TL;DR 上篇最后，我把 A 留在那儿，起来了个 B。B 还没领活儿，就把 A 手里那份给我改失败了。我在测试里记下这个失败，放 A 走。又收到了一个一模一样的失败。 另外一笔，我特意等到 B 把活儿领到手，再放 A 走。A 替 B 办了个完工。我拿那行记录的结束时间减了一下开始时间，-16.618 毫秒。 改完我又试了两回。一回，十分钟的租约，没到十分钟就让人家接手了。还有一回，两秒钟的租约…","datePublished":"2026-12-30T09:43:04.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","Agent Runtime","Spring 事务","MySQL","并发"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
@@ -200,7 +200,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">288</span>
+          <span class="site-state-item-count">289</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -211,7 +211,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">351</span>
+        <span class="site-state-item-count">352</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -1258,10 +1258,10 @@
 </div>
 
           <div class="post-tags">
+              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
               <a href="/tags/Agent-Runtime/" rel="tag"># Agent Runtime</a>
               <a href="/tags/Spring-%E4%BA%8B%E5%8A%A1/" rel="tag"># Spring 事务</a>
               <a href="/tags/MySQL/" rel="tag"># MySQL</a>
-              <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
               <a href="/tags/%E5%B9%B6%E5%8F%91/" rel="tag"># 并发</a>
           </div>
 

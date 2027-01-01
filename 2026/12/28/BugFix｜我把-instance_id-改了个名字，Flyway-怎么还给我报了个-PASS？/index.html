@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=19782fbce11d">
+<link rel="stylesheet" href="/css/main.css?v=92e252a6ed7e">
 
 
 
@@ -75,7 +75,7 @@
 
 
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/28/BugFix%EF%BD%9C%E6%88%91%E6%8A%8A-instance_id-%E6%94%B9%E4%BA%86%E4%B8%AA%E5%90%8D%E5%AD%97%EF%BC%8CFlyway-%E6%80%8E%E4%B9%88%E8%BF%98%E7%BB%99%E6%88%91%E6%8A%A5%E4%BA%86%E4%B8%AA-PASS%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/28/BugFix%EF%BD%9C%E6%88%91%E6%8A%8A-instance_id-%E6%94%B9%E4%BA%86%E4%B8%AA%E5%90%8D%E5%AD%97%EF%BC%8CFlyway-%E6%80%8E%E4%B9%88%E8%BF%98%E7%BB%99%E6%88%91%E6%8A%A5%E4%BA%86%E4%B8%AA-PASS%EF%BC%9F/"},"headline":"BugFix｜我把 instance_id 改了个名字，Flyway 怎么还给我报了个 PASS？","description":"TL;DR 我把预约表里的 instance_id 改名叫 previous_instance_id。Flyway 校验了 53 个版本，过了。让 Spring Boot 把数据库初始化那一段再跑一遍，也过了。我的测试挂了。 写这篇的时候，我又起了个小库。表没动，给建表脚本加了一行注释，-- 我什么也没改。这回 Flyway 不干了。 回到 R12 那批隔离测试库，挑两个出来查迁移历史。V50 …","datePublished":"2026-12-28T10:15:11.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["MySQL","集成测试","Spring Boot","Flyway","数据库迁移"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","@id":"https://sajlle.github.io/2026/12/28/BugFix%EF%BD%9C%E6%88%91%E6%8A%8A-instance_id-%E6%94%B9%E4%BA%86%E4%B8%AA%E5%90%8D%E5%AD%97%EF%BC%8CFlyway-%E6%80%8E%E4%B9%88%E8%BF%98%E7%BB%99%E6%88%91%E6%8A%A5%E4%BA%86%E4%B8%AA-PASS%EF%BC%9F/#blogposting","mainEntityOfPage":{"@type":"WebPage","@id":"https://sajlle.github.io/2026/12/28/BugFix%EF%BD%9C%E6%88%91%E6%8A%8A-instance_id-%E6%94%B9%E4%BA%86%E4%B8%AA%E5%90%8D%E5%AD%97%EF%BC%8CFlyway-%E6%80%8E%E4%B9%88%E8%BF%98%E7%BB%99%E6%88%91%E6%8A%A5%E4%BA%86%E4%B8%AA-PASS%EF%BC%9F/"},"headline":"BugFix｜我把 instance_id 改了个名字，Flyway 怎么还给我报了个 PASS？","description":"TL;DR 我把预约表里的 instance_id 改名叫 previous_instance_id。Flyway 校验了 53 个版本，过了。让 Spring Boot 把数据库初始化那一段再跑一遍，也过了。我的测试挂了。 写这篇的时候，我又起了个小库。表没动，给建表脚本加了一行注释，-- 我什么也没改。这回 Flyway 不干了。 回到 R12 那批隔离测试库，挑两个出来查迁移历史。V50 …","datePublished":"2026-12-28T10:15:11.000Z","inLanguage":"zh-CN","image":["https://sajlle.github.io/images/avatar-code-illustration-2026.webp"],"keywords":["集成测试","MySQL","Spring Boot","Flyway","数据库迁移"],"author":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"publisher":{"@type":"Person","name":"之瑞","url":"https://sajlle.github.io/about/","sameAs":["https://github.com/sajlle"]},"isPartOf":{"@type":"Blog","@id":"https://sajlle.github.io/#website"}}</script>
   <noscript>
     <link rel="stylesheet" href="/css/noscript.css">
   </noscript>
@@ -200,7 +200,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">288</span>
+          <span class="site-state-item-count">289</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -211,7 +211,7 @@
       </div>
       <div class="site-state-item site-state-tags">
           <a href="/tags/">
-        <span class="site-state-item-count">351</span>
+        <span class="site-state-item-count">352</span>
         <span class="site-state-item-name">标签</span></a>
       </div>
   </nav>
@@ -1150,8 +1150,8 @@
 </div>
 
           <div class="post-tags">
-              <a href="/tags/MySQL/" rel="tag"># MySQL</a>
               <a href="/tags/%E9%9B%86%E6%88%90%E6%B5%8B%E8%AF%95/" rel="tag"># 集成测试</a>
+              <a href="/tags/MySQL/" rel="tag"># MySQL</a>
               <a href="/tags/Spring-Boot/" rel="tag"># Spring Boot</a>
               <a href="/tags/Flyway/" rel="tag"># Flyway</a>
               <a href="/tags/%E6%95%B0%E6%8D%AE%E5%BA%93%E8%BF%81%E7%A7%BB/" rel="tag"># 数据库迁移</a>
