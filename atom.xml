@@ -8,7 +8,7 @@
   <id>https://sajlle.github.io/</id>
   <link href="https://sajlle.github.io/" rel="alternate"/>
   <link href="https://sajlle.github.io/atom.xml" rel="self"/>
-  <rights>All rights reserved 2026, 之瑞</rights>
+  <rights>All rights reserved 2027, 之瑞</rights>
   <subtitle>之瑞的技术复盘、AI Agent 实践与生活观察</subtitle>
   <title>节点人生</title>
   <updated>2026-12-31T11:52:42.000Z</updated>
@@ -413,14 +413,15 @@
     </author>
     <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
     <category term="感冒" scheme="https://sajlle.github.io/tags/%E6%84%9F%E5%86%92/"/>
-    <id>https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%BF%AB%E5%A5%BD%E4%BA%86%EF%BC%8C%E7%AE%97%E8%B5%B7%E6%9D%A5%E6%96%AD%E6%96%AD%E7%BB%AD%E7%BB%AD%E6%8A%98%E8%85%BE%E4%BA%86%E5%8D%8A%E4%B8%AA%E6%9C%88%E4%BA%86%EF%BC%8C%E7%AC%AC12%E5%A4%A9%E5%8E%BB%E5%8C%BB%E9%99%A2%E5%BC%80%E8%8D%AF%E4%B9%8B%E5%90%8E%EF%BC%8C3%E5%A4%A9%E7%97%87%E7%8A%B6%E5%B0%B1%E5%A5%BD%E5%B7%AE%E4%B8%8D%E5%A4%9A%E4%BA%86/</id>
-    <link href="https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%BF%AB%E5%A5%BD%E4%BA%86%EF%BC%8C%E7%AE%97%E8%B5%B7%E6%9D%A5%E6%96%AD%E6%96%AD%E7%BB%AD%E7%BB%AD%E6%8A%98%E8%85%BE%E4%BA%86%E5%8D%8A%E4%B8%AA%E6%9C%88%E4%BA%86%EF%BC%8C%E7%AC%AC12%E5%A4%A9%E5%8E%BB%E5%8C%BB%E9%99%A2%E5%BC%80%E8%8D%AF%E4%B9%8B%E5%90%8E%EF%BC%8C3%E5%A4%A9%E7%97%87%E7%8A%B6%E5%B0%B1%E5%A5%BD%E5%B7%AE%E4%B8%8D%E5%A4%9A%E4%BA%86/"/>
+    <id>https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%BF%AB%E5%A5%BD%E4%BA%86%EF%BC%8C%E9%A1%BA%E6%89%8B%E8%AE%B0%E4%B8%80%E4%B8%8BAgent-Eval-Harness%E5%92%8C%E5%B7%A5%E5%85%B7%E9%A2%9D%E5%BA%A6/</id>
+    <link href="https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%BF%AB%E5%A5%BD%E4%BA%86%EF%BC%8C%E9%A1%BA%E6%89%8B%E8%AE%B0%E4%B8%80%E4%B8%8BAgent-Eval-Harness%E5%92%8C%E5%B7%A5%E5%85%B7%E9%A2%9D%E5%BA%A6/"/>
     <published>2026-12-16T08:54:22.000Z</published>
     <summary>
-      <![CDATA[<p>最近几件事。<br>第一件是感冒快好了。在家折腾12天没咋好，去医院拍了片子是支气管炎，吃了三天药，几乎不怎么咳了。<br>最近好了之后得加强锻炼了，拳击恢复，毕竟这么多天因为咳嗽没打拳击，也是小小损失。</p>
-<p>开始Agent工程之前的测评Baseline验收马上结束了，今天做完Final Acceptance，就可以收工结束了。<br>然后去做早就很期待的Agent Eval Ha]]>
+      <![CDATA[<p>最近几件事。<br>第一件是前阵子感冒折腾了好一阵，总算快好了。<br>等彻底恢复了得加强锻炼，把拳击捡起来，这段时间因为咳嗽停了好久，也是小小损失。</p>
+<p>开始Agent工程之前的测评Baseline验收马上结束了，今天做完Final Acceptance，就可以收工结束了。<br>然后去做早就很期待的Agent Eval Harness。</p>
+<p>其实做到这里，我也有点迷茫]]>
     </summary>
-    <title>日常记录｜最近感冒总算快好了，算起来断断续续折腾了半个月了，第12天去医院开药之后，3天症状就好差不多了</title>
+    <title>日常记录｜最近感冒总算快好了，顺手记一下 Agent Eval Harness 和工具额度</title>
     <updated>2026-12-16T08:54:22.000Z</updated>
   </entry>
   <entry>
@@ -449,7 +450,8 @@
     <link href="https://sajlle.github.io/2026/12/11/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E7%9A%84%E5%BC%80%E5%BF%83%E7%9A%84%E4%BA%8B%E6%83%85/"/>
     <published>2026-12-11T12:23:56.000Z</published>
     <summary>
-      <![CDATA[<p>OAI的dot可以配专属邮箱了，哎，昨晚趁夜刚弄了一个。<br>可以发邮件给Dot，它也能回，不过就是只能你来发。哎，我想以后其他邮箱给GPT处理的邮件，直接转发给Dot。不需要各种邮箱授权了。<br>忽然想起来，我有十多个不同的邮箱，之前一键管理邮件是个小问题，毕竟可以被OAI授权接入的只有iCloud，Gmail这类，其他的小邮箱，难办。现在可以每个邮箱归类哪种消息需要GPT处理，转发给]]>
+      <![CDATA[<p>今年8月，看招聘网站，要Agent，于是9月做了一个。<br>现在SNS上Harness经常被提到，蛮有兴趣的，这月做一个出来。<br>今天刚定好方案。等测评之前的基线代码稳定之后，再开始Harness线。嗯，很期待，以及也很开心，马上我要有Eval Harness了，虽然已经有Agent Harness了。又兴奋又好奇，会遇到什么问题，我会怎么解决。</p>
+<p>从10月转算法问题到11]]>
     </summary>
     <title>日常记录｜最近开心的事情。</title>
     <updated>2026-12-11T12:23:56.000Z</updated>
@@ -470,23 +472,6 @@
     </summary>
     <title>日常记录｜最近看SNS，哎，忽然惊觉，我这博客如果挂SNS，大概是祖坟都要被扒出来？</title>
     <updated>2026-12-08T13:01:04.000Z</updated>
-  </entry>
-  <entry>
-    <author>
-      <name>之瑞</name>
-    </author>
-    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
-    <category term="日常" scheme="https://sajlle.github.io/tags/%E6%97%A5%E5%B8%B8/"/>
-    <id>https://sajlle.github.io/2026/12/08/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%A5%BD%E7%82%B9%E4%BA%86%EF%BC%8C%E5%A4%A9%E5%86%B7%EF%BC%8C%E9%9B%A8%E9%9B%AA%E9%9C%8F%E9%9C%8F%E5%92%AF%EF%BD%9E/</id>
-    <link href="https://sajlle.github.io/2026/12/08/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%9C%80%E8%BF%91%E6%84%9F%E5%86%92%E6%80%BB%E7%AE%97%E5%A5%BD%E7%82%B9%E4%BA%86%EF%BC%8C%E5%A4%A9%E5%86%B7%EF%BC%8C%E9%9B%A8%E9%9B%AA%E9%9C%8F%E9%9C%8F%E5%92%AF%EF%BD%9E/"/>
-    <published>2026-12-08T09:28:21.000Z</published>
-    <summary>
-      <![CDATA[<p>上一篇违背了我之前的原则，就是「少废话」原则。所以只留干货，其他的事情就少在博客讲咯。（笑）。<br>不过可吐槽的事情实在是非常的多。讲点无关紧要的事情吧。</p>
-<p>最近下雪了哎。<br>昔我往矣，杨柳依依，今我来思，雨雪霏霏。<br>再往下？不好意思，装不下去了。</p>
-<p>哎，之前写过GPT是有文化的鸡屁股的段子。哎，好想跟你们玩一个粗俗词表。（笑）。<br>嗯，本博客看上去挺]]>
-    </summary>
-    <title>日常记录｜最近感冒总算好点了，天冷，雨雪霏霏咯～</title>
-    <updated>2026-12-08T09:28:21.000Z</updated>
   </entry>
   <entry>
     <author>
@@ -515,7 +500,6 @@
     </author>
     <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
     <category term="噪音" scheme="https://sajlle.github.io/tags/%E5%99%AA%E9%9F%B3/"/>
-    <category term="龙潭花园" scheme="https://sajlle.github.io/tags/%E9%BE%99%E6%BD%AD%E8%8A%B1%E5%9B%AD/"/>
     <id>https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E5%A5%87%E8%A6%81%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%99%AA%E9%9F%B3%E6%8A%A5%E5%91%8A%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F%E6%83%B3%E4%BA%86%E4%B8%80%E4%B8%8B%EF%BC%8C%E6%98%AF%E6%88%91%E7%9A%84%E5%B7%A5%E7%A8%8B%E6%88%90%E6%9E%9C%EF%BC%8C%E4%B8%8D%E5%A6%82%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F/</id>
     <link href="https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%A5%BD%E5%A5%87%E8%A6%81%E4%B8%8D%E8%A6%81%E6%8A%8A%E5%99%AA%E9%9F%B3%E6%8A%A5%E5%91%8A%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F%E6%83%B3%E4%BA%86%E4%B8%80%E4%B8%8B%EF%BC%8C%E6%98%AF%E6%88%91%E7%9A%84%E5%B7%A5%E7%A8%8B%E6%88%90%E6%9E%9C%EF%BC%8C%E4%B8%8D%E5%A6%82%E6%8C%82%E5%87%BA%E6%9D%A5%EF%BC%9F/"/>
     <published>2026-12-07T13:08:29.000Z</published>
@@ -533,15 +517,15 @@
     </author>
     <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
     <category term="日常" scheme="https://sajlle.github.io/tags/%E6%97%A5%E5%B8%B8/"/>
-    <id>https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%85%B3%E4%BA%8E%E9%BE%99%E6%BD%AD%E8%8A%B1%E5%9B%AD%E5%99%AA%E5%A3%B0%E9%97%AE%E9%A2%98%EF%BC%8C%E6%88%91%E5%85%B6%E5%AE%9E%E5%9C%A8%E5%8D%9A%E5%AE%A2%E8%AE%B2%E4%BA%86%E5%BE%88%E5%A4%9A%E6%AC%A1/</id>
-    <link href="https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%85%B3%E4%BA%8E%E9%BE%99%E6%BD%AD%E8%8A%B1%E5%9B%AD%E5%99%AA%E5%A3%B0%E9%97%AE%E9%A2%98%EF%BC%8C%E6%88%91%E5%85%B6%E5%AE%9E%E5%9C%A8%E5%8D%9A%E5%AE%A2%E8%AE%B2%E4%BA%86%E5%BE%88%E5%A4%9A%E6%AC%A1/"/>
+    <id>https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%85%B3%E4%BA%8E%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E9%97%AE%E9%A2%98%EF%BC%8C%E6%88%91%E5%85%B6%E5%AE%9E%E5%9C%A8%E5%8D%9A%E5%AE%A2%E8%AE%B2%E4%BA%86%E5%BE%88%E5%A4%9A%E6%AC%A1/</id>
+    <link href="https://sajlle.github.io/2026/12/07/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E5%85%B3%E4%BA%8E%E7%A4%BE%E5%8C%BA%E5%99%AA%E5%A3%B0%E9%97%AE%E9%A2%98%EF%BC%8C%E6%88%91%E5%85%B6%E5%AE%9E%E5%9C%A8%E5%8D%9A%E5%AE%A2%E8%AE%B2%E4%BA%86%E5%BE%88%E5%A4%9A%E6%AC%A1/"/>
     <published>2026-12-07T10:21:58.000Z</published>
     <summary>
-      <![CDATA[<p>熟悉本博客的读者都知道，我之前吐槽过很多次龙潭花园的噪音问题。<br>不过后续为了隐私，把博客下架了。（笑）。</p>
-<p>我以为自己主动下架了博客，再走正式渠道投诉，效果会更好一点。实际……我发现还是得把噪声历史博客+音频样本+分析脚本都单独建仓库公开一下？<br>然后吃了济源市的12345连通失败问题。嗯，好巧哦，所有渠道都失效了。</p>
-<p>我反应的是什么大事吗？不过一个机动车在]]>
+      <![CDATA[<p>熟悉本博客的读者都知道，我之前吐槽过很多次社区的噪音问题。<br>不过后续为了隐私，把博客下架了。（笑）。</p>
+<p>我以为自己主动下架了博客，再走正式渠道投诉，效果会更好一点。实际……我发现还是得把噪声历史博客+音频样本+分析脚本都单独建仓库公开一下？<br>然后吃了本地12345连通失败的问题。嗯，好巧哦，所有渠道都失效了。</p>
+<p>我反应的是什么大事吗？不过一个机动车在小区（]]>
     </summary>
-    <title>日常记录｜关于龙潭花园噪声问题，我其实在博客讲了很多次</title>
+    <title>日常记录｜关于社区噪声问题，我其实在博客讲了很多次</title>
     <updated>2026-12-07T10:21:58.000Z</updated>
   </entry>
   <entry>
@@ -563,7 +547,7 @@
 <li>电话打不通。</li>
 <li>官方网页打不开。</li>
 </ol>
-<p>对，我挺好奇，济源]]>
+<p>对，我挺好奇，本地]]>
     </summary>
     <title>日常记录｜用TensorFlow 跑了一下社区噪声样本，4小时40条鸣笛，一条狗叫，一条辱骂</title>
     <updated>2026-12-07T10:07:55.000Z</updated>
@@ -603,5 +587,21 @@
     </summary>
     <title>日常记录｜今天感觉好点了，第六天感冒，已经只是有点嗓子痛，流鼻涕和发热已经无了</title>
     <updated>2026-12-05T08:33:43.000Z</updated>
+  </entry>
+  <entry>
+    <author>
+      <name>之瑞</name>
+    </author>
+    <category term="日常记录" scheme="https://sajlle.github.io/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/"/>
+    <category term="日常" scheme="https://sajlle.github.io/tags/%E6%97%A5%E5%B8%B8/"/>
+    <id>https://sajlle.github.io/2026/12/04/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%BB%8A%E5%A4%A9%E8%BA%BA%E5%AE%B6%E9%87%8C%E7%9C%8B%E4%BA%86%E4%B8%80%E5%A4%A9%E7%9A%84%E3%80%8A%E4%B8%AD%E5%9B%BD%E7%94%B5%E8%A7%86%E5%8F%B2%E3%80%8B%EF%BC%8C%E5%BE%88%E7%B2%BE%E5%BD%A9%E7%9A%84%E8%8A%82%E7%9B%AE%EF%BD%9E/</id>
+    <link href="https://sajlle.github.io/2026/12/04/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E4%BB%8A%E5%A4%A9%E8%BA%BA%E5%AE%B6%E9%87%8C%E7%9C%8B%E4%BA%86%E4%B8%80%E5%A4%A9%E7%9A%84%E3%80%8A%E4%B8%AD%E5%9B%BD%E7%94%B5%E8%A7%86%E5%8F%B2%E3%80%8B%EF%BC%8C%E5%BE%88%E7%B2%BE%E5%BD%A9%E7%9A%84%E8%8A%82%E7%9B%AE%EF%BD%9E/"/>
+    <published>2026-12-04T18:49:30.000Z</published>
+    <summary>
+      <![CDATA[<p>如题。今天起来除了窜稀之外，感冒倒是好点了。<br>晚上咳嗽是好点了，刀片嗓子也只是轻微了。忽然觉得，身体好就是最好的事情了。</p>
+<p>由于昨儿和前天的事情，今天老实了，彻底躺平，博客不写，小项目也不做了。<br>于是拿卧室投影仪放《中国电视史》。哎，质量挺高的，蛮惊讶的～ 好奇作者是谁，一查，是王伟忠～电视教父的作品？<br>大概是1986年开始制作的作品，作品本身比我还大13岁呢～]]>
+    </summary>
+    <title>日常记录｜今天躺家里看了一天的《中国电视史》，很精彩的节目～</title>
+    <updated>2026-12-04T18:49:30.000Z</updated>
   </entry>
 </feed>
