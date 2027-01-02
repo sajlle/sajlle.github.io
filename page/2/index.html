@@ -11,7 +11,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon-16x16-next.png">
   <link rel="mask-icon" href="/images/logo.svg" color="#121b19">
 
-<link rel="stylesheet" href="/css/main.css?v=63430c2f43aa">
+<link rel="stylesheet" href="/css/main.css?v=64c2bd519edf">
 
 
 
@@ -477,7 +477,7 @@
   <nav class="site-state">
       <div class="site-state-item site-state-posts">
         <a href="/archives/">
-          <span class="site-state-item-count">289</span>
+          <span class="site-state-item-count">290</span>
           <span class="site-state-item-name">日志</span>
         </a>
       </div>
@@ -508,6 +508,641 @@
     </div>
 
     <div class="main-inner index posts-expand">
+
+    
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
+    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/27/BugFix%EF%BD%9C%E7%AC%AC%E4%B8%80%E4%B8%AA%E7%94%A8%E6%88%B7%E6%B3%A8%E5%86%8C%E6%88%90%E5%8A%9F%EF%BC%8C%E7%AC%AC%E4%BA%8C%E4%B8%AA%E7%9B%B4%E6%8E%A5-500/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
+      <meta itemprop="name" content="之瑞">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="节点人生">
+      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content=" | 节点人生">
+      <meta itemprop="description" content="">
+    </span>
+      <header class="post-header">
+        <h2 class="post-title" itemprop="name headline">
+          <a href="/2026/12/27/BugFix%EF%BD%9C%E7%AC%AC%E4%B8%80%E4%B8%AA%E7%94%A8%E6%88%B7%E6%B3%A8%E5%86%8C%E6%88%90%E5%8A%9F%EF%BC%8C%E7%AC%AC%E4%BA%8C%E4%B8%AA%E7%9B%B4%E6%8E%A5-500/" class="post-title-link" itemprop="url">BugFix｜第一个用户注册成功，第二个直接 500</a>
+        </h2>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2026-12-27 13:40:44" itemprop="dateCreated datePublished" datetime="2026-12-27T13:40:44+00:00">2026-12-27 13:40:44</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/BugFix/" itemprop="url" rel="index"><span itemprop="name">BugFix</span></a>
+        </span>
+          ，
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0/" itemprop="url" rel="index"><span itemprop="name">技术手记</span></a>
+        </span>
+    </span>
+
+  
+  
+</div>
+
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody">
+          <h2 id="TL-DR"><a href="#TL-DR" class="headerlink" title="TL;DR"></a>TL;DR</h2><ul>
+<li>我给 CouponFlow 做最终验收。第一个普通用户注册成功，下了六单。换个手机号，发验证码，200。拿着验证码去登录，500。这两次登录隔了六分多钟。</li>
+<li>第二个人注册失败，我去数了一下用户。<code>SELECT COUNT(*) FROM tb_users</code>，正好是 2。</li>
+<li>后来我把用户表空着，往权限表里放了一条 <code>READ</code>。这回头一个人就注册不了了。换个库，只放 <code>WRITE</code>。还是 500，报错的地方往下挪了一行。</li>
+</ul>
+<h2 id="我今年二月份是不是已经改过这个了？"><a href="#我今年二月份是不是已经改过这个了？" class="headerlink" title="我今年二月份是不是已经改过这个了？"></a>我今年二月份是不是已经改过这个了？</h2><a href="/2026/12/26/BugFix%EF%BD%9CRabbitMQ-%E5%BB%B6%E8%BF%9F%E6%B6%88%E6%81%AF%E5%88%B0%E6%9C%9F%E4%BA%86%EF%BC%8C%E8%AE%A2%E5%8D%95%E4%B8%BA%E4%BB%80%E4%B9%88%E5%8D%B4%E5%85%B3%E4%B8%8D%E6%8E%89%EF%BC%9F/" title="BugFix｜RabbitMQ 延迟消息到期了，订单为什么却关不掉？">上一篇</a>写完，留了个 500。
+
+<p>我回博客里搜了一下 <code>createUser</code>。</p>
+<p>2 月 6 号，还真有一篇。<a href="/2026/02/06/%E6%8A%80%E6%9C%AF%E6%89%8B%E8%AE%B0%EF%BD%9C%E6%94%B9createUser%E5%AD%98%E5%9C%A8%E6%80%A7%E6%A0%A1%E9%AA%8C%E6%8C%A1%E4%B8%8D%E4%BD%8F%E5%B9%B6%E5%8F%91%E9%87%8D%E5%A4%8D%E6%B3%A8%E5%86%8C%E6%80%8E%E4%B9%88%E6%94%B9%EF%BC%9F/" title="技术手记｜改createUser存在性校验挡不住并发重复注册怎么改？">改 createUser 存在性校验挡不住并发重复注册怎么改？</a></p>
+<p>我当时担心两个人一块儿拿同一个手机号来注册。你查，没人。我查，也没人。然后我俩都插。</p>
+<p>这回我把两次登录的时间翻出来了。12 月 16 号，验收脚本收到响应以后记的，换成 UTC，留到毫秒。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">06:29:29.630   /api/v1/auth/sms/send    200  OK</span><br><span class="line">06:29:29.712   /api/v1/auth/login/sms   200  OK</span><br><span class="line"></span><br><span class="line">06:35:55.964   /api/v1/auth/sms/send    200  OK</span><br><span class="line">06:35:56.042   /api/v1/auth/login/sms   500  INTERNAL_ERROR</span><br></pre></td></tr></table></figure>
+
+<p>两个手机号。</p>
+<p>中间隔了 6 分 26 秒。</p>
+<p>这六分多钟，我干吗去了？</p>
+<p>下了六单，停了一回应用，又把它起起来，等 RabbitMQ 的延迟消息到期。光有一张单子我就问了人家六遍钱付了没。</p>
+<p>上篇一整篇，夹在这两次登录中间（笑）。</p>
+<p>这回轮到我做下一项实验了，编号 FA05。还记不记得<a href="/2026/12/22/BugFix%EF%BD%9CRedis-%E6%89%A3%E4%BA%86%E5%BA%93%E5%AD%98%EF%BC%8C%E6%95%B0%E6%8D%AE%E5%BA%93%E5%8D%B4%E4%BB%80%E4%B9%88%E9%83%BD%E6%B2%A1%E6%9C%89/" title="BugFix｜Redis 扣了库存，数据库却什么都没有">第四篇</a>，我特意挑在 Redis 扣完库存、MySQL 还没插预约的时候，把 Java 进程给弄死了？</p>
+<p>我当时给这项实验写的脚本，开头有这么几行。</p>
+<figure class="highlight python"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">with</span> app(d/<span class="string">&#x27;crash&#x27;</span>,<span class="number">2</span>) <span class="keyword">as</span> (p,log):</span><br><span class="line"> auth=user()</span><br><span class="line"> setup(v)</span><br></pre></td></tr></table></figure>
+
+<p><code>user()</code> 给我找个新用户，发验证码，登录。<code>setup(v)</code> 准备一张券。</p>
+<p>我连存日志的文件夹都给它起好名字了，叫 <code>crash</code>。</p>
+<p>结果进程还好好活着，我的脚本死了。</p>
+<p>死在 <code>auth=user()</code>。</p>
+<h2 id="怎么刚好是两个？"><a href="#怎么刚好是两个？" class="headerlink" title="怎么刚好是两个？"></a>怎么刚好是两个？</h2><p>我去 MySQL 里看了一眼，第二个人插进去没有。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> <span class="built_in">count</span>(<span class="operator">*</span>) <span class="keyword">FROM</span> tb_users;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">2</span><br></pre></td></tr></table></figure>
+
+<p>哎？</p>
+<p>那是注册成功了，后面给他发登录凭据的时候出的错？</p>
+<p>还好当时多查了一句。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> r.code, <span class="built_in">COUNT</span>(<span class="operator">*</span>)</span><br><span class="line"><span class="keyword">FROM</span> tb_user_role ur <span class="keyword">JOIN</span> tb_role r <span class="keyword">ON</span> r.id<span class="operator">=</span>ur.role_id</span><br><span class="line"><span class="keyword">GROUP</span> <span class="keyword">BY</span> r.code;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">SUPER_ADMIN    1</span><br><span class="line">USER           1</span><br></pre></td></tr></table></figure>
+
+<p>……把我自己开通的那个测试管理员给忘了。</p>
+<p>这套环境全新初始化的时候，用户表是空的。做实验先开了个超级管理员，再叫第一个普通用户过来下单。现在还是这俩。</p>
+<p><code>06:36:53</code>，我从另外一条数据库连接上读到的。顺便还查了下原本打算拿来做实验的那张券，<code>843011</code>，0 条。确实没走到 <code>setup(v)</code>。</p>
+<p>那就去 <code>crash</code> 里翻翻。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">org.springframework.dao.DataIntegrityViolationException:</span><br><span class="line">...</span><br><span class="line">Cannot add or update a child row: a foreign key constraint fails</span><br><span class="line">...</span><br><span class="line">CONSTRAINT `fk_rp_perm` FOREIGN KEY (`permission_id`)</span><br><span class="line">REFERENCES `tb_permission` (`id`) ON DELETE CASCADE</span><br></pre></td></tr></table></figure>
+
+<p>往下翻几行。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">LoginServiceImpl.createUser(LoginServiceImpl.java:396)</span><br><span class="line">LoginServiceImpl.getUserAndRoleFromDB(LoginServiceImpl.java:245)</span><br><span class="line">LoginServiceImpl.createUserAndGenerateTokens(LoginServiceImpl.java:767)</span><br><span class="line">LoginServiceImpl.loginByPhone(LoginServiceImpl.java:127)</span><br></pre></td></tr></table></figure>
+
+<p>第 396 行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">rolePermissionMapper.addOne(rolePermissionRead);</span><br></pre></td></tr></table></figure>
+
+<p>我注册个用户，怎么跑到给角色绑权限这儿来了？</p>
+<h2 id="谁跟谁绑来着？"><a href="#谁跟谁绑来着？" class="headerlink" title="谁跟谁绑来着？"></a>谁跟谁绑来着？</h2><p>我这儿没单独点「注册」这一步。验证码登录，拿手机号查一下，查不到就帮他建个用户。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Users</span> <span class="variable">user</span> <span class="operator">=</span> usersMapper.getByPhone(phone);</span><br><span class="line"><span class="keyword">if</span>(user == <span class="literal">null</span>)&#123;</span><br><span class="line">    user = createUser(phone,request);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>先把管理员放一边，就画俩普通用户，再挑一个 <code>READ</code>。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">甲 ──┐</span><br><span class="line">     ├── USER ──── READ</span><br><span class="line">乙 ──┘</span><br></pre></td></tr></table></figure>
+
+<p>甲、乙在 <code>tb_users</code> 里各有一行。中间这个普通用户角色，在 <code>tb_role</code> 里只有一行。右边这个权限，在 <code>tb_permission</code> 里也只要一行。</p>
+<p>左边那两根线，存 <code>tb_user_role</code>。</p>
+<p>右边那一根，存 <code>tb_role_permission</code>。</p>
+<p>第 396 行，插的是右边那根。</p>
+<p>我把这张表里的主键、索引跟外键摘出来。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">PRIMARY KEY</span> (`role_id`, `permission_id`),</span><br><span class="line">KEY `idx_permission_id` (`permission_id`),</span><br><span class="line"><span class="keyword">CONSTRAINT</span> `fk_rp_role` <span class="keyword">FOREIGN KEY</span> (`role_id`) <span class="keyword">REFERENCES</span> `tb_role`(`id`) <span class="keyword">ON</span> <span class="keyword">DELETE</span> CASCADE,</span><br><span class="line"><span class="keyword">CONSTRAINT</span> `fk_rp_perm` <span class="keyword">FOREIGN KEY</span> (`permission_id`) <span class="keyword">REFERENCES</span> `tb_permission`(`id`) <span class="keyword">ON</span> <span class="keyword">DELETE</span> CASCADE</span><br></pre></td></tr></table></figure>
+
+<p>找找看，哪儿有 <code>user_id</code>？</p>
+<p>没有。</p>
+<p><strong>乙来了，得给乙添一根线。右边那根，甲来的时候就已经给我连好了。</strong></p>
+<h3 id="那我还往里插什么呀？"><a href="#那我还往里插什么呀？" class="headerlink" title="那我还往里插什么呀？"></a>那我还往里插什么呀？</h3><p>这个问题我当时显然也考虑过。</p>
+<p>第 396 行，连上前后几行再看。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">try</span>&#123;</span><br><span class="line">    rolePermissionMapper.addOne(rolePermissionRead);</span><br><span class="line">    rolePermissionMapper.addOne(rolePermissionWrite);</span><br><span class="line">&#125;<span class="keyword">catch</span> (DuplicateKeyException ignore)&#123;</span><br><span class="line">    <span class="comment">// 已绑定，忽略</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>看，我连注释都写了。哈哈哈哈。</p>
+<p>已经有 <code>(USER, READ)</code> 这对关系，再插一遍，撞上联合主键，我在下面接着呢。</p>
+<p>可人家刚才报的哪个错？</p>
+<p><code>fk_rp_perm</code>。</p>
+<p>它说的是，<strong>你这次拿来的那个权限 ID，我上权限表里没找着。</strong></p>
+<h2 id="有啊，我还查得着呢"><a href="#有啊，我还查得着呢" class="headerlink" title="有啊，我还查得着呢"></a>有啊，我还查得着呢</h2><p>还是刚才那条连接。我拿权限表去连角色，摘出普通用户这几行，按权限 ID 排。</p>
+<table>
+<thead>
+<tr>
+<th>权限码</th>
+<th align="right">权限 ID</th>
+<th>角色</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>auth:login</td>
+<td align="right">1</td>
+<td>USER</td>
+</tr>
+<tr>
+<td>shop:read</td>
+<td align="right">2</td>
+<td>USER</td>
+</tr>
+<tr>
+<td>blog:read</td>
+<td align="right">3</td>
+<td>USER</td>
+</tr>
+<tr>
+<td>blog:write</td>
+<td align="right">4</td>
+<td>USER</td>
+</tr>
+<tr>
+<td>READ</td>
+<td align="right">7584153620367540227</td>
+<td>USER</td>
+</tr>
+<tr>
+<td>WRITE</td>
+<td align="right">7584153620367540228</td>
+<td>USER</td>
+</tr>
+</tbody></table>
+<p>前四条，跑完 Flyway 就有了。后两条，按我项目当时的做法，留给普通用户注册的时候建。<code>blog:read</code> 跟 <code>READ</code> 也是两条不同的记录。</p>
+<p>我往上翻了一点儿，找 <code>rolePermissionRead</code> 是怎么来的。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">RolePermission</span> <span class="variable">rolePermissionRead</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">RolePermission</span>()</span><br><span class="line">        .setRoleId(roleId)</span><br><span class="line">        .setPermissionId(permissionRead.getId());</span><br></pre></td></tr></table></figure>
+
+<p><code>permissionRead</code> 又是哪儿来的？</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Long</span> <span class="variable">permissionReadId</span> <span class="operator">=</span> redisIdWorker.nextId(<span class="string">&quot;permission-read&quot;</span>);</span><br><span class="line"><span class="type">Permission</span> <span class="variable">permissionRead</span> <span class="operator">=</span> <span class="keyword">new</span> <span class="title class_">Permission</span>()</span><br><span class="line">        .setId(permissionReadId)</span><br><span class="line">        .setCode(<span class="string">&quot;READ&quot;</span>)</span><br><span class="line">        .setName(<span class="string">&quot;读&quot;</span>)</span><br><span class="line">        .setCreatedAt(now)</span><br><span class="line">        .setUpdatedAt(now);</span><br></pre></td></tr></table></figure>
+
+<p>刚 <code>new</code> 的。</p>
+<p>我还跑去看了下 <code>PermissionMapper.xml</code>，<code>id</code> 不为空，这个数就跟着一起插进去。表上写着 <code>AUTO_INCREMENT</code>，我自己倒是把号给人家发好了。</p>
+<p>接下来建了个 <code>WRITE</code>。然后是这么几行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">try</span>&#123;</span><br><span class="line">    permissionMapper.addOne(permissionRead);</span><br><span class="line">    permissionMapper.addOne(permissionWrite);</span><br><span class="line">&#125;<span class="keyword">catch</span> (DuplicateKeyException ignore)&#123;</span><br><span class="line">    <span class="comment">// 已绑定，忽略</span></span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>哎，这句注释怎么又出来了？</p>
+<p>我往回数了一下，刚才连续看了两个 <code>addOne</code>。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">permissionMapper.addOne       往权限表里插一条 READ</span><br><span class="line">rolePermissionMapper.addOne   给 USER 绑上这条 READ</span><br></pre></td></tr></table></figure>
+
+<p>上面那个 <code>catch</code> 写着「已绑定」。</p>
+<p><strong>我还没开始绑呢。</strong></p>
+<p>权限表里，除了 <code>id</code> 这个主键，另有这么一行。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">UNIQUE</span> KEY `uk_perm_code` (`code`)</span><br></pre></td></tr></table></figure>
+
+<p>乙来注册，我给 <code>READ</code> 重新领了个号。权限码还叫 <code>READ</code>，表里已经有了，往里插的时候 <code>code</code> 撞了。我给它接住，继续往下走。</p>
+<p>我现在手里这个 <code>permissionRead</code>，<code>getId()</code> 取出来的是谁？</p>
+<p>刚领的那个号。</p>
+<p>哪一句把它换成了表里那个 <code>7584153620367540227</code>？</p>
+<p>我从上面那个 <code>catch</code> 一直翻到下面那个 <code>try</code>。</p>
+<p>没有。</p>
+<h3 id="那个没插进去的-ID-到底是多少？"><a href="#那个没插进去的-ID-到底是多少？" class="headerlink" title="那个没插进去的 ID 到底是多少？"></a>那个没插进去的 ID 到底是多少？</h3><p>我也想把它贴出来，跟上面那个比一比。</p>
+<p>当时的异常日志里，SQL 长这样。我去掉点儿空格。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">INSERT INTO</span> `tb_role_permission` (permission_id, role_id)</span><br><span class="line"><span class="keyword">VALUES</span> (?, ?)</span><br></pre></td></tr></table></figure>
+
+<p>两个问号。</p>
+<p>要说我当时亲眼看见这俩问号里填的什么，那真没有。哪一个对象传了进来、有哪几个唯一键、最后是哪条外键把它挡回去了，这些能对上。乙那次新领的号，没把实参抓下来。</p>
+<p>算了，我重新给它发俩短的吧。</p>
+<p>写这篇的时候，我拿当时用的 MySQL 8.0.46 镜像，单独起了个断网的临时库。下面拿短号跑的 SQL，都在这个库里。把项目 V1 里用户、角色、权限和两张关联表的建表语句拎出来，只摆了一小组测试数据。</p>
+<p>就拿 <code>READ</code> 做实验。<code>USER</code> 的 ID 给个 1，库里已经有这么两行。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">tb_permission        id = 101, code = READ</span><br><span class="line">tb_role_permission   role_id = 1, permission_id = 101</span><br></pre></td></tr></table></figure>
+
+<p>我给第二个 <code>READ</code> 领个 201，插进去。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">INSERT INTO</span> tb_permission(id,code,name)</span><br><span class="line"><span class="keyword">VALUES</span>(<span class="number">201</span>,<span class="string">&#x27;READ&#x27;</span>,<span class="string">&#x27;test read&#x27;</span>);</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">ERROR 1062 (23000)</span><br><span class="line">Duplicate entry &#x27;READ&#x27; for key &#x27;tb_permission.uk_perm_code&#x27;</span><br></pre></td></tr></table></figure>
+
+<p>好，假装我刚才那个 <code>catch</code> 已经把这句接过去了。再单独跑下一句。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">INSERT INTO</span> tb_role_permission(permission_id,role_id)</span><br><span class="line"><span class="keyword">VALUES</span>(<span class="number">201</span>,<span class="number">1</span>);</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">ERROR 1452 (23000)</span><br><span class="line">Cannot add or update a child row: a foreign key constraint fails</span><br><span class="line">... CONSTRAINT `fk_rp_perm` FOREIGN KEY (`permission_id`)</span><br><span class="line">REFERENCES `tb_permission` (`id`) ON DELETE CASCADE</span><br></pre></td></tr></table></figure>
+
+<p>两个括号里，都是 <code>23000</code>。括号前头，一个 1062，一个 1452。</p>
+<p>所以我那两句一模一样的 <code>catch (DuplicateKeyException ignore)</code>，头一句能接住，后一句怎么没接住？</p>
+<p>我拿 <code>javap</code> 看了下项目里 Spring 6.1.5 的 <code>DuplicateKeyException</code>，把包名省掉。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">public</span> <span class="keyword">class</span> <span class="title class_">DuplicateKeyException</span> <span class="keyword">extends</span> <span class="title class_">DataIntegrityViolationException</span></span><br></pre></td></tr></table></figure>
+
+<p>继承关系往这边走的。原现场冒出来的就是后面那个 <code>DataIntegrityViolationException</code>，我在这儿接它的子类，哪儿接得住。</p>
+<p>我上面分开跑了两条 SQL，试的是数据库会在哪儿拒绝我。Spring 这边，老代码那次 500 的栈里抓到的是后一个错。第一个错怎么被接过去的，得对着代码看。</p>
+<p>得亏后一个没接住。要是再给我一句「已绑定，忽略」，这个 201 究竟绑给谁了？</p>
+<h3 id="再往上翻几行"><a href="#再往上翻几行" class="headerlink" title="再往上翻几行"></a>再往上翻几行</h3><p>我本来想好了，写到这儿就去改 <code>READ</code> 和 <code>WRITE</code>。</p>
+<p>结果看见我给 <code>USER</code> 这个角色领号的时候，干的也是这事。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">Long</span> <span class="variable">roleId</span> <span class="operator">=</span> redisIdWorker.nextId(<span class="string">&quot;role&quot;</span>);</span><br></pre></td></tr></table></figure>
+
+<p><code>USER</code> 可是跑完迁移就有的呀。那照我刚才这套说法，甲头一次注册，插用户跟角色那根线的时候就该出错了。还能轮到乙？</p>
+<p>再往下看。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">try</span> &#123;</span><br><span class="line">    roleMapper.addOne(role);</span><br><span class="line">&#125;<span class="keyword">catch</span> (DuplicateKeyException ignored)&#123;</span><br><span class="line">    <span class="comment">// 已存在，忽略</span></span><br><span class="line">&#125;</span><br><span class="line"></span><br><span class="line"><span class="comment">// 插入用户角色</span></span><br><span class="line">roleId = roleMapper.getIdByCode(RoleEnum.USER.getCode());</span><br></pre></td></tr></table></figure>
+
+<p>……</p>
+<p>我会啊。</p>
+<h2 id="这回我让第一个人就注册不了"><a href="#这回我让第一个人就注册不了" class="headerlink" title="这回我让第一个人就注册不了"></a>这回我让第一个人就注册不了</h2><p>前面还有个 <code>WRITE</code>，到现在一句话都没让它说。</p>
+<p>再看一遍我原来写的这两行。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">permissionMapper.addOne(permissionRead);</span><br><span class="line">permissionMapper.addOne(permissionWrite);</span><br></pre></td></tr></table></figure>
+
+<p>它俩住一个 <code>try</code>。</p>
+<p>要是 <code>READ</code> 撞了，下一句轮得到 <code>WRITE</code> 吗？</p>
+<p>我给 <code>UserRegistrationIT</code> 加了个带参数的测试。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@ParameterizedTest</span></span><br><span class="line"><span class="meta">@ValueSource(strings = &#123;&quot;READ&quot;, &quot;WRITE&quot;&#125;)</span></span><br><span class="line"><span class="keyword">void</span> <span class="title function_">existingPermissionIsPreservedAndTheOtherCreated</span><span class="params">(String existing)</span> <span class="keyword">throws</span> Exception &#123;</span><br><span class="line">    observer.update(<span class="string">&quot;INSERT INTO tb_permission(code,name) VALUES(?, &#x27;existing definition&#x27;)&quot;</span>, existing);</span><br><span class="line">    <span class="type">var</span> <span class="variable">original</span> <span class="operator">=</span> observer.queryForMap(<span class="string">&quot;SELECT * FROM tb_permission WHERE code=?&quot;</span>, existing);</span><br><span class="line">    success(login(<span class="number">1</span>));</span><br><span class="line">    verifyDatabase(<span class="number">1</span>);</span><br><span class="line">    assertThat(observer.queryForMap(<span class="string">&quot;SELECT * FROM tb_permission WHERE code=?&quot;</span>, existing)).isEqualTo(original);</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>两次各起各的库。一个人都还没注册。跑完迁移，我只往权限表里添一条定义，连它到 <code>USER</code> 的那根线都不给它添。</p>
+<p>继续用改之前的代码跑，去翻 Failsafe 留下来的 XML。</p>
+<table>
+<thead>
+<tr>
+<th>事先放进去的</th>
+<th>来注册的是谁</th>
+<th align="right">HTTP</th>
+<th>栈里指到哪一行</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>READ</td>
+<td>第一个人</td>
+<td align="right">500</td>
+<td>396</td>
+</tr>
+<tr>
+<td>WRITE</td>
+<td>第一个人</td>
+<td align="right">500</td>
+<td>397</td>
+</tr>
+</tbody></table>
+<p>我给这两行补个行号。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">396    rolePermissionMapper.addOne(rolePermissionRead);</span><br><span class="line">397    rolePermissionMapper.addOne(rolePermissionWrite);</span><br></pre></td></tr></table></figure>
+
+<p>这次看明白了。</p>
+<p>只放 <code>READ</code>。插 <code>READ</code> 撞了，跳出整个 <code>try</code>，<code>WRITE</code> 连插都没插。接下来拿着自己刚发的 <code>READ</code> 的号去绑，倒在 396。</p>
+<p>只放 <code>WRITE</code>。先插 <code>READ</code>，这回插进去了。再插 <code>WRITE</code> 撞了。走到 396 的时候 <code>READ</code> 真有这个号，过去了。走到 397，换成 <code>WRITE</code> 那个没插进去的号，倒了。</p>
+<p>两次实际报的都是 <code>fk_rp_perm</code>。中间怎么从一个 <code>try</code> 走到另一个 <code>try</code>，我是拿着栈里的行号，沿着旧代码走的。</p>
+<p>再看看标题。</p>
+<p>我把「第二个用户」给拿掉了，毛病还在。把库里预先放的那条权限从 <code>READ</code> 换成 <code>WRITE</code>，报错的位置就跟着它往下走了一行。</p>
+<h2 id="到了-397，前面插进去的那些呢？"><a href="#到了-397，前面插进去的那些呢？" class="headerlink" title="到了 397，前面插进去的那些呢？"></a>到了 397，前面插进去的那些呢？</h2><p>我挺喜欢这个只放 <code>WRITE</code> 的例子的。</p>
+<p>走到这里，用户插了，用户角色插了，<code>READ</code> 插了，<code>USER</code> 跟 <code>READ</code> 也绑了。</p>
+<p>现在告诉我最后一根线没绑上。</p>
+<p>回头看看第一现场，乙没留下来。谁给我收拾的？</p>
+<p>我回去找 <code>createUser</code> 头上的 <code>@Transactional</code>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> Users <span class="title function_">createUser</span><span class="params">(String phone, HttpServletRequest request)</span>&#123;</span><br></pre></td></tr></table></figure>
+
+<p>没有。</p>
+<p>再往外找。还记得刚才那段异常栈里，最下面那个 <code>loginByPhone</code> 吗？</p>
+<p>Controller 这儿拿的是 <code>ILoginService</code>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">return</span> Result.ok(loginService.loginByPhone(dto,request));</span><br></pre></td></tr></table></figure>
+
+<p>它调的这个方法上有。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="meta">@Transactional(rollbackFor = Exception.class)</span></span><br><span class="line"><span class="keyword">public</span> TokenPairVO <span class="title function_">loginByPhone</span><span class="params">(SmsLoginDTO dto, HttpServletRequest request)</span> &#123;</span><br></pre></td></tr></table></figure>
+
+<p>原始异常栈里能翻着 Spring 的 <code>TransactionInterceptor.invoke</code>。测试里我也专门检查了一下拿到的 Bean。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">assertThat(AopUtils.isAopProxy(app.getBean(ILoginService.class))).isTrue();</span><br></pre></td></tr></table></figure>
+
+<p>这次从外面进 <code>loginByPhone</code>，事务已经开了。里面调自己的私有方法，接着用这笔事务。</p>
+<p>可我刚才明明看见有两次插入报错。</p>
+<p>头一次撞唯一键，怎么还能走到 396？</p>
+<p>InnoDB 碰着这种重复键错误，回滚那条插入语句。Java 这边我又把这个异常接住了，方法接着往下跑。<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/innodb-error-handling.html">MySQL 手册里这一节</a>专门分了哪些错退一句，哪些错退整笔。</p>
+<p>后面外键失败，异常一路出了 <code>loginByPhone</code>。Spring 才给我把这笔数据库事务回滚了。等外头把 500 回给我，拿另一条连接去看，用户表里仍然只有原来那两位。</p>
+<h3 id="改完以后，我还专门留了个-500"><a href="#改完以后，我还专门留了个-500" class="headerlink" title="改完以后，我还专门留了个 500"></a>改完以后，我还专门留了个 500</h3><p>要证明最后一根线没绑上，前头那些也得跟着撤，我总不能指着那个只放 <code>WRITE</code> 的测试说，登录都没过，下面的断言你就当它过了吧。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">success(login(<span class="number">1</span>));</span><br><span class="line">verifyDatabase(<span class="number">1</span>);</span><br></pre></td></tr></table></figure>
+
+<p>头一句就断了。</p>
+<p>所以我另外写了一条。这次 <code>READ</code>、<code>WRITE</code> 都不预先放。隔离测试库里，专门给 <code>tb_role_permission</code> 安了个触发器。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">CREATE</span> <span class="keyword">TRIGGER</span> reject_write BEFORE <span class="keyword">INSERT</span> <span class="keyword">ON</span> tb_role_permission <span class="keyword">FOR</span> <span class="keyword">EACH</span> <span class="type">ROW</span></span><br><span class="line"><span class="keyword">BEGIN</span></span><br><span class="line">  IF <span class="keyword">EXISTS</span> (<span class="keyword">SELECT</span> <span class="number">1</span> <span class="keyword">FROM</span> tb_permission <span class="keyword">WHERE</span> id<span class="operator">=</span>NEW.permission_id <span class="keyword">AND</span> code<span class="operator">=</span><span class="string">&#x27;WRITE&#x27;</span>) <span class="keyword">THEN</span></span><br><span class="line">    SIGNAL <span class="keyword">SQLSTATE</span> <span class="string">&#x27;45000&#x27;</span> <span class="keyword">SET</span> MESSAGE_TEXT<span class="operator">=</span><span class="string">&#x27;isolated WRITE binding rejection&#x27;</span>;</span><br><span class="line">  <span class="keyword">END</span> IF;</span><br><span class="line"><span class="keyword">END</span></span><br></pre></td></tr></table></figure>
+
+<p>注意我这回卡在哪儿。</p>
+<p>我得先拿着 <code>NEW.permission_id</code>，上权限表里查出来这条权限真的叫 <code>WRITE</code>，我才肯给你报这个错。</p>
+<p><strong>上回这个 ID 查不着，给我报错了。这回我非要查得着，才给它报错。</strong></p>
+<p>改完以后，日志里还能摘出来这么两句。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">java.sql.SQLException: isolated WRITE binding rejection</span><br><span class="line">SIGNUP request=1 http=500</span><br></pre></td></tr></table></figure>
+
+<p>这次 500 是我写在断言里的。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">assertThat(login(<span class="number">1</span>)).isEqualTo(<span class="keyword">new</span> <span class="title class_">Outcome</span>(<span class="number">500</span>, <span class="number">0</span>, <span class="literal">false</span>));</span><br><span class="line">assertThat(count(<span class="string">&quot;tb_users&quot;</span>)).isZero();</span><br><span class="line">assertThat(count(<span class="string">&quot;tb_user_role&quot;</span>)).isZero();</span><br><span class="line">assertThat(count(<span class="string">&quot;tb_permission WHERE code IN (&#x27;READ&#x27;,&#x27;WRITE&#x27;)&quot;</span>)).isZero();</span><br><span class="line">assertThat(grants()).isEqualTo(seeded);</span><br><span class="line">assertThat(redis.keys(REFRESH_KEY.formatted(<span class="string">&quot;*&quot;</span>))).isEmpty();</span><br></pre></td></tr></table></figure>
+
+<p>用另一个 <code>DriverManagerDataSource</code> 连进去查。用户 0，用户角色 0，新增的两条权限一条也没留下。把角色、权限码、权限 ID 连起来排好，跟注册前的 18 条逐条比，一样。</p>
+<p>响应里两种登录凭据都是空的，Redis 里也没多出来刷新会话。</p>
+<p>这个测试，改之前就能过。</p>
+<h3 id="那验证码退给我了没？"><a href="#那验证码退给我了没？" class="headerlink" title="那验证码退给我了没？"></a>那验证码退给我了没？</h3><p>我翻了一下 <code>loginByPhone</code> 里面这几句的顺序。中间的注释省了。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">validateCodeWithLua(dto);</span><br><span class="line"></span><br><span class="line">Map&lt;String, Object&gt; map = createUserAndGenerateTokens(dto, request);</span><br><span class="line"></span><br><span class="line">loginUtils.afterCommit(()-&gt;saveRefreshToken((Users) map.get(<span class="string">&quot;user&quot;</span>), dto,(String) map.get(<span class="string">&quot;tokenId&quot;</span>), (String) map.get(<span class="string">&quot;role&quot;</span>)));</span><br></pre></td></tr></table></figure>
+
+<p>刷新会话排在数据库提交以后。这回连中间那句都没走完。</p>
+<p>那第一句呢？</p>
+<figure class="highlight lua"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">data[<span class="string">&#x27;used&#x27;</span>] = <span class="literal">true</span></span><br><span class="line">redis.call(<span class="string">&#x27;SET&#x27;</span>, codeKey, cjson.encode(data))</span><br></pre></td></tr></table></figure>
+
+<p>这两句在 Redis 里早就跑过去了。MySQL 给我回滚用户的时候，管不着它。前面找 Redis 领过的那些 ID，也没给它倒着数回去。</p>
+<p>所以，<code>tb_users</code> 是空的，刷新会话也是空的。我可没说 Redis 回到了点登录之前。</p>
+<p>原来那次 500，我没把同一个验证码掏出来再试一遍。这里说的是代码的先后顺序。要重试，按流程重新拿验证码。</p>
+<h2 id="照着角色那儿，也查一下-ID，完事儿？"><a href="#照着角色那儿，也查一下-ID，完事儿？" class="headerlink" title="照着角色那儿，也查一下 ID，完事儿？"></a>照着角色那儿，也查一下 ID，完事儿？</h2><p>先把两句 <code>addOne</code> 拆了。<code>READ</code> 已经有了，关 <code>WRITE</code> 什么事儿。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">bindUserPermission(roleId, <span class="string">&quot;READ&quot;</span>, <span class="string">&quot;读&quot;</span>, now);</span><br><span class="line">bindUserPermission(roleId, <span class="string">&quot;WRITE&quot;</span>, <span class="string">&quot;写&quot;</span>, now);</span><br></pre></td></tr></table></figure>
+
+<p>每次就办一件。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">private</span> <span class="keyword">void</span> <span class="title function_">bindUserPermission</span><span class="params">(Long roleId, String code, String name, LocalDateTime now)</span> &#123;</span><br><span class="line">    <span class="comment">// 按手机号查询时可能已经建立了旧快照。当前读才能看到上一个注册事务提交的权限。</span></span><br><span class="line">    <span class="type">Long</span> <span class="variable">id</span> <span class="operator">=</span> permissionMapper.lockIdByCode(code);</span><br><span class="line">    <span class="keyword">if</span> (id == <span class="literal">null</span>) &#123;</span><br><span class="line">        id = redisIdWorker.nextId(<span class="string">&quot;permission-&quot;</span> + code.toLowerCase(Locale.ROOT));</span><br><span class="line">        permissionMapper.addOne(<span class="keyword">new</span> <span class="title class_">Permission</span>().setId(id).setCode(code).setName(name)</span><br><span class="line">                .setCreatedAt(now).setUpdatedAt(now));</span><br><span class="line">    &#125;</span><br><span class="line">    rolePermissionMapper.addOne(<span class="keyword">new</span> <span class="title class_">RolePermission</span>().setRoleId(roleId).setPermissionId(id));</span><br><span class="line">&#125;</span><br></pre></td></tr></table></figure>
+
+<p>有，拿库里那个。没有，再领号，插进去。插失败了，异常往外走。反正不能再攥着个刚领的号当人家已经收下了。</p>
+<p>原先插用户、插角色、绑用户角色，各写了个 <code>catch (DuplicateKeyException ...)</code>，这回也都拿掉了。比方说用户表，除了手机号相关的唯一索引，还有个 <code>uk_uid</code>。光凭一句「键重复了」，我哪儿知道一定是这个手机号注册过了？</p>
+<p>正常的老用户，前面按手机号查着了，压根儿不进 <code>createUser</code>。</p>
+<p>那二月份我担心的那个呢？同一个新手机号，俩请求一块儿来。</p>
+<p>前面那段 Lua 里，按手机号设了个登录互斥，5 秒。验证码验过了，还给它记了个 <code>used = true</code>。</p>
+<p>可 Redis 数完了这 5 秒，MySQL 那边的事务就一定提交了？</p>
+<p>真撞上了用户表的唯一键，MySQL 会把这次插入拦下来。这版没再接住异常去捞个老用户回来，异常往外走，事务回滚。同一个手机号同时来注册，这回我没实测。</p>
+<p>那甲已经绑过的那一对，乙这回又拿着一模一样的 ID 来了呢？</p>
+<p><code>RolePermissionMapper.xml</code> 里，原来的 <code>INSERT</code> 后面加了一句。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">ON</span> DUPLICATE KEY <span class="keyword">UPDATE</span> permission_id <span class="operator">=</span> permission_id</span><br></pre></td></tr></table></figure>
+
+<p>好不容易写了个 <code>UPDATE</code>，把 <code>permission_id</code> 改成 <code>permission_id</code>。</p>
+<p>这个地方我敢这么写，得回去看前面那张关系表。它能撞的唯一键，只有 <code>(role_id, permission_id)</code> 这个联合主键。连俩 ID 都一样，正是我要的那根线。哪天给它加了别的唯一索引，这句也得跟着回头看。<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/insert-on-duplicate.html">MySQL 手册</a>里还真专门提到了这种情况。</p>
+<p>我还拿前面那俩短号试了下。只改绑关系的那条 <code>INSERT</code>，后头加上这句，分别跑一回。</p>
+<table>
+<thead>
+<tr>
+<th>再给角色 1 绑谁</th>
+<th>实际结果</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>那个没插进去的 201</td>
+<td>照样报 1452，<code>fk_rp_perm</code></td>
+</tr>
+<tr>
+<td>已经绑过的 101</td>
+<td>成功</td>
+</tr>
+</tbody></table>
+<p>最后查关系表，还是一行 <code>(1, 101)</code>。</p>
+<p>所以光往 XML 里添这一行，开头那位照样得吃个 500。</p>
+<h3 id="那你怎么又写回「先查再插」了？"><a href="#那你怎么又写回「先查再插」了？" class="headerlink" title="那你怎么又写回「先查再插」了？"></a>那你怎么又写回「先查再插」了？</h3><p>二月份那篇博客，我找了句自己写的话。</p>
+<blockquote>
+<p>所以这种「先查再插」在并发下必挂。</p>
+</blockquote>
+<p>好。</p>
+<p>现在我先按 <code>code</code> 查权限，没有我再插。怎么，过了十个月，就不怕两个人都查不到了？</p>
+<p>上面贴的那个方法里，我还没讲 <code>lockIdByCode</code>。</p>
+<p>而且我写了俩。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> id <span class="keyword">FROM</span> tb_role <span class="keyword">WHERE</span> code <span class="operator">=</span> #&#123;code&#125; <span class="keyword">AND</span> status <span class="operator">=</span> <span class="number">1</span> <span class="keyword">FOR</span> <span class="keyword">UPDATE</span></span><br></pre></td></tr></table></figure>
+
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> id <span class="keyword">FROM</span> tb_permission <span class="keyword">WHERE</span> code <span class="operator">=</span> #&#123;code&#125; <span class="keyword">FOR</span> <span class="keyword">UPDATE</span></span><br></pre></td></tr></table></figure>
+
+<p>头一句，插完新用户、写用户角色关系之前就跑了。拿的是所有新注册的普通用户都得用的那一行 <code>USER</code>。这套全新初始化的库里，早给它备好了。</p>
+<p><code>tb_role</code> 的 <code>code</code> 上有个唯一索引，叫 <code>uk_role_code</code>。我还特意往下翻了几行。要是没查着启用的 <code>USER</code>，底下还留了个分支，重新领个号，试着插一条。这个分支我只看了代码，这回没跑到。</p>
+<p>两个人可以各自插自己的用户。到了这儿，甲用 <code>FOR UPDATE</code> 拿了 <code>USER</code> 这一行的排他锁，乙就得等。</p>
+<p>甲照着 <code>READ</code>、<code>WRITE</code> 这个顺序办完，从 <code>createUser</code> 里出来了。乙能往下走了吧？</p>
+<p>还得等。</p>
+<p>我那个 <code>@Transactional</code> 写在外头的 <code>loginByPhone</code> 上呢。甲后面还得查角色、更新登录信息、生成 Token。等这笔事务提交了，锁才松开。前面那个往 Redis 里存刷新会话的 <code>afterCommit</code>，乙倒不用等它跑完。</p>
+<p>这下我又有个问题。</p>
+<p><strong>我都让乙等到甲提交完了。下面查权限那句，普普通通查一下，还查不着吗？</strong></p>
+<h3 id="我把-FOR-UPDATE-加上，又给它删了"><a href="#我把-FOR-UPDATE-加上，又给它删了" class="headerlink" title="我把 FOR UPDATE 加上，又给它删了"></a>我把 FOR UPDATE 加上，又给它删了</h3><p>拿刚才那个小库，把我怎么往里放的 101 也交代一下。</p>
+<p>两条连接，MySQL 8.0.46，隔离级别 <code>REPEATABLE READ</code>。先放好角色 <code>USER</code>，这时候还没有 <code>READ</code>。我让乙先来。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 乙，连接 10</span></span><br><span class="line"><span class="keyword">START</span> TRANSACTION;</span><br><span class="line"><span class="keyword">SELECT</span> <span class="operator">*</span> <span class="keyword">FROM</span> tb_users <span class="keyword">WHERE</span> phone <span class="operator">=</span> <span class="string">&#x27;B&#x27;</span> <span class="keyword">AND</span> status <span class="keyword">IN</span> (<span class="number">1</span>,<span class="number">3</span>);</span><br></pre></td></tr></table></figure>
+
+<p><code>B</code> 是我在实验里随便填的占位符。这一句查完，0 行。乙先停在这儿，事务别提交。</p>
+<p>然后让甲进来。甲是连接 11，插自己的用户，锁 <code>USER</code>，绑用户角色，把 <code>READ</code> 和那根线插进去，提交。我只拿了一个权限试。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">-- 甲这个事务的最后几句</span></span><br><span class="line"><span class="keyword">INSERT INTO</span> tb_permission(id,code,name) <span class="keyword">VALUES</span>(<span class="number">101</span>,<span class="string">&#x27;READ&#x27;</span>,<span class="string">&#x27;test read&#x27;</span>);</span><br><span class="line"><span class="keyword">INSERT INTO</span> tb_role_permission (permission_id,role_id) <span class="keyword">VALUES</span>(<span class="number">101</span>,<span class="number">1</span>);</span><br><span class="line"><span class="keyword">COMMIT</span>;</span><br></pre></td></tr></table></figure>
+
+<p>甲自己再查，<code>(1, 101)</code> 已经在了。</p>
+<p>再换回乙。插乙的用户，也拿到 <code>USER</code> 这行的锁，查回来 <code>role_id</code> 是 1，用户角色也绑了。</p>
+<p>接着，<strong>同一条连接，同一笔事务</strong>，挨着跑下面三句。</p>
+<figure class="highlight sql"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line"><span class="keyword">SELECT</span> id <span class="keyword">FROM</span> tb_permission <span class="keyword">WHERE</span> code<span class="operator">=</span><span class="string">&#x27;READ&#x27;</span>;</span><br><span class="line"><span class="keyword">SELECT</span> id <span class="keyword">FROM</span> tb_permission <span class="keyword">WHERE</span> code<span class="operator">=</span><span class="string">&#x27;READ&#x27;</span> <span class="keyword">FOR</span> <span class="keyword">UPDATE</span>;</span><br><span class="line"><span class="keyword">SELECT</span> id <span class="keyword">FROM</span> tb_permission <span class="keyword">WHERE</span> code<span class="operator">=</span><span class="string">&#x27;READ&#x27;</span>;</span><br></pre></td></tr></table></figure>
+
+<table>
+<thead>
+<tr>
+<th>连接 10</th>
+<th>查着什么了</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一句</td>
+<td>0 行</td>
+</tr>
+<tr>
+<td>第二句</td>
+<td>101</td>
+</tr>
+<tr>
+<td>第三句</td>
+<td>0 行</td>
+</tr>
+</tbody></table>
+<p>……</p>
+<p>我真没删。</p>
+<p>而且我这回连「锁到底等没等够」都不用猜。甲提交了以后，我才让乙接着跑的。</p>
+<p>乙头一回普通查询是什么时候？</p>
+<p>往上翻。那句拿 <code>B</code> 查手机号的。</p>
+<p>查的是用户表，跟权限表连个 <code>JOIN</code> 都没有。我还特意查了个空。</p>
+<p>可在这笔 <code>REPEATABLE READ</code> 事务里，第一次<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/innodb-consistent-read.html">一致性读</a>已经把快照定下来了。那时候甲还没进来呢。乙再普通地查权限表，沿用的还是这份快照。</p>
+<p>中间那句带 <code>FOR UPDATE</code>，做的是<a target="_blank" rel="noopener" href="https://dev.mysql.com/doc/refman/8.0/en/innodb-locking-reads.html">锁定读</a>，能读到甲刚提交的 101。然后我把 <code>FOR UPDATE</code> 一删，它又接着看原来那份快照了。</p>
+<p>「等他提交完了再查」，这句话我以前说得还挺顺口。现在还得多问一句。</p>
+<p>拿哪种 <code>SELECT</code> 查？</p>
+<p>这三句，是写博客的时候另外摆的两条连接。开头那两位差着六分多钟，我可没让乙从甲注册之前一直开着个事务等上篇那六单跑完。那次只要前一个人已经把权限建好了，后一个人就能撞上。旧代码拿权限 ID 的地方连一句 <code>SELECT</code> 都没写。</p>
+<h2 id="这回终于真让他们一块儿来了"><a href="#这回终于真让他们一块儿来了" class="headerlink" title="这回终于真让他们一块儿来了"></a>这回终于真让他们一块儿来了</h2><p>先把刚才那俩只放了一条权限就能让我栽跟头的库，按原样重新准备一遍。</p>
+<p>我故意给预先插进去的那条起了个名字，叫 <code>existing definition</code>。前面不是还有个 <code>.setName(&quot;读&quot;)</code>、<code>.setName(&quot;写&quot;)</code> 吗？我想看看它会不会顺手给我改了。</p>
+<p>改完头一轮，注册测试打印的授权关系里，我摘出这两列 ID。</p>
+<table>
+<thead>
+<tr>
+<th>注册前只放了</th>
+<th align="right">注册后 READ 的 ID</th>
+<th align="right">注册后 WRITE 的 ID</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>READ</td>
+<td align="right"><strong>10</strong></td>
+<td align="right">7584171611985543170</td>
+</tr>
+<tr>
+<td>WRITE</td>
+<td align="right">7584171642050314242</td>
+<td align="right"><strong>10</strong></td>
+</tr>
+</tbody></table>
+<p>两套新库，种子权限各有 9 条。我预先放进去的那一条，两边都分到了 10。</p>
+<p>10 跟着我放进去的那条权限走。新建的那一条才去找 Redis 领了号。预先那一行，连同我给它起的怪名字，<code>SELECT *</code> 拿出来跟之前逐列比，没改。</p>
+<p>再换一组，什么都不提前放。三个人挨个儿注册。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">SIGNUP request=1 http=200</span><br><span class="line">SIGNUP request=2 http=200</span><br><span class="line">SIGNUP request=3 http=200</span><br></pre></td></tr></table></figure>
+
+<p>头一个人注册完，我把所有角色的授权关系存了一份，等第三个注册完了再去比。</p>
+<table>
+<thead>
+<tr>
+<th>这一组</th>
+<th align="right">用户</th>
+<th align="right">用户角色关系</th>
+<th align="right">角色权限关系</th>
+<th align="right">USER 绑的 READ</th>
+<th align="right">USER 绑的 WRITE</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>第一个注册完</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">20</td>
+<td align="right">7584171676410052610</td>
+<td align="right">7584171676410052611</td>
+</tr>
+<tr>
+<td>第三个注册完</td>
+<td align="right">3</td>
+<td align="right">3</td>
+<td align="right">20</td>
+<td align="right">7584171676410052610</td>
+<td align="right">7584171676410052611</td>
+</tr>
+</tbody></table>
+<p>我怕它偷偷给我换了号，凑够 20 条就回来交差。断言是这么写的。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="type">var</span> <span class="variable">original</span> <span class="operator">=</span> grants();</span><br><span class="line">assertThat(success(login(<span class="number">2</span>))).isNotEqualTo(first);</span><br><span class="line">success(login(<span class="number">3</span>));</span><br><span class="line">verifyDatabase(<span class="number">3</span>);</span><br><span class="line">assertThat(grants()).isEqualTo(original);</span><br></pre></td></tr></table></figure>
+
+<p><code>grants()</code> 里查的是角色码、权限码、权限 ID，排好序，二十条一起比。</p>
+<p>再换一组。六个不同的手机号，六个线程，拿个 <code>CyclicBarrier</code>，凑齐了一块儿往下跑。等大家到齐，最多 10 秒。每个 <code>Future</code> 的结果挨个儿取，每次取最多等 30 秒。</p>
+<p>我把改之前和改完头一轮的日志，按请求编号排了一下。</p>
+<table>
+<thead>
+<tr>
+<th>请求编号</th>
+<th align="right">1</th>
+<th align="right">2</th>
+<th align="right">3</th>
+<th align="right">4</th>
+<th align="right">5</th>
+<th align="right">6</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>改之前</td>
+<td align="right">500</td>
+<td align="right">500</td>
+<td align="right">500</td>
+<td align="right">200</td>
+<td align="right">500</td>
+<td align="right">500</td>
+</tr>
+<tr>
+<td>改完</td>
+<td align="right">200</td>
+<td align="right">200</td>
+<td align="right">200</td>
+<td align="right">200</td>
+<td align="right">200</td>
+<td align="right">200</td>
+</tr>
+</tbody></table>
+<p>好嘛，原来那一轮，连第一个人都轮不到 1 号当（笑）。</p>
+<p>六个 200，拆出来六个不同的用户 ID。签名、<code>USER</code> 角色、手机号对应的数据库 ID 和刷新会话都验了。再查库，六个用户，六条用户角色关系。</p>
+<p>右边呢？</p>
+<p>还是 20 条。</p>
+<p>这里我拿一行共享的 <code>USER</code>，让不同新用户注册的时候也得排一会儿队。六个人都能办完，跟一秒能办多少人，是两个问题。同一个手机号同时来六次，也没拿这组数据替它答。</p>
+<h2 id="这次实际测到了哪儿"><a href="#这次实际测到了哪儿" class="headerlink" title="这次实际测到了哪儿"></a>这次实际测到了哪儿</h2><p>最早那个 500，出在 CouponFlow 最终验收，单独记了个 P1。用的是完整应用、实际 HTTP、本地模拟短信和合成用户。没接真实短信，也没拿真实用户试。</p>
+<p>后面那组 <code>UserRegistrationIT</code>，我把同一份测试放到改之前的 <code>59ceb7e</code> 上跑了一遍。修复提交是 <code>2d16556</code>。</p>
+<table>
+<thead>
+<tr>
+<th>注册测试</th>
+<th>改之前</th>
+<th>改完</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>三人挨个儿来</td>
+<td>第二位 500，第三位没跑到</td>
+<td>通过</td>
+</tr>
+<tr>
+<td>先放 READ</td>
+<td>396 行，500</td>
+<td>通过</td>
+</tr>
+<tr>
+<td>先放 WRITE</td>
+<td>397 行，500</td>
+<td>通过</td>
+</tr>
+<tr>
+<td>同一个人等登录互斥过期，再登一遍</td>
+<td>通过</td>
+<td>通过</td>
+</tr>
+<tr>
+<td>六个不同的人一块儿来</td>
+<td>1 个 200，5 个 500</td>
+<td>通过</td>
+</tr>
+<tr>
+<td>故意拒绝 WRITE 绑定，检查回滚</td>
+<td>通过</td>
+<td>通过</td>
+</tr>
+</tbody></table>
+<p>这六项各自起 MySQL 和 Redis。测试自己在 Redis 里备验证码，走 MockMvc 调 Controller，校验的 Lua、Spring 事务、MyBatis、数据库外键都真的跑。开头那两次 HTTP 则是完整应用在端口上接的。</p>
+<p>要是去翻当时那轮 Maven 结果，会看见改之前过了 6 条，挂了 4 条。里面还有 4 条调度测试。单拎注册出来，改之前 2&#x2F;6，改完 6&#x2F;6。</p>
+<p>最终那版 <code>91a1a47</code>，联合专项 370 条、全量 696 条、独立克隆专项 171 条里，这六项都过了。还是六项。没给自己凑个十八项出来。</p>
+<p>原来给 <code>USER</code> 初始化 <code>READ</code>、<code>WRITE</code> 的规矩留着。两个管理员角色的授权关系没加。完整应用里拿普通用户去建 Agent 案子、去审批，也都吃了 403。</p>
+<h2 id="面试的时候要是问到这个"><a href="#面试的时候要是问到这个" class="headerlink" title="面试的时候要是问到这个"></a>面试的时候要是问到这个</h2><blockquote>
+<p>我碰到过一个注册问题，两个不同手机号顺着注册，第二个就报外键错误。我先看报错的表，发现出错的是角色绑权限。这份权限所有普通用户共用。旧代码提前生成了权限 ID，插入时权限码重复，接住异常以后，仍然拿没落库的新 ID 去绑角色。我把两个权限拆开处理，在注册事务里先锁共享角色，按权限码做当前读，复用真实 ID，缺的才建。关系表按联合主键幂等写入。除了测并发注册，我还让数据库在最后一条绑定上主动报错，从独立连接检查前面的写入都回滚了。Redis 已经消费掉的验证码，得另算。</p>
+</blockquote>
+<h2 id="收束"><a href="#收束" class="headerlink" title="收束"></a>收束</h2><p>我后来把二月份那篇四十来行的博客，从头到尾又看了一遍。</p>
+<p>里面有一句话，原样摘过来。</p>
+<blockquote>
+<p>DuplicateKeyException: 查已有user，直接用</p>
+</blockquote>
+<p>这个 <code>user</code>，我当时还知道去查。</p>
+<p>写到 <code>role</code> 的时候，我也记得去查。</p>
+<p>再往下写到 <code>permission</code>。</p>
+<figure class="highlight java"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// 已绑定，忽略</span></span><br></pre></td></tr></table></figure>
+
+<p>二月份的我，在「直接用」前面，还给我留了三个字。</p>
+<p><strong>查已有。</strong></p>
+<p>这么短一句笔记，我偏偏把这三个字给忽略了。</p>
+<hr>
+<p>对了，开头那个叫 <code>crash</code> 的文件夹。</p>
+<p>后来注册修完，我又去做了一回。中间还让一个写错了导入的 Python 脚本绊了一跤。等我真把请求发出去，用的是新用户，新券，<code>843012</code>。</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">exit = 76</span><br></pre></td></tr></table></figure>
+
+<p>终于轮到 Java 死了。</p>
+<p>Redis 库存 10 变 9，数据库里没查到这笔预约。第四篇那次实验，到这儿才算接上。那一份库存还占着。</p>
+<p>再说回上一篇那几张付了钱、发了券的订单。验券发给谁了，我老要去预约表里翻一列，叫 <code>instance_id</code>。</p>
+<p>我做数据库迁移验收的时候，另外起了个库。53 个版本跑完，把这列改了个名字，叫 <code>previous_instance_id</code>。</p>
+<p>再去问 Flyway，校验过得了吗？</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">PASS</span><br></pre></td></tr></table></figure>
+
+      
+
+
+      
+
+    </div>
+
+
+    
+    
+    
+
+    <footer class="post-footer">
+        <div class="post-eof"></div>
+      
+    </footer>
+  </article>
+</div>
+
+
+
 
     
 
@@ -6030,299 +6665,6 @@
 </tbody></table>
 <p>回头看，BFS 最后被我删掉了，但它不是白写的：它带来了「从中间往外」这个访问顺序。正是这个顺序让每一侧的上界单调不增，整侧剪枝才成立——如果按 <code>0-&gt;n-1</code> 顺序遍历，上界是先升后降的，就没法这么剪。</p>
 <p>再往大看，这道题的几种解法其实对应着不同的优化思路：DP 是把所有区间全算一遍；中心扩展利用了状态链「一旦失败、外层全失败」的提前终止；双指针上界剪枝是「证明剩下状态不值得搜，直接跳过」；而马拉车是「复用已经算过的镜像信息」，把时间真正压到 O(n)。</p>
-
-      
-
-
-      
-
-    </div>
-
-
-    
-    
-    
-
-    <footer class="post-footer">
-        <div class="post-eof"></div>
-      
-    </footer>
-  </article>
-</div>
-
-
-
-
-    
-
-
-<div class="post-block">
-  
-  
-
-  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="">
-    <link itemprop="mainEntityOfPage" href="https://sajlle.github.io/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/">
-
-    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
-      <meta itemprop="image" content="/images/avatar-code-illustration-2026.webp">
-      <meta itemprop="name" content="之瑞">
-    </span>
-
-    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
-      <meta itemprop="name" content="节点人生">
-      <meta itemprop="description" content="之瑞的个人博客，记录 Java、Spring Boot、Redis、RabbitMQ、AI Agent 工程实践、问题复盘与生活观察。">
-    </span>
-
-    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
-      <meta itemprop="name" content=" | 节点人生">
-      <meta itemprop="description" content="">
-    </span>
-      <header class="post-header">
-        <h2 class="post-title" itemprop="name headline">
-          <a href="/2026/12/16/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E8%BF%98%E6%B2%A1%E5%90%83%E9%A5%AD%EF%BC%8C%E9%A1%BA%E6%89%8B%E5%86%99%E5%86%99Agent%E7%9A%84%E6%8B%9B%E8%81%98%E9%A3%8E%E5%90%91/" class="post-title-link" itemprop="url">日常记录｜还没吃饭，顺手写写Agent的招聘风向</a>
-        </h2>
-
-        <div class="post-meta-container">
-          <div class="post-meta">
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-calendar"></i>
-      </span>
-      <span class="post-meta-item-text">发表于</span>
-
-      <time title="创建时间：2026-12-16 12:19:56" itemprop="dateCreated datePublished" datetime="2026-12-16T12:19:56+00:00">2026-12-16 12:19:56</time>
-    </span>
-    <span class="post-meta-item">
-      <span class="post-meta-item-icon">
-        <i class="far fa-folder"></i>
-      </span>
-      <span class="post-meta-item-text">分类于</span>
-        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
-          <a href="/categories/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95/" itemprop="url" rel="index"><span itemprop="name">日常记录</span></a>
-        </span>
-    </span>
-
-  
-  
-</div>
-
-        </div>
-      </header>
-
-    
-    
-    
-    <div class="post-body" itemprop="articleBody">
-          <h3 id="上半年和下半年招聘风向差别"><a href="#上半年和下半年招聘风向差别" class="headerlink" title="上半年和下半年招聘风向差别"></a>上半年和下半年招聘风向差别</h3><p>这篇主要基于我个人上半年的投递和面试经历，所以姑且算是一个求职者的市场观察，供参考。<br>这周风向看了下，企业开始明确招聘：</p>
-<ul>
-<li>专门做 Agent Harness 的工程师</li>
-<li>专门做 Agent Eval 的工程师</li>
-<li>专门做 Agent 稳定性和风险治理的工程师</li>
-<li>专门做大模型调用网关和流量治理的后端工程师</li>
-</ul>
-<p>Agent 已经不只是一个新应用方向，而是在逐渐形成自己的工程基础设施岗位体系。</p>
-<p>跟上半年的招聘风向差别不小。<br>上半年我投简历，会调用 API，写 Prompt，接 RAG，配置 Tool，大概就能把自己包装成 Agent 工程师卖出去。<br>现在一个人简历如果写：</p>
-<figure class="highlight markdown"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line"><span class="bullet">-</span> 熟悉 OpenAI API</span><br><span class="line"><span class="bullet">-</span> 熟悉 Prompt Engineering</span><br><span class="line"><span class="bullet">-</span> 使用 LangChain</span><br><span class="line"><span class="bullet">-</span> 做过 RAG</span><br><span class="line"><span class="bullet">-</span> 熟悉 Function Calling</span><br></pre></td></tr></table></figure>
-<p>然后宣称自己是 Agent 工程师，大概越来越难以说服面试官了。</p>
-<h3 id="JD-关键词的变化"><a href="#JD-关键词的变化" class="headerlink" title="JD 关键词的变化"></a>JD 关键词的变化</h3><p>到了现在，我观察到的招聘要求明显细化了。</p>
-<p>上半年招聘 JD 反复提及的关键词有：</p>
-<ul>
-<li>RAG &#x2F; 知识库</li>
-<li>生产级软件工程</li>
-<li>Tool Calling &#x2F; MCP</li>
-<li>多 Agent &#x2F; 工作流编排</li>
-<li>Eval &#x2F; 可观测性</li>
-<li>安全与治理</li>
-</ul>
-<p>关键词虽然当时也都在，但至少从我上半年的经历来看，部分岗位只要能说出技术名词、跑过 Demo，就已经有机会进入下一轮面试了。</p>
-<table>
-<thead>
-<tr>
-<th>维度</th>
-<th>上半年</th>
-<th>现在</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>API</td>
-<td>接入模型服务</td>
-<td>多模型路由、网关、配额、流式调用</td>
-</tr>
-<tr>
-<td>Tool</td>
-<td>Function Calling</td>
-<td>权限、幂等、副作用、执行恢复</td>
-</tr>
-<tr>
-<td>Workflow</td>
-<td>LangGraph、Multi-Agent</td>
-<td>Agent Loop、Checkpoint、Durable Execution</td>
-</tr>
-<tr>
-<td>Eval</td>
-<td>成功率和准确率</td>
-<td>Judge Calibration、Trajectory Eval、Holdout</td>
-</tr>
-<tr>
-<td>Observability</td>
-<td>日志、Tracing</td>
-<td>Failure Attribution、Trace Replay、SLO</td>
-</tr>
-<tr>
-<td>Security</td>
-<td>Prompt Injection</td>
-<td>间接注入、沙箱、最小权限、审计</td>
-</tr>
-<tr>
-<td>项目经验</td>
-<td>做过 Agent Demo</td>
-<td>故障复现、回归证据、线上指标</td>
-</tr>
-</tbody></table>
-<p>我的体感是，上半年知道技术名词、能把东西跑起来，还有不少机会。到了年底，越来越多的岗位开始追问，你能不能解决这些名词背后的工程问题。</p>
-<h3 id="几个明显升级点"><a href="#几个明显升级点" class="headerlink" title="几个明显升级点"></a>几个明显升级点</h3><h4 id="1-从接通模型，升级到负责执行系统"><a href="#1-从接通模型，升级到负责执行系统" class="headerlink" title="1. 从接通模型，升级到负责执行系统"></a>1. 从接通模型，升级到负责执行系统</h4><p>上半年，一个典型的 Agent 应用开发者可能需要：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line">用户请求</span><br><span class="line">  ↓</span><br><span class="line">LLM API</span><br><span class="line">  ↓</span><br><span class="line">RAG</span><br><span class="line">  ↓</span><br><span class="line">Tool Calling</span><br><span class="line">  ↓</span><br><span class="line">返回结果</span><br></pre></td></tr></table></figure>
-
-<p>年底，Harness 岗位已经要求（关于 Harness 本身，前几天我也写过一篇 <a href="/2026/12/11/%E6%97%A5%E5%B8%B8%E8%AE%B0%E5%BD%95%EF%BD%9C%E6%89%8B%E6%90%93Harness%E6%9C%89%E6%97%A0%E5%BF%85%E8%A6%81%EF%BC%9F%E4%BB%A5%E5%90%8E%E5%AE%83%E4%BC%9A%E7%BB%84%E4%BB%B6%E5%8C%96%E5%90%97%EF%BC%9F/" title="日常记录｜手搓Harness有无必要？以后它会组件化吗？">日常记录｜手搓Harness有无必要？以后它会组件化吗？</a>）：</p>
-<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br><span class="line">14</span><br><span class="line">15</span><br><span class="line">16</span><br><span class="line">17</span><br></pre></td><td class="code"><pre><span class="line">任务创建</span><br><span class="line">  ↓</span><br><span class="line">状态管理</span><br><span class="line">  ↓</span><br><span class="line">Agent Loop</span><br><span class="line">  ↓</span><br><span class="line">Context / Memory</span><br><span class="line">  ↓</span><br><span class="line">Tool 权限检查</span><br><span class="line">  ↓</span><br><span class="line">执行与副作用控制</span><br><span class="line">  ↓</span><br><span class="line">Checkpoint / Retry</span><br><span class="line">  ↓</span><br><span class="line">结果验证</span><br><span class="line">  ↓</span><br><span class="line">Trace / Eval</span><br></pre></td></tr></table></figure>
-
-<p>比如腾讯的 Harness Engineer 招聘，已经明确要求：</p>
-<ul>
-<li>Agent Loop 调度</li>
-<li>Tool &#x2F; Skill 注册</li>
-<li>长任务状态持久化</li>
-<li>Checkpoint 恢复</li>
-<li>沙箱和权限</li>
-<li>全链路 Span</li>
-<li>离线 Benchmark、在线 A&#x2F;B</li>
-<li>Trace 回放和失败样本最小复现</li>
-</ul>
-<p>这已经是一个完整的基础设施研发岗位。</p>
-<h4 id="2-从测试-Agent，升级到测试评测体系本身"><a href="#2-从测试-Agent，升级到测试评测体系本身" class="headerlink" title="2. 从测试 Agent，升级到测试评测体系本身"></a>2. 从测试 Agent，升级到测试评测体系本身</h4><p>以前只需要讲：</p>
-<blockquote>
-<p>我的 Agent 在测试集上成功率 90%</p>
-</blockquote>
-<p>现在需要继续回答：</p>
-<ul>
-<li>测试集是不是有代表性？</li>
-<li>Judge 是不是有系统性偏差？</li>
-<li>是否存在测试集过拟合？</li>
-<li>线上 Bad Case 能不能回流？</li>
-<li>修复前后的差异是否具备统计意义？</li>
-<li>是否有独立的 Holdout 集？</li>
-</ul>
-<p>这些更接近实验设计、统计推断和软件质量工程的交叉领域。</p>
-<h4 id="3-从功能正确，升级到生产风险可控"><a href="#3-从功能正确，升级到生产风险可控" class="headerlink" title="3. 从功能正确，升级到生产风险可控"></a>3. 从功能正确，升级到生产风险可控</h4><p>12 月 8 日更新的蚂蚁国际稳定性工程师岗位，可以拎出来讲。<br>它要求：</p>
-<ul>
-<li>Agent 行为监控</li>
-<li>异常监测与攻防</li>
-<li>混沌工程</li>
-<li>故障演练</li>
-<li>SLO &#x2F; SLA</li>
-<li>根因分析</li>
-<li>自动化自愈</li>
-<li>风险回归验证</li>
-</ul>
-<p>这说明已经有企业不满足于 Agent 能完成任务，而是要有人能负责它运行时的风险。</p>
-<h3 id="Agent-岗的能力分界线在哪？"><a href="#Agent-岗的能力分界线在哪？" class="headerlink" title="Agent 岗的能力分界线在哪？"></a>Agent 岗的能力分界线在哪？</h3><p>大概是越接近企业必须承担的生产责任，越容易形成长期、难以替代的技术价值。</p>
-<p>Agent 岗可以划分成下面几个：</p>
-<ul>
-<li>API 集成开发（API、Prompt、RAG、工作流），特点是快速交付应用</li>
-<li>Agent 应用工程（Tool、Context、Memory、业务集成），特点是负责业务功能</li>
-<li>Agent Runtime（状态、执行、恢复、权限），特点是负责执行的基础设施</li>
-<li>Agent Eval（评测、归因、回放、统计验证），特点是负责质量证明</li>
-<li>Agent Reliability（SLO、安全、故障治理、自愈），特点是负责生产风险</li>
-<li>Agent Infra（沙箱、调度、推理、资源隔离），特点是负责底层平台</li>
-</ul>
-<p>这些能力里，API 集成可以逐渐被 SDK、平台和自动化工具标准化。</p>
-<p>但是企业不会因为有了一个 SDK，就自动解决：</p>
-<ul>
-<li>重复退款</li>
-<li>状态漂移</li>
-<li>Agent 越权</li>
-<li>长任务中断</li>
-<li>评测失真</li>
-<li>线上故障归因</li>
-</ul>
-<p>那这就意味着 API 集成岗位一定会消失吗？其实也未必。<br>它仍然有市场，尤其是中小企业的 AI 应用、行业交付、内部效率工具等等。</p>
-<p>但是可能会出现分化：</p>
-<ul>
-<li>一些企业需要大量快速集成开发者</li>
-<li>一些企业开始建立专业的 Runtime、Eval、Reliability 团队</li>
-</ul>
-<p>两类岗位的能力要求、薪资空间，以及后续发展路径，差距可能会越来越大。</p>
-<h3 id="既然如此，哪些岗位值得挪？怎么挪？"><a href="#既然如此，哪些岗位值得挪？怎么挪？" class="headerlink" title="既然如此，哪些岗位值得挪？怎么挪？"></a>既然如此，哪些岗位值得挪？怎么挪？</h3><h4 id="1-什么岗位最值得进入？"><a href="#1-什么岗位最值得进入？" class="headerlink" title="1. 什么岗位最值得进入？"></a>1. 什么岗位最值得进入？</h4><p>我想，大概是模型能力越强，企业越愿意部署 AI，岗位本身反而越来越重要的岗。</p>
-<p>具体来说，就是先问：</p>
-<blockquote>
-<p>模型越强，这个岗位越会怎样？</p>
-</blockquote>
-<p>第一种，模型越强，完成这个岗位任务的成本越来越低。<br>比如：Prompt 编写、简单的 Skill 编写、API 接入、基础 RAG 组装、简单代码生成、模板化工作流等等。<br>这类吃不到模型能力增长的红利，反而容易被替代。</p>
-<p>第二种，模型越强，应用规模越大，管理、验证和治理的需求越大。<br>比如：Agent Eval、Runtime &#x2F; Harness、AI Reliability &#x2F; AgentOps、AI Security、AI Infra、企业级 AI 系统工程。<br>这类与模型互补，能吃到模型能力增长的红利。</p>
-<p>第三种，跟模型没关系。比如传统硬件驱动、底层网络运维，或者强线下流程的岗位。这类替代风险未必高，但也吃不到 AI 扩张的红利。</p>
-<p>不过这里还有一个问题。<br>模型越强，企业部署的 Agent 越多，治理需求越大，就意味着企业一定会招聘更多治理工程师吗？<br>未必。</p>
-<p>毕竟 Agent Eval 工程师自己也会用 Agent。<br>假设以前一个企业部署了 100 个 Agent，需要 5 个工程师维护评测体系。以后企业部署了 1000 个 Agent，但是借助自动化工具，1 个工程师就能维护过去 5 个人负责的工作量。<br>那么部署规模扩大了 10 倍，工程师的需求只增长到了原来的 2 倍。<br>如果工程师的生产效率提升了 20 倍呢？那可能连原来的 5 个人都不需要了。</p>
-<p>所以这里还得考虑几个变量：</p>
-<ul>
-<li>企业部署 AI 的规模增长速度</li>
-<li>单位部署规模所需要的工程投入</li>
-<li>工程师自身被 AI 提高的生产效率</li>
-<li>企业愿意为降低生产风险支付多少成本<br>一项技术能力越来越重要，和市场上需要越来越多掌握这项技术的人，是两件事。</li>
-</ul>
-<p>有些岗位甚至可能逐渐演变成高门槛、高薪资、低编制的岗位。技术价值很高，但是坑位很少。<br>这对已经在岗的人和准备入行的人，显然也意味着不同的事情。</p>
-<p>所以总结一下，我个人比较倾向于寻找这样的方向：<br>AI 采用率增长时，相关工程需求也增长；模型能力增长时，岗位的专业价值不容易同步下降；同时需求增长还有机会覆盖生产效率提升带来的人力压缩。</p>
-<h4 id="2-怎么挪？"><a href="#2-怎么挪？" class="headerlink" title="2. 怎么挪？"></a>2. 怎么挪？</h4><p>把能力分层 + 分场景。</p>
-<p>比如从 Java 分布式挪到 Agent 开发，可以这么组合：</p>
-<ul>
-<li><strong>核心技术底座</strong>：Java + Distributed Systems + Database + MQ + Runtime</li>
-<li><strong>主要专业能力</strong>：Harness + Durable Execution + Tool Safety + Recovery</li>
-<li><strong>差异化能力</strong>：Eval + Trajectory + Failure Attribution + Judge Calibration</li>
-<li><strong>业务场景</strong>：Transaction Safety + Financial Agent + Diagnostic Agent + AgentOps（资金和交易场景出错代价能量化、对正确性要求最高，最能体现 Runtime 和 Eval 的价值）</li>
-</ul>
-<p>起步的时候不用一下子全铺开，从现有项目里加一层 Trace 和 Eval 做起，把底座和业务先串起来就行。</p>
-<p>这套组合的好处是什么呢？</p>
-<ol>
-<li>模型进步，可以用更强的模型提升系统能力</li>
-<li>模型再强也会出错，部署越多，出错代价越大，Runtime、Eval 和 Reliability 能力越重要</li>
-<li>企业增加 Agent 部署，系统集成和治理经验更有价值</li>
-</ol>
-<p>落到岗位上，怎么聚焦、怎么选择长期职业主线？</p>
-<p>这里就得考虑个人已有的技术积累了。</p>
-<p>比如一个已经在做 CUDA、编译器、分布式训练的人，可能直接往 AI Infra 走就很好。一个有统计学、机器学习研究背景的人，可能往模型评测和评测方法研究走更合适。</p>
-<p>我自己目前的技术积累主要集中在 Java 后端、数据库、消息队列、分布式一致性、交易系统，以及最近在做的 Agent Runtime 和 Eval 上。</p>
-<p>之前折腾过的幂等、重试、状态机、消息可靠投递、异常补偿、资金一致性，换到 Agent 执行系统里，居然还能继续折腾。（笑）</p>
-<p>既然如此，自然优先考虑能复用已有技术积累、又能吃到 AI 发展的红利的方向。</p>
-<p>所以下面这个分档，主要是我给自己做的职业规划，技术背景和我相近的人也可以参考。大致可以分成三档：</p>
-<table>
-<thead>
-<tr>
-<th>档位</th>
-<th>方向</th>
-<th>说明</th>
-</tr>
-</thead>
-<tbody><tr>
-<td>第一档（优先当长期主线）</td>
-<td>Agent Eval &#x2F; Quality System、Runtime &#x2F; Harness &#x2F; Platform、Reliability &#x2F; AgentOps</td>
-<td>直接承接执行、质量证明和生产风险，和模型能力互补</td>
-</tr>
-<tr>
-<td>第二档（值得看）</td>
-<td>AI Security &#x2F; Governance、AI Infra &#x2F; Model Gateway、FDE（Forward Deployed Engineer，驻场客户侧做深度交付的工程师）</td>
-<td>长期有壁垒；FDE 值得看，但得避开交付深度低的</td>
-</tr>
-<tr>
-<td>不建议当长期主线</td>
-<td>普通 Agent 应用组装、独立 Skill 编写、Prompt Engineer</td>
-<td>容易被工具和更强的模型压缩空间，风险较高</td>
-</tr>
-</tbody></table>
-<p>当然，这只是我目前的判断。半年之后回头看，说不定又得推翻一部分。</p>
-<p>毕竟上半年我还在研究怎么把模型 API 接进自己的项目里，下半年已经开始研究怎么给 Agent 做评测、怎么验证评测器本身是否可靠了。</p>
-<p>半年能发生的事情还挺多的。</p>
-<p>归根结底，挑方向前，我想先问自己三个问题：</p>
-<p>模型越强，这个岗位越会怎样？</p>
-<p>这个岗位越重要，企业就一定需要越多这样的人吗？</p>
-<p>以及，我过去积累的技术，在这个方向上还能值多少钱？</p>
 
       
 
